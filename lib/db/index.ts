@@ -54,6 +54,9 @@ const SCHEMA_STATEMENTS = [
   'CREATE TABLE IF NOT EXISTS product_reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, product_title TEXT NOT NULL DEFAULT "", author_name TEXT NOT NULL, author_email TEXT NOT NULL DEFAULT "", customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL, rating INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT "approved", verified_purchase INTEGER NOT NULL DEFAULT 0, helpful INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS idx_reviews_product ON product_reviews(product_id)',
   'CREATE TABLE IF NOT EXISTS promo_cards (id INTEGER PRIMARY KEY AUTOINCREMENT, badge TEXT NOT NULL, badge_icon TEXT NOT NULL DEFAULT "flame", title TEXT NOT NULL, subtitle TEXT NOT NULL DEFAULT "", discount_text TEXT NOT NULL DEFAULT "", cta_text TEXT NOT NULL DEFAULT "Shop now", cta_link TEXT NOT NULL DEFAULT "/deals", image TEXT NOT NULL, bg_gradient TEXT NOT NULL DEFAULT "rose", card_type TEXT NOT NULL DEFAULT "countdown", sort_order INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1)',
+  'CREATE TABLE IF NOT EXISTS top_deals_cards (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, subtitle TEXT NOT NULL DEFAULT "", discount_text TEXT NOT NULL DEFAULT "", cta_text TEXT NOT NULL DEFAULT "Shop Now", cta_link TEXT NOT NULL DEFAULT "/products?category=Fashion", image TEXT NOT NULL, bg_gradient TEXT NOT NULL DEFAULT "rose", accent_color TEXT NOT NULL DEFAULT "text-rose-500", sort_order INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1)',
+  'CREATE TABLE IF NOT EXISTS brands (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, category TEXT NOT NULL DEFAULT "", description TEXT NOT NULL DEFAULT "", logo TEXT NOT NULL DEFAULT "", cover TEXT NOT NULL DEFAULT "", website TEXT NOT NULL DEFAULT "", accent TEXT NOT NULL DEFAULT "from-orange-100 to-rose-100", featured INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, sort_order INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS idx_brands_slug ON brands(slug)',
   'CREATE TABLE IF NOT EXISTS collections (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, tagline TEXT NOT NULL DEFAULT "", description TEXT NOT NULL DEFAULT "", cover TEXT NOT NULL DEFAULT "", gradient TEXT NOT NULL DEFAULT "from-purple-600/85 to-purple-900/40", is_global INTEGER NOT NULL DEFAULT 1, is_public INTEGER NOT NULL DEFAULT 1, created_by INTEGER REFERENCES customers(id) ON DELETE CASCADE, author_name TEXT NOT NULL DEFAULT "NovaShop Team", author_avatar TEXT NOT NULL DEFAULT "", filter_json TEXT NOT NULL DEFAULT "{}", sort_order INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS idx_collections_slug ON collections(slug)',
   'CREATE INDEX IF NOT EXISTS idx_collections_created_by ON collections(created_by)',
@@ -157,6 +160,25 @@ function open() {
     try { db.exec('ALTER TABLE store_settings ADD COLUMN email_new_order_admin INTEGER NOT NULL DEFAULT 0'); } catch {}
     try { db.exec('ALTER TABLE store_settings ADD COLUMN new_order_admin_recipients TEXT NOT NULL DEFAULT "[]"'); } catch {}
     try { db.exec('ALTER TABLE store_settings ADD COLUMN base_url TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN enable_tax INTEGER NOT NULL DEFAULT 1'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN stripe_publishable_key TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN stripe_secret_key TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN card_gateway_mode TEXT NOT NULL DEFAULT "test"'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN paypal_client_id TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN paypal_secret TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN paypal_mode TEXT NOT NULL DEFAULT "sandbox"'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_name TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_account_name TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_account_number TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_swift_code TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_instructions TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN cod_fee REAL NOT NULL DEFAULT 0'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN cod_max_limit REAL NOT NULL DEFAULT 5000'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN cod_instructions TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN wallet_merchant_id TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE products ADD COLUMN is_affiliate INTEGER NOT NULL DEFAULT 0'); } catch {}
+    try { db.exec('ALTER TABLE products ADD COLUMN affiliate_url TEXT NOT NULL DEFAULT ""'); } catch {}
+    try { db.exec('ALTER TABLE products ADD COLUMN affiliate_button_text TEXT NOT NULL DEFAULT "Buy on Partner Site"'); } catch {}
 
     try { seed(db); } catch (e) { console.warn('Seed skipped or already applied:', e); }
 
@@ -640,6 +662,133 @@ function seed(db: any) {
   trInsert.run('promo_cards', '3', 'subtitle', 'ar', 'اكتشف أحدث صيحات الموضة');
   trInsert.run('promo_cards', '3', 'discountText', 'ar', 'مجموعة 2026');
   trInsert.run('promo_cards', '3', 'ctaText', 'ar', 'تسوق الآن');
+
+  if (count('top_deals_cards') === 0) {
+    const insertTopDeals = db.prepare(`
+      INSERT INTO top_deals_cards (
+        title, subtitle, discount_text, cta_text, cta_link,
+        image, bg_gradient, accent_color, sort_order, active
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const INITIAL_TOP_DEALS = [
+      {
+        title: 'Fashion Deals',
+        subtitle: 'Up to 50% Off',
+        discountText: 'Limited Stock',
+        ctaText: 'Shop Now',
+        ctaLink: '/products?category=Fashion',
+        image: 'https://images.unsplash.com/photo-1591360236630-449db3532f67?auto=format&fit=crop&q=80&w=400',
+        bgGradient: 'rose',
+        accentColor: 'text-rose-500',
+      },
+      {
+        title: 'Electronics Deals',
+        subtitle: 'Up to 40% Off',
+        discountText: 'Top Brands',
+        ctaText: 'Shop Now',
+        ctaLink: '/products?category=Electronics',
+        image: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&q=80&w=400',
+        bgGradient: 'blue',
+        accentColor: 'text-blue-500',
+      },
+      {
+        title: 'Beauty Deals',
+        subtitle: 'Up to 45% Off',
+        discountText: 'Trending',
+        ctaText: 'Shop Now',
+        ctaLink: '/products?category=Beauty',
+        image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=400',
+        bgGradient: 'pink',
+        accentColor: 'text-pink-500',
+      },
+    ];
+
+    INITIAL_TOP_DEALS.forEach((d, index) => {
+      insertTopDeals.run(
+        d.title,
+        d.subtitle,
+        d.discountText,
+        d.ctaText,
+        d.ctaLink,
+        d.image,
+        d.bgGradient,
+        d.accentColor,
+        index,
+        1
+      );
+    });
+
+    // French
+    trInsert.run('top_deals_cards', '1', 'title', 'fr', 'Offres Mode');
+    trInsert.run('top_deals_cards', '1', 'subtitle', 'fr', "Jusqu'à 50% de réduction");
+    trInsert.run('top_deals_cards', '1', 'ctaText', 'fr', 'Acheter');
+
+    trInsert.run('top_deals_cards', '2', 'title', 'fr', 'Offres Électronique');
+    trInsert.run('top_deals_cards', '2', 'subtitle', 'fr', "Jusqu'à 40% de réduction");
+    trInsert.run('top_deals_cards', '2', 'ctaText', 'fr', 'Acheter');
+
+    trInsert.run('top_deals_cards', '3', 'title', 'fr', 'Offres Beauté');
+    trInsert.run('top_deals_cards', '3', 'subtitle', 'fr', "Jusqu'à 45% de réduction");
+    trInsert.run('top_deals_cards', '3', 'ctaText', 'fr', 'Acheter');
+
+    // Arabic
+    trInsert.run('top_deals_cards', '1', 'title', 'ar', 'عروض الأزياء');
+    trInsert.run('top_deals_cards', '1', 'subtitle', 'ar', 'خصم حتى 50%');
+    trInsert.run('top_deals_cards', '1', 'ctaText', 'ar', 'تسوق الآن');
+
+    trInsert.run('top_deals_cards', '2', 'title', 'ar', 'عروض الإلكترونيات');
+    trInsert.run('top_deals_cards', '2', 'subtitle', 'ar', 'خصم حتى 40%');
+    trInsert.run('top_deals_cards', '2', 'ctaText', 'ar', 'تسوق الآن');
+
+    trInsert.run('top_deals_cards', '3', 'title', 'ar', 'عروض الجمال');
+    trInsert.run('top_deals_cards', '3', 'subtitle', 'ar', 'خصم حتى 45%');
+    trInsert.run('top_deals_cards', '3', 'ctaText', 'ar', 'تسوق الآن');
+  }
+
+  if (count('brands') === 0) {
+    const insertBrand = db.prepare(`
+      INSERT INTO brands (
+        slug, name, category, description, logo, cover, website,
+        accent, featured, active, sort_order, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const INITIAL_BRANDS = [
+      { name: 'Nike', category: 'Footwear & Sportswear', accent: 'from-orange-100 to-rose-100', featured: 1 },
+      { name: 'Apple', category: 'Electronics', accent: 'from-slate-100 to-slate-200', featured: 1 },
+      { name: 'Adidas', category: 'Footwear & Sportswear', accent: 'from-sky-100 to-indigo-100', featured: 1 },
+      { name: 'Chanel', category: 'Beauty & Fragrance', accent: 'from-neutral-100 to-stone-200', featured: 1 },
+      { name: 'Coach', category: 'Bags & Accessories', accent: 'from-amber-100 to-orange-100', featured: 0 },
+      { name: 'Dior', category: 'Beauty & Fragrance', accent: 'from-purple-100 to-fuchsia-100', featured: 0 },
+      { name: 'Gentle Monster', category: 'Eyewear', accent: 'from-zinc-100 to-slate-200', featured: 0 },
+      { name: 'Ninja', category: 'Home & Kitchen', accent: 'from-teal-100 to-emerald-100', featured: 0 },
+      { name: 'Samsung', category: 'Electronics', accent: 'from-blue-100 to-cyan-100', featured: 0 },
+      { name: 'Sony', category: 'Electronics & Audio', accent: 'from-indigo-100 to-violet-100', featured: 0 },
+      { name: 'The Ordinary', category: 'Skincare', accent: 'from-lime-100 to-emerald-100', featured: 0 },
+      { name: 'Zara', category: 'Fashion', accent: 'from-rose-100 to-pink-100', featured: 0 },
+    ];
+
+    const today = new Date().toISOString().slice(0, 10);
+    INITIAL_BRANDS.forEach((b, index) => {
+      const slug = b.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const sample = PRODUCTS.find((p) => p.brand.toLowerCase() === b.name.toLowerCase());
+      insertBrand.run(
+        slug,
+        b.name,
+        b.category,
+        `${b.name} authentic products and official collections.`,
+        '',
+        sample?.image ?? '',
+        '',
+        b.accent,
+        b.featured,
+        1,
+        index,
+        today
+      );
+    });
+  }
 
   if (count('collections') === 0) {
     const insertColl = db.prepare(`

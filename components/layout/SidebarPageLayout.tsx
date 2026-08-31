@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import { useT } from '@/context/LocaleContext';
 import { NewsletterBanner } from '@/components/shared/NewsletterBanner';
 
 interface SidebarPageLayoutProps {
@@ -32,12 +33,14 @@ export function SidebarPageLayout({
   showNewsletter = true,
   children,
 }: SidebarPageLayoutProps) {
+  const t = useT();
+
   return (
     <div>
       {/* Breadcrumbs */}
       <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400 mb-3 sm:mb-4">
         <Link href="/" className="hover:text-purple-600 transition-colors">
-          Home
+          {t('nav.home') || 'Home'}
         </Link>
         {trail.map((crumb) => (
           <React.Fragment key={crumb.href}>

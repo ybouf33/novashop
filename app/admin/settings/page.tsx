@@ -199,10 +199,26 @@ export default function AdminSettingsPage() {
     cashOnDelivery: false,
     paypal: false,
     captureMode: 'immediate',
+    enableTax: true,
     pricesIncludeTax: false,
     taxRate: '11',
     taxLabel: 'VAT',
     taxByDestination: true,
+    stripePublishableKey: '',
+    stripeSecretKey: '',
+    cardGatewayMode: 'test' as 'test' | 'live',
+    paypalClientId: '',
+    paypalSecret: '',
+    paypalMode: 'sandbox' as 'sandbox' | 'live',
+    bankName: '',
+    bankAccountName: '',
+    bankAccountNumber: '',
+    bankSwiftCode: '',
+    bankInstructions: 'Please include your Order ID as the transfer reference.',
+    codFee: '0',
+    codMaxLimit: '5000',
+    codInstructions: 'Please prepare the exact cash amount upon delivery.',
+    walletMerchantId: '',
     emailOrderConfirmation: true,
     emailShipping: true,
     emailReviewRequest: true,
@@ -796,10 +812,16 @@ export default function AdminSettingsPage() {
                           5
                         </span>
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900">Best Deals Showcase</h4>
-                          <p className="text-[11px] text-slate-400 font-medium">Curated discounted catalog products</p>
+                          <h4 className="text-sm font-bold text-slate-900">Best Deals & Top Deals Cards</h4>
+                          <p className="text-[11px] text-slate-400 font-medium">Curated discounted products and daily deal banners</p>
                         </div>
                       </div>
+                      <Link
+                        href="/admin/settings/top-deals"
+                        className="text-[11px] font-bold text-amber-600 hover:text-amber-700 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-lg transition-colors"
+                      >
+                        Top Deals Cards →
+                      </Link>
                     </div>
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                       <span className="text-xs font-semibold text-slate-600">Visible on Storefront</span>
@@ -1208,38 +1230,229 @@ export default function AdminSettingsPage() {
 
           {tab === 'payments' && (
             <>
-              <AdminCard title="Accepted methods" subtitle="What appears on the checkout page.">
+              <AdminCard title="Accepted methods" subtitle="Choose and configure payment gateways and methods for checkout.">
                 <div className="space-y-4">
-                  <Toggle
-                    checked={form.cards}
-                    onChange={(next) => set('cards', next)}
-                    label="Credit and debit cards"
-                    description="Visa, Mastercard, JCB and American Express."
-                  />
-                  <Toggle
-                    checked={form.wallets}
-                    onChange={(next) => set('wallets', next)}
-                    label="Digital wallets"
-                    description="Apple Pay, Google Pay, GoPay and OVO."
-                  />
-                  <Toggle
-                    checked={form.bankTransfer}
-                    onChange={(next) => set('bankTransfer', next)}
-                    label="Bank transfer"
-                    description="Virtual account numbers, confirmed within an hour."
-                  />
-                  <Toggle
-                    checked={form.paypal}
-                    onChange={(next) => set('paypal', next)}
-                    label="PayPal"
-                    description="Adds a PayPal button above the card form."
-                  />
-                  <Toggle
-                    checked={form.cashOnDelivery}
-                    onChange={(next) => set('cashOnDelivery', next)}
-                    label="Cash on delivery"
-                    description={`Zone 1 only, orders under ${formatCurrency(200).replace(/\.00$/, '')}.`}
-                  />
+
+                  {/* 1. Credit & Debit Cards */}
+                  <div className="rounded-2xl border border-slate-100 bg-white p-4.5 shadow-sm transition-all">
+                    <Toggle
+                      checked={form.cards}
+                      onChange={(next) => set('cards', next)}
+                      label="Credit and debit cards"
+                      description="Accept Visa, Mastercard, American Express, and JCB via card gateway."
+                    />
+                    {form.cards && (
+                      <div className="mt-4 pt-4 border-t border-slate-100 space-y-4 animate-in fade-in duration-200">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold uppercase tracking-wider text-purple-600">Card Gateway Linking</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-semibold text-slate-500">Environment:</span>
+                            <select
+                              value={form.cardGatewayMode}
+                              onChange={(e) => set('cardGatewayMode', e.target.value as any)}
+                              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 outline-none"
+                            >
+                              <option value="test">Sandbox / Test</option>
+                              <option value="live">Live / Production</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-3.5 sm:grid-cols-2">
+                          <FormField label="Publishable / Public API Key" hint="Starts with pk_test_ or pk_live_">
+                            <input
+                              value={form.stripePublishableKey}
+                              onChange={(e) => set('stripePublishableKey', e.target.value)}
+                              placeholder="pk_test_..."
+                              className={adminInput}
+                            />
+                          </FormField>
+                          <FormField label="Secret API Key" hint="Stored securely for server-side charge verification">
+                            <input
+                              type="password"
+                              value={form.stripeSecretKey}
+                              onChange={(e) => set('stripeSecretKey', e.target.value)}
+                              placeholder="sk_test_..."
+                              className={adminInput}
+                            />
+                          </FormField>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 2. Digital Wallets */}
+                  <div className="rounded-2xl border border-slate-100 bg-white p-4.5 shadow-sm transition-all">
+                    <Toggle
+                      checked={form.wallets}
+                      onChange={(next) => set('wallets', next)}
+                      label="Digital wallets"
+                      description="One-touch payments via Apple Pay and Google Pay."
+                    />
+                    {form.wallets && (
+                      <div className="mt-4 pt-4 border-t border-slate-100 space-y-4 animate-in fade-in duration-200">
+                        <span className="text-xs font-bold uppercase tracking-wider text-purple-600">Digital Wallet Configuration</span>
+                        <FormField label="Apple Pay / Google Pay Merchant Identifier" hint="Registered merchant ID from Apple Developer / Google Pay console">
+                          <input
+                            value={form.walletMerchantId}
+                            onChange={(e) => set('walletMerchantId', e.target.value)}
+                            placeholder="merchant.com.novashop"
+                            className={adminInput}
+                          />
+                        </FormField>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 3. Bank Transfer */}
+                  <div className="rounded-2xl border border-slate-100 bg-white p-4.5 shadow-sm transition-all">
+                    <Toggle
+                      checked={form.bankTransfer}
+                      onChange={(next) => set('bankTransfer', next)}
+                      label="Bank transfer (Wire / Virement)"
+                      description="Direct bank wire transfer with manual or automated confirmation."
+                    />
+                    {form.bankTransfer && (
+                      <div className="mt-4 pt-4 border-t border-slate-100 space-y-4 animate-in fade-in duration-200">
+                        <span className="text-xs font-bold uppercase tracking-wider text-purple-600">Bank Account Details (Shown to Customer)</span>
+                        <div className="grid gap-3.5 sm:grid-cols-2">
+                          <FormField label="Bank Name" hint="e.g. Attijariwafa Bank, BMCE, CIH, Chase">
+                            <input
+                              value={form.bankName}
+                              onChange={(e) => set('bankName', e.target.value)}
+                              placeholder="Attijariwafa Bank"
+                              className={adminInput}
+                            />
+                          </FormField>
+                          <FormField label="Account Holder Name" hint="Company or individual name">
+                            <input
+                              value={form.bankAccountName}
+                              onChange={(e) => set('bankAccountName', e.target.value)}
+                              placeholder="NovaShop SARL"
+                              className={adminInput}
+                            />
+                          </FormField>
+                          <FormField label="Account Number / RIB / IBAN" hint="24-digit RIB or International IBAN">
+                            <input
+                              value={form.bankAccountNumber}
+                              onChange={(e) => set('bankAccountNumber', e.target.value)}
+                              placeholder="007 780 0001234567890123 45"
+                              className={adminInput}
+                            />
+                          </FormField>
+                          <FormField label="SWIFT / BIC Code (Optional)" hint="For international transfers">
+                            <input
+                              value={form.bankSwiftCode}
+                              onChange={(e) => set('bankSwiftCode', e.target.value)}
+                              placeholder="BCMAMAMC"
+                              className={adminInput}
+                            />
+                          </FormField>
+                        </div>
+                        <FormField label="Payment Instructions / Note" hint="Instructions displayed during checkout and in order confirmation">
+                          <textarea
+                            value={form.bankInstructions}
+                            onChange={(e) => set('bankInstructions', e.target.value)}
+                            rows={2}
+                            placeholder="Please transfer the total amount to the account above and include your Order Number in the reference."
+                            className={cn(adminInput, 'resize-none py-2.5')}
+                          />
+                        </FormField>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 4. PayPal */}
+                  <div className="rounded-2xl border border-slate-100 bg-white p-4.5 shadow-sm transition-all">
+                    <Toggle
+                      checked={form.paypal}
+                      onChange={(next) => set('paypal', next)}
+                      label="PayPal"
+                      description="Accept PayPal balance, linked cards, and Pay in 4."
+                    />
+                    {form.paypal && (
+                      <div className="mt-4 pt-4 border-t border-slate-100 space-y-4 animate-in fade-in duration-200">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold uppercase tracking-wider text-purple-600">PayPal API Credentials</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-semibold text-slate-500">Environment:</span>
+                            <select
+                              value={form.paypalMode}
+                              onChange={(e) => set('paypalMode', e.target.value as any)}
+                              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 outline-none"
+                            >
+                              <option value="sandbox">Sandbox (Testing)</option>
+                              <option value="live">Live (Production)</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-3.5 sm:grid-cols-2">
+                          <FormField label="PayPal Client ID" hint="From PayPal Developer Dashboard">
+                            <input
+                              value={form.paypalClientId}
+                              onChange={(e) => set('paypalClientId', e.target.value)}
+                              placeholder="AZDxjD5G..."
+                              className={adminInput}
+                            />
+                          </FormField>
+                          <FormField label="PayPal Client Secret" hint="Keep private and never share publicly">
+                            <input
+                              type="password"
+                              value={form.paypalSecret}
+                              onChange={(e) => set('paypalSecret', e.target.value)}
+                              placeholder="EL_..."
+                              className={adminInput}
+                            />
+                          </FormField>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 5. Cash on Delivery */}
+                  <div className="rounded-2xl border border-slate-100 bg-white p-4.5 shadow-sm transition-all">
+                    <Toggle
+                      checked={form.cashOnDelivery}
+                      onChange={(next) => set('cashOnDelivery', next)}
+                      label="Cash on delivery (COD)"
+                      description="Customers pay in cash when receiving their package."
+                    />
+                    {form.cashOnDelivery && (
+                      <div className="mt-4 pt-4 border-t border-slate-100 space-y-4 animate-in fade-in duration-200">
+                        <span className="text-xs font-bold uppercase tracking-wider text-purple-600">Cash On Delivery Rules</span>
+                        <div className="grid gap-3.5 sm:grid-cols-2">
+                          <FormField label="Additional COD Fee" hint="Optional fee added when paying cash (0 for free)">
+                            <input
+                              value={form.codFee}
+                              onChange={(e) => set('codFee', e.target.value.replace(/[^0-9.]/g, ''))}
+                              placeholder="0"
+                              inputMode="decimal"
+                              className={adminInput}
+                            />
+                          </FormField>
+                          <FormField label="Maximum Order Limit" hint="Disable COD for orders exceeding this amount">
+                            <input
+                              value={form.codMaxLimit}
+                              onChange={(e) => set('codMaxLimit', e.target.value.replace(/[^0-9.]/g, ''))}
+                              placeholder="5000"
+                              inputMode="decimal"
+                              className={adminInput}
+                            />
+                          </FormField>
+                        </div>
+                        <FormField label="Customer Notice / Instructions" hint="Note displayed during checkout step">
+                          <input
+                            value={form.codInstructions}
+                            onChange={(e) => set('codInstructions', e.target.value)}
+                            placeholder="Please prepare the exact cash amount for the delivery courier."
+                            className={adminInput}
+                          />
+                        </FormField>
+                      </div>
+                    )}
+                  </div>
+
                 </div>
               </AdminCard>
 
@@ -1291,47 +1504,63 @@ export default function AdminSettingsPage() {
           )}
 
           {tab === 'taxes' && (
-            <AdminCard title="Tax handling" subtitle="How tax is calculated and displayed.">
-              <div className="grid gap-3.5 sm:grid-cols-2">
-                <FormField label="Tax label" hint="Shown on invoices and the order summary.">
-                  <input
-                    value={form.taxLabel}
-                    onChange={(event) => set('taxLabel', event.target.value)}
-                    className={adminInput}
-                  />
-                </FormField>
-                <FormField label="Default rate">
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
-                      %
-                    </span>
-                    <input
-                      value={form.taxRate}
-                      onChange={(event) => set('taxRate', event.target.value.replace(/[^0-9.]/g, ''))}
-                      inputMode="decimal"
-                      className={cn(adminInput, 'pl-8')}
+            <AdminCard title="Tax handling" subtitle="Configure how sales tax or VAT is calculated and displayed across your store.">
+              <div className="mb-6 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+                <Toggle
+                  checked={form.enableTax}
+                  onChange={(next) => set('enableTax', next)}
+                  label="Enable tax calculation"
+                  description="Calculate and charge tax on orders. When disabled, tax is 0% and no tax line is added to checkout."
+                />
+              </div>
+
+              {form.enableTax ? (
+                <div className="space-y-6 animate-in fade-in duration-200">
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <FormField label="Tax label" hint="Shown on invoices and the order summary.">
+                      <input
+                        value={form.taxLabel}
+                        onChange={(event) => set('taxLabel', event.target.value)}
+                        placeholder="VAT / Tax"
+                        className={adminInput}
+                      />
+                    </FormField>
+                    <FormField label="Default rate (%)" hint="Percentage applied to taxable items.">
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
+                          %
+                        </span>
+                        <input
+                          value={form.taxRate}
+                          onChange={(event) => set('taxRate', event.target.value.replace(/[^0-9.]/g, ''))}
+                          inputMode="decimal"
+                          placeholder="0"
+                          className={cn(adminInput, 'pl-8')}
+                        />
+                      </div>
+                    </FormField>
+                  </div>
+                  <div className="space-y-4">
+                    <Toggle
+                      checked={form.pricesIncludeTax}
+                      onChange={(next) => set('pricesIncludeTax', next)}
+                      label="Prices include tax"
+                      description="Catalog prices are tax-inclusive, and checkout displays tax as included."
+                    />
+                    <Toggle
+                      checked={form.taxByDestination}
+                      onChange={(next) => set('taxByDestination', next)}
+                      label="Charge by destination"
+                      description="Uses the customer's shipping destination rather than the store's default region."
                     />
                   </div>
-                </FormField>
-              </div>
-              <div className="mt-4 space-y-4">
-                <Toggle
-                  checked={form.pricesIncludeTax}
-                  onChange={(next) => set('pricesIncludeTax', next)}
-                  label="Prices include tax"
-                  description="Catalog prices are tax-inclusive, and checkout shows the tax portion separately."
-                />
-                <Toggle
-                  checked={form.taxByDestination}
-                  onChange={(next) => set('taxByDestination', next)}
-                  label="Charge by destination"
-                  description="Uses the shipping address rather than the store's own region."
-                />
-              </div>
-              <p className="mt-4 rounded-xl bg-amber-50 px-3.5 py-3 text-[11.5px] font-bold leading-relaxed text-amber-800">
-                These fields are configuration only. The demo checkout applies a flat 11%
-                line so the totals add up — wire a tax service before trading for real.
-              </p>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-slate-100 bg-slate-50 p-5 text-center space-y-1 animate-in fade-in duration-200">
+                  <p className="text-xs font-black text-slate-800">Tax calculation is currently disabled</p>
+                  <p className="text-[11.5px] font-medium text-slate-500">All prices will be charged without additional sales tax or VAT.</p>
+                </div>
+              )}
             </AdminCard>
           )}
 

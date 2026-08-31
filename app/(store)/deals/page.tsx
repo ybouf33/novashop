@@ -1,26 +1,44 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { NewsletterBanner } from '@/components/shared/NewsletterBanner';
 import { DealsHero } from '@/components/deals/DealsHero';
 import { DealsTrustBadges } from '@/components/deals/DealsTrustBadges';
 import { DealsProductCard, Product } from '@/components/deals/DealsProductCard';
 import { TopDealsDay } from '@/components/deals/TopDealsDay';
-import { ChevronRight, Zap, ListFilter } from 'lucide-react';
+import { ChevronRight, Zap, ListFilter, Loader2, Sparkles, ShoppingBag } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { useShop } from '@/context/ShopContext';
+import { useLocale, useT } from '@/context/LocaleContext';
+
+interface CategoryItem {
+  slug: string;
+  name: string;
+  displayName?: string;
+  active: boolean;
+}
+
+type SortOption = 'discount-desc' | 'price-asc' | 'price-desc' | 'rating-desc' | 'popular';
 
 export default function DealsPage() {
   const { showBagToast } = useToast();
   const { addToCart } = useShop();
+  const { locale } = useLocale();
+  const t = useT();
+
   const [timeLeft, setTimeLeft] = useState({ hours: 2, mins: 45, secs: 18 });
-  const [activeTab, setActiveTab] = useState('All Deals');
+  const [activeTab, setActiveTab] = useState('all');
+  const [sortOption, setSortOption] = useState<SortOption>('discount-desc');
+  const [flashDeals, setFlashDeals] = useState<Product[]>([]);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   // Countdown timer logic
   useEffect(() => {
     const timer = setInterval(() => {
-      setTimeLeft(prev => {
+      setTimeLeft((prev) => {
         if (prev.secs > 0) return { ...prev, secs: prev.secs - 1 };
         if (prev.mins > 0) return { ...prev, mins: prev.mins - 1, secs: 59 };
         if (prev.hours > 0) return { hours: prev.hours - 1, mins: 59, secs: 59 };
@@ -30,160 +48,293 @@ export default function DealsPage() {
     return () => clearInterval(timer);
   }, []);
 
-  const format = (n: number) => n.toString().padStart(2, '0');
+  const formatTime = (n: number) => n.toString().padStart(2, '0');
 
-  const FLASH_PRODUCTS: Product[] = [
-    { id: 1, title: 'Air Max 270 React', category: "Women's Shoes", price: 129.99, originalPrice: 199.00, discount: '-35%', rating: 4.8, reviews: 704, image: 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&q=85&w=600' },
-    { id: 2, title: 'Apple Watch Series 9', category: '41mm Midnight', price: 359.00, originalPrice: 510.00, discount: '-30%', rating: 4.9, reviews: 998, image: 'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&q=85&w=600' },
-    { id: 3, title: 'Chanel Chance Eau', category: 'Tendre EDP 100ml', price: 89.99, originalPrice: 120.00, discount: '-25%', rating: 4.7, reviews: 856, image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&q=85&w=600' },
-    { id: 4, title: 'Sony WH-1000XM5', category: 'Wireless Headphones', price: 299.00, originalPrice: 399.00, discount: '-20%', rating: 4.9, reviews: 702, image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=85&w=600' },
-    { id: 5, title: 'Minimalist Shoulder Bag', category: 'Olive Green', price: 39.99, originalPrice: 59.00, discount: '-15%', rating: 4.8, reviews: 543, image: 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&q=85&w=600' },
-    { id: 6, title: 'Gentle Monster', category: 'Lilit 01 Sunglasses', price: 199.00, originalPrice: 259.00, discount: '-20%', rating: 4.7, reviews: 321, image: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&q=85&w=600' },
-  ];
+  // Fetch real database products & categories
+  useEffect(() => {
+    let cancelled = false;
 
-  const MORE_PRODUCTS: Product[] = [
-    { id: 7, title: 'Dior Sauvage Eau', category: 'de Parfum 100ml', price: 69.99, originalPrice: 139.99, discount: '-50%', rating: 4.8, reviews: 456, image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&q=85&w=600' },
-    { id: 8, title: 'Coach Tabby Shoulder', category: 'Bag 26', price: 129.00, originalPrice: 235.00, discount: '-45%', rating: 4.7, reviews: 332, image: 'https://images.unsplash.com/photo-1584917033904-47e130721951?auto=format&fit=crop&q=85&w=600' },
-    { id: 9, title: 'iPhone 14 128GB', category: 'Midnight', price: 599.00, originalPrice: 999.00, discount: '-40%', rating: 4.9, reviews: 1200, image: 'https://images.unsplash.com/photo-1510557880182-3d4d3cba3f21?auto=format&fit=crop&q=85&w=600' },
-    { id: 10, title: 'Ninja Professional', category: 'Blender 1000W', price: 89.99, originalPrice: 139.00, discount: '-35%', rating: 4.6, reviews: 214, image: 'https://images.unsplash.com/photo-1570222094114-d054a817e56b?auto=format&fit=crop&q=85&w=600' },
-    { id: 11, title: 'Adidas Ultraboost 22', category: "Men's Running Shoes", price: 119.00, originalPrice: 170.00, discount: '-30%', rating: 4.7, reviews: 321, image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=85&w=600' },
-    { id: 12, title: 'Smart LED Desk Lamp', category: 'Dimmable', price: 29.99, originalPrice: 39.99, discount: '-25%', rating: 4.5, reviews: 154, image: 'https://images.unsplash.com/photo-1534073828943-f801091bb18c?auto=format&fit=crop&q=85&w=600' },
-  ];
+    async function loadData() {
+      setLoading(true);
+      try {
+        const [flashRes, prodsRes, catsRes] = await Promise.all([
+          fetch(`/api/products/deals?count=6&locale=${encodeURIComponent(locale)}`),
+          fetch(`/api/products?status=active&locale=${encodeURIComponent(locale)}`),
+          fetch(`/api/categories?locale=${encodeURIComponent(locale)}`),
+        ]);
+
+        const flashData = await flashRes.json();
+        const prodsData = await prodsRes.json();
+        const catsData = await catsRes.json();
+
+        if (cancelled) return;
+
+        if (flashData.products) {
+          setFlashDeals(flashData.products);
+        }
+
+        if (prodsData.products) {
+          setAllProducts(prodsData.products);
+        }
+
+        if (catsData.categories) {
+          setCategories(catsData.categories.filter((c: CategoryItem) => c.active));
+        }
+      } catch (err) {
+        console.error('Failed to load deals from database:', err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadData();
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
 
   const handleAddToBag = (p: Product) => {
     addToCart(p as any, p.category || '', undefined, 1, p.image);
     showBagToast({ title: p.title, price: p.price, image: p.image, category: p.category });
   };
 
-  const tabs = ['All Deals', 'Fashion', 'Electronics', 'Beauty', 'Home & Living', 'Sports', 'More'];
+  // Filter & sort the main deals catalog from database
+  const filteredDeals = useMemo(() => {
+    // 1. Separate discounted vs regular products, prioritizing on-sale
+    let list = allProducts.filter((p) => {
+      // Filter by category tab
+      if (activeTab !== 'all') {
+        const matchesCategory =
+          p.category?.toLowerCase() === activeTab.toLowerCase() ||
+          (p as any).group?.toLowerCase() === activeTab.toLowerCase();
+        if (!matchesCategory) return false;
+      }
+      return true;
+    });
+
+    // 2. Sort
+    list = [...list].sort((a, b) => {
+      const getDiscountNum = (p: Product) => {
+        if (p.originalPrice && p.originalPrice > p.price) {
+          return ((p.originalPrice - p.price) / p.originalPrice) * 100;
+        }
+        if (p.discount) {
+          const match = p.discount.match(/\d+/);
+          return match ? parseInt(match[0], 10) : 0;
+        }
+        return 0;
+      };
+
+      if (sortOption === 'discount-desc') {
+        return getDiscountNum(b) - getDiscountNum(a);
+      }
+      if (sortOption === 'price-asc') {
+        return a.price - b.price;
+      }
+      if (sortOption === 'price-desc') {
+        return b.price - a.price;
+      }
+      if (sortOption === 'rating-desc') {
+        return (b.rating || 0) - (a.rating || 0);
+      }
+      if (sortOption === 'popular') {
+        return ((b as any).unitsSold || 0) - ((a as any).unitsSold || 0);
+      }
+      return 0;
+    });
+
+    return list;
+  }, [allProducts, activeTab, sortOption]);
 
   return (
-    <div>
+    <div className="space-y-12">
       {/* Breadcrumbs */}
-      <div className="flex items-center gap-2 text-xs font-medium text-slate-400 mb-4">
-        <Link href="/" className="hover:text-purple-600 transition-colors">Home</Link>
+      <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
+        <Link href="/" className="hover:text-purple-600 transition-colors">
+          Home
+        </Link>
         <ChevronRight className="w-3 h-3" />
         <span className="text-slate-900 font-semibold">Deals</span>
       </div>
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight mb-2">Deals</h1>
-          <p className="text-sm text-slate-400 font-medium">Amazing deals and discounts on your favorite products</p>
-        </div>
-        <div className="flex items-center gap-2 text-[13px]">
-          <span className="text-slate-400 font-bold">Sort by:</span>
-          <button className="flex items-center gap-8 px-4 py-2 bg-white border border-slate-100 rounded-2xl font-black text-slate-900 shadow-sm hover:border-slate-200 transition-all">
-            <span>Featured</span>
-            <ChevronRight className="w-4 h-4 rotate-90" />
-          </button>
+          <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight mb-2">
+            Deals & Special Offers
+          </h1>
+          <p className="text-sm text-slate-500 font-medium">
+            Explore exclusive discounts, limited-time flash sales, and top-rated bargains.
+          </p>
         </div>
       </div>
 
-      {/* Hero */}
+      {/* Hero Banner */}
       <DealsHero />
 
       {/* Trust Badges */}
-      <div className="my-8">
-        <DealsTrustBadges />
-      </div>
+      <DealsTrustBadges />
 
       {/* Flash Deals Section */}
-      <section className="my-12">
+      <section className="my-10">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-slate-900">
-              <Zap className="w-6 h-6 text-amber-500 fill-amber-500" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
+                <Zap className="w-5 h-5 fill-amber-500" />
+              </span>
               <h2 className="text-2xl font-black tracking-tight">Flash Deals</h2>
             </div>
-            <p className="text-sm text-slate-400 font-medium ml-8">Limited time offers. Grab them before they're gone!</p>
+            <p className="text-sm text-slate-400 font-medium ml-10">
+              Limited time offers directly from our live catalog. Grab them before they sell out!
+            </p>
           </div>
 
-          <div className="flex items-center gap-8">
-             {/* Countdown */}
-             <div className="flex items-center gap-4">
-                <div className="flex flex-col items-center">
-                  <span className="text-2xl font-black text-rose-500">{format(timeLeft.hours)}</span>
-                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-widest">Hours</span>
-                </div>
-                <span className="text-2xl font-black text-slate-200 mb-4">:</span>
-                <div className="flex flex-col items-center">
-                  <span className="text-2xl font-black text-rose-500">{format(timeLeft.mins)}</span>
-                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-widest">Mins</span>
-                </div>
-                <span className="text-2xl font-black text-slate-200 mb-4">:</span>
-                <div className="flex flex-col items-center">
-                  <span className="text-2xl font-black text-rose-500">{format(timeLeft.secs)}</span>
-                  <span className="text-[9px] font-bold text-slate-300 uppercase tracking-widest">Secs</span>
-                </div>
-             </div>
-             <button className="px-5 py-2 text-xs font-black text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-full border border-slate-100 transition-all">
-              View All
-            </button>
+          <div className="flex items-center gap-6">
+            {/* Countdown */}
+            <div className="flex items-center gap-3 rounded-2xl bg-slate-50 border border-slate-100 px-4 py-2">
+              <div className="flex flex-col items-center">
+                <span className="text-xl font-black text-rose-500 leading-none">{formatTime(timeLeft.hours)}</span>
+                <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Hours</span>
+              </div>
+              <span className="text-lg font-black text-slate-300 -mt-2">:</span>
+              <div className="flex flex-col items-center">
+                <span className="text-xl font-black text-rose-500 leading-none">{formatTime(timeLeft.mins)}</span>
+                <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Mins</span>
+              </div>
+              <span className="text-lg font-black text-slate-300 -mt-2">:</span>
+              <div className="flex flex-col items-center">
+                <span className="text-xl font-black text-rose-500 leading-none">{formatTime(timeLeft.secs)}</span>
+                <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Secs</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6">
-          {FLASH_PRODUCTS.map(p => (
-            <DealsProductCard key={p.id} product={p} onAddToBag={handleAddToBag} />
-          ))}
-        </div>
+        {loading ? (
+          <div className="flex h-48 items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+          </div>
+        ) : flashDeals.length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5">
+            {flashDeals.map((p) => (
+              <DealsProductCard key={p.id} product={p} onAddToBag={handleAddToBag} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-center text-sm font-bold text-slate-400 py-8 bg-slate-50 rounded-2xl">
+            No flash deals available right now.
+          </p>
+        )}
       </section>
 
       {/* Top Deals of the Day */}
-      <section className="my-16">
+      <section className="my-14">
         <div className="flex items-center justify-between mb-8">
-           <div className="space-y-1">
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight">Top Deals of the Day</h2>
-              <p className="text-sm text-slate-400 font-medium">Handpicked deals just for you</p>
-           </div>
-           <button className="px-5 py-2 text-xs font-black text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-full border border-slate-100 transition-all">
-              View All
-           </button>
+          <div className="space-y-1">
+            <h2 className="text-2xl font-black text-slate-900 tracking-tight">Top Deals of the Day</h2>
+            <p className="text-sm text-slate-400 font-medium">Handpicked curated categories on sale</p>
+          </div>
+          <Link
+            href="/products"
+            className="px-4 py-2 text-xs font-black text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-full border border-slate-200 transition-all"
+          >
+            View All Products
+          </Link>
         </div>
         <TopDealsDay />
       </section>
 
-      {/* More Amazing Deals */}
-      <section className="my-16">
+      {/* More Deals from Database */}
+      <section className="my-14">
         <div className="flex flex-col space-y-6 mb-8">
-           <h2 className="text-2xl font-black text-slate-900 tracking-tight">More Amazing Deals</h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-black text-slate-900 tracking-tight">All Store Deals</h2>
+              <p className="text-sm text-slate-400 font-medium mt-0.5">
+                Showing {filteredDeals.length} deals from your product database
+              </p>
+            </div>
 
-           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              {/* Tabs */}
-              <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-2 md:pb-0">
-                 {tabs.map(tab => (
-                   <button
-                     key={tab}
-                     onClick={() => setActiveTab(tab)}
-                     className={`px-5 py-2 rounded-full text-[13px] font-bold transition-all whitespace-nowrap ${
-                       activeTab === tab
-                       ? 'bg-purple-600 text-white shadow-lg shadow-purple-100'
-                       : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-                     }`}
-                   >
-                     {tab}
-                   </button>
-                 ))}
-              </div>
+            {/* Sort Dropdown */}
+            <div className="flex items-center gap-2.5 self-start sm:self-auto">
+              <ListFilter className="w-4 h-4 text-slate-400 shrink-0" />
+              <label htmlFor="deals-sort-select" className="text-xs font-bold text-slate-400 shrink-0">
+                Sort by:
+              </label>
+              <select
+                id="deals-sort-select"
+                aria-label="Sort deals by"
+                value={sortOption}
+                onChange={(e) => setSortOption(e.target.value as SortOption)}
+                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-black text-slate-800 shadow-xs focus:border-purple-500 focus:outline-hidden"
+              >
+                <option value="discount-desc">Biggest Discount</option>
+                <option value="popular">Most Popular</option>
+                <option value="rating-desc">Highest Rated</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </select>
+            </div>
+          </div>
 
-              <div className="flex items-center gap-3">
-                 <ListFilter className="w-4 h-4 text-slate-400" />
-                 <span className="text-xs font-bold text-slate-400">Sort by:</span>
-                 <button className="flex items-center gap-6 px-4 py-2 bg-white border border-slate-100 rounded-xl font-bold text-xs text-slate-900 shadow-sm">
-                    <span>Discount: High to Low</span>
-                    <ChevronRight className="w-3 h-3 rotate-90" />
-                 </button>
-              </div>
-           </div>
+          {/* Dynamic Category Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('all')}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap active:scale-95 ${
+                activeTab === 'all'
+                  ? 'bg-purple-600 text-white shadow-md shadow-purple-200'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:border-purple-200 hover:text-purple-600'
+              }`}
+            >
+              All Deals ({allProducts.length})
+            </button>
+            {categories.map((cat) => {
+              const isActive = activeTab.toLowerCase() === cat.name.toLowerCase();
+              return (
+                <button
+                  key={cat.slug}
+                  type="button"
+                  onClick={() => setActiveTab(cat.name)}
+                  className={`px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap active:scale-95 ${
+                    isActive
+                      ? 'bg-purple-600 text-white shadow-md shadow-purple-200'
+                      : 'bg-white border border-slate-200 text-slate-600 hover:border-purple-200 hover:text-purple-600'
+                  }`}
+                >
+                  {cat.displayName || cat.name}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6">
-          {MORE_PRODUCTS.map(p => (
-            <DealsProductCard key={p.id} product={p} onAddToBag={handleAddToBag} />
-          ))}
-        </div>
+        {loading ? (
+          <div className="flex h-56 items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+          </div>
+        ) : filteredDeals.length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-5">
+            {filteredDeals.map((p) => (
+              <DealsProductCard key={p.id} product={p} onAddToBag={handleAddToBag} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-slate-100 bg-slate-50/60 p-10 text-center">
+            <ShoppingBag className="mx-auto h-10 w-10 text-slate-300 mb-3" />
+            <h3 className="text-base font-bold text-slate-800">No products found in this category</h3>
+            <p className="mt-1 text-xs text-slate-400">Try selecting “All Deals” or another category.</p>
+            <button
+              type="button"
+              onClick={() => setActiveTab('all')}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-purple-700 transition-colors"
+            >
+              Show all deals
+            </button>
+          </div>
+        )}
       </section>
 
       <NewsletterBanner />

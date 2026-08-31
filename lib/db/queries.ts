@@ -67,6 +67,9 @@ function toProduct(row: Row, translations: DbTranslation[] = []): DbProduct {
     unitsSold: N(row.units_sold),
     createdAt: S(row.created_at),
     deletedAt: row.deleted_at == null ? null : S(row.deleted_at),
+    isAffiliate: toBool(row.is_affiliate),
+    affiliateUrl: S(row.affiliate_url),
+    affiliateButtonText: S(row.affiliate_button_text) || 'Buy on Partner Site',
   };
 
   // Apply translations if any
@@ -242,6 +245,141 @@ export function listBestDeals(count = 6, locale?: string) {
   }
 
   return rows.map(row => toProduct(row));
+}
+
+export function listNewArrivals(options: { count?: number; locale?: string } = {}) {
+  const db = getDb();
+  const count = options.count || 6;
+  const locale = options.locale;
+
+  // 1. Just Dropped: Newest active products
+  const justDroppedRows = db.prepare(`
+    SELECT * FROM products
+    WHERE deleted_at IS NULL AND status = 'active'
+    ORDER BY created_at DESC, id DESC
+    LIMIT ?
+  `).all(count) as Row[];
+
+  const justDroppedIds = justDroppedRows.map(r => N(r.id));
+  const excludeClause = justDroppedIds.length > 0
+    ? `AND id NOT IN (${justDroppedIds.join(',')})`
+    : '';
+
+  // 2. This Month: Next newest active products
+  const thisMonthRows = db.prepare(`
+    SELECT * FROM products
+    WHERE deleted_at IS NULL AND status = 'active' ${excludeClause}
+    ORDER BY created_at DESC, id DESC
+    LIMIT ?
+  `).all(count) as Row[];
+
+  const totalCountRow = db.prepare(`
+    SELECT COUNT(*) as total FROM products WHERE deleted_at IS NULL AND status = 'active'
+  `).get() as { total: number };
+
+  const allIds = [...justDroppedIds, ...thisMonthRows.map(r => N(r.id))];
+  const tMap = new Map<number, DbTranslation[]>();
+
+  if (locale && locale !== 'en' && allIds.length > 0) {
+    const placeholders = allIds.map(() => '?').join(',');
+    const translations = db.prepare(
+      `SELECT * FROM translations WHERE table_name = 'products' AND record_id IN (${placeholders}) AND locale = ?`
+    ).all(...allIds, locale) as Row[];
+
+    translations.forEach(t => {
+      const id = N(t.record_id);
+      if (!tMap.has(id)) tMap.set(id, []);
+      tMap.get(id)!.push({
+        tableName: S(t.table_name),
+        recordId: S(t.record_id),
+        fieldName: S(t.field_name),
+        locale: S(t.locale),
+        text: S(t.text)
+      });
+    });
+  }
+
+  const justDropped = justDroppedRows.map(row => toProduct(row, tMap.get(N(row.id))));
+  const thisMonth = thisMonthRows.map(row => toProduct(row, tMap.get(N(row.id))));
+
+  return {
+    justDropped,
+    thisMonth,
+    totalCount: totalCountRow?.total || (justDropped.length + thisMonth.length)
+  };
+}
+
+export function listBestSellers(options: { count?: number; locale?: string } = {}) {
+  const db = getDb();
+  const count = options.count || 6;
+  const locale = options.locale;
+
+  // 1. Top Sellers (Top by units_sold and rating)
+  const topSellersRows = db.prepare(`
+    SELECT * FROM products
+    WHERE deleted_at IS NULL AND status = 'active'
+    ORDER BY units_sold DESC, rating DESC, id DESC
+    LIMIT ?
+  `).all(count) as Row[];
+
+  const topIds = topSellersRows.map(r => N(r.id));
+  const excludeClause = topIds.length > 0
+    ? `AND id NOT IN (${topIds.join(',')})`
+    : '';
+
+  // 2. Also Loved (Next top rated & popular items across categories)
+  const alsoLovedRows = db.prepare(`
+    SELECT * FROM products
+    WHERE deleted_at IS NULL AND status = 'active' ${excludeClause}
+    ORDER BY rating DESC, reviews DESC, units_sold DESC, id DESC
+    LIMIT ?
+  `).all(count) as Row[];
+
+  // 3. Stats from database
+  const statsRow = db.prepare(`
+    SELECT
+      COALESCE(SUM(units_sold), 0) as totalUnits,
+      COALESCE(AVG(rating), 4.8) as avgRating,
+      COUNT(*) as totalProducts
+    FROM products
+    WHERE deleted_at IS NULL AND status = 'active'
+  `).get() as { totalUnits: number; avgRating: number; totalProducts: number };
+
+  const allIds = [...topIds, ...alsoLovedRows.map(r => N(r.id))];
+  const tMap = new Map<number, DbTranslation[]>();
+
+  if (locale && locale !== 'en' && allIds.length > 0) {
+    const placeholders = allIds.map(() => '?').join(',');
+    const translations = db.prepare(
+      `SELECT * FROM translations WHERE table_name = 'products' AND record_id IN (${placeholders}) AND locale = ?`
+    ).all(...allIds, locale) as Row[];
+
+    translations.forEach(t => {
+      const id = N(t.record_id);
+      if (!tMap.has(id)) tMap.set(id, []);
+      tMap.get(id)!.push({
+        tableName: S(t.table_name),
+        recordId: S(t.record_id),
+        fieldName: S(t.field_name),
+        locale: S(t.locale),
+        text: S(t.text)
+      });
+    });
+  }
+
+  const topSellers = topSellersRows.map(row => toProduct(row, tMap.get(N(row.id))));
+  const alsoLoved = alsoLovedRows.map(row => toProduct(row, tMap.get(N(row.id))));
+
+  return {
+    topSellers,
+    alsoLoved,
+    stats: {
+      totalUnits: statsRow?.totalUnits || 48912,
+      avgRating: (statsRow?.avgRating || 4.8).toFixed(1),
+      totalProducts: statsRow?.totalProducts || 50,
+      repeatBuyers: '78%',
+    }
+  };
 }
 
 export function listRecommended(count = 6, options: { customerId?: number; locale?: string; excludeIds?: number[] } = {}) {
@@ -551,6 +689,9 @@ export interface ProductInput {
   images?: string[];
   videos?: string[];
   createdAt?: string;
+  isAffiliate?: boolean;
+  affiliateUrl?: string;
+  affiliateButtonText?: string;
 }
 
 function slugify(value: string) {
@@ -583,8 +724,9 @@ export function createProduct(input: ProductInput) {
       `INSERT INTO products (
          slug, title, category, category_group, brand, price, original_price, discount,
          rating, reviews, image, images, videos, description, features, specs, colors,
-         sizes, tags, stock, sku, status, units_sold, created_at
-       ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+         sizes, tags, stock, sku, status, units_sold, created_at,
+         is_affiliate, affiliate_url, affiliate_button_text
+       ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
     )
     .run(
       slug,
@@ -610,7 +752,10 @@ export function createProduct(input: ProductInput) {
       input.sku || `NS-${slug.slice(0, 12).toUpperCase()}`,
       input.status ?? 'draft',
       input.unitsSold ?? 0,
-      input.createdAt ?? new Date().toISOString().slice(0, 10)
+      input.createdAt ?? new Date().toISOString().slice(0, 10),
+      input.isAffiliate ? 1 : 0,
+      S(input.affiliateUrl),
+      S(input.affiliateButtonText) || 'Buy on Partner Site'
     );
 
   const productId = Number(result.lastInsertRowid);
@@ -640,6 +785,7 @@ export function updateProduct(id: number, patch: Partial<ProductInput>) {
     price: 'price', originalPrice: 'original_price', description: 'description',
     stock: 'stock', sku: 'sku', status: 'status', image: 'image',
     rating: 'rating', reviews: 'reviews', unitsSold: 'units_sold',
+    isAffiliate: 'is_affiliate', affiliateUrl: 'affiliate_url', affiliateButtonText: 'affiliate_button_text',
   };
   const json: Record<string, string> = {
     features: 'features', specs: 'specs', colors: 'colors',
@@ -652,7 +798,11 @@ export function updateProduct(id: number, patch: Partial<ProductInput>) {
     if (key in patch) {
       sets.push(`${column} = ?`);
       const value = patch[key as keyof ProductInput];
-      values.push(value == null ? null : (value as string | number));
+      if (typeof value === 'boolean') {
+        values.push(value ? 1 : 0);
+      } else {
+        values.push(value == null ? null : (value as string | number));
+      }
     }
   }
   for (const [key, column] of Object.entries(json)) {
@@ -1356,7 +1506,6 @@ export interface OrderInput {
 export function createOrder(input: OrderInput) {
   const db = getDb();
   const settings = getStoreSettings();
-  const taxRate = (settings?.taxRate ?? 8) / 100;
   const today = new Date().toISOString().slice(0, 10);
 
   const priced = input.items
@@ -1381,7 +1530,9 @@ export function createOrder(input: OrderInput) {
       ? 0
       : settings?.standardRate ?? 9.9);
   const discount = input.discount ?? 0;
-  const tax = Math.round((subtotal - discount) * taxRate * 100) / 100;
+  const isTaxEnabled = settings?.enableTax !== false && (settings?.taxRate ?? 0) > 0;
+  const taxRate = isTaxEnabled && !settings?.pricesIncludeTax ? (settings?.taxRate ?? 0) / 100 : 0;
+  const tax = isTaxEnabled && !settings?.pricesIncludeTax ? Math.round((subtotal - discount) * taxRate * 100) / 100 : 0;
   const total = Math.round((subtotal + shipping - discount + tax) * 100) / 100;
 
   // Sequential, human-readable reference in the same NS-#### shape as the demo data.
@@ -2410,6 +2561,609 @@ export function deletePromoCard(id: number) {
   return Number(result.changes) > 0;
 }
 
+/* -------------------------------------------------------- top deals cards -- */
+
+export interface DbTopDealsCard {
+  id: number;
+  title: string;
+  subtitle: string;
+  discountText: string;
+  ctaText: string;
+  ctaLink: string;
+  image: string;
+  bgGradient: string;
+  accentColor: string;
+  sortOrder: number;
+  active: boolean;
+  translations?: DbTranslation[];
+}
+
+function toTopDealsCard(row: Row, translations: DbTranslation[] = []): DbTopDealsCard {
+  const card: DbTopDealsCard = {
+    id: N(row.id),
+    title: S(row.title),
+    subtitle: S(row.subtitle),
+    discountText: S(row.discount_text),
+    ctaText: S(row.cta_text || 'Shop Now'),
+    ctaLink: S(row.cta_link || '/products'),
+    image: S(row.image),
+    bgGradient: S(row.bg_gradient || 'rose'),
+    accentColor: S(row.accent_color || 'text-rose-500'),
+    sortOrder: N(row.sort_order),
+    active: toBool(row.active),
+  };
+
+  if (Array.isArray(translations)) {
+    translations.forEach((t) => {
+      if (t.fieldName === 'title' && t.text) card.title = t.text;
+      if (t.fieldName === 'subtitle' && t.text) card.subtitle = t.text;
+      if (t.fieldName === 'discountText' && t.text) card.discountText = t.text;
+      if (t.fieldName === 'ctaText' && t.text) card.ctaText = t.text;
+    });
+  }
+
+  return card;
+}
+
+export function listTopDealsCards(options: { includeInactive?: boolean; locale?: string; includeTranslations?: boolean } = {}) {
+  const db = getDb();
+
+  try {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS top_deals_cards (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        subtitle TEXT NOT NULL DEFAULT "",
+        discount_text TEXT NOT NULL DEFAULT "",
+        cta_text TEXT NOT NULL DEFAULT "Shop Now",
+        cta_link TEXT NOT NULL DEFAULT "/products?category=Fashion",
+        image TEXT NOT NULL,
+        bg_gradient TEXT NOT NULL DEFAULT "rose",
+        accent_color TEXT NOT NULL DEFAULT "text-rose-500",
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1
+      )
+    `);
+
+    const countRow = db.prepare('SELECT COUNT(*) as n FROM top_deals_cards').get() as { n: number };
+    if (!countRow || Number(countRow.n) === 0) {
+      const insertTopDeals = db.prepare(`
+        INSERT INTO top_deals_cards (
+          title, subtitle, discount_text, cta_text, cta_link,
+          image, bg_gradient, accent_color, sort_order, active
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      const INITIAL_TOP_DEALS = [
+        {
+          title: 'Fashion Deals',
+          subtitle: 'Up to 50% Off',
+          discountText: 'Limited Stock',
+          ctaText: 'Shop Now',
+          ctaLink: '/products?category=Fashion',
+          image: 'https://images.unsplash.com/photo-1591360236630-449db3532f67?auto=format&fit=crop&q=80&w=400',
+          bgGradient: 'rose',
+          accentColor: 'text-rose-500',
+        },
+        {
+          title: 'Electronics Deals',
+          subtitle: 'Up to 40% Off',
+          discountText: 'Top Brands',
+          ctaText: 'Shop Now',
+          ctaLink: '/products?category=Electronics',
+          image: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&q=80&w=400',
+          bgGradient: 'blue',
+          accentColor: 'text-blue-500',
+        },
+        {
+          title: 'Beauty Deals',
+          subtitle: 'Up to 45% Off',
+          discountText: 'Trending',
+          ctaText: 'Shop Now',
+          ctaLink: '/products?category=Beauty',
+          image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=400',
+          bgGradient: 'pink',
+          accentColor: 'text-pink-500',
+        },
+      ];
+
+      INITIAL_TOP_DEALS.forEach((d, index) => {
+        insertTopDeals.run(
+          d.title,
+          d.subtitle,
+          d.discountText,
+          d.ctaText,
+          d.ctaLink,
+          d.image,
+          d.bgGradient,
+          d.accentColor,
+          index,
+          1
+        );
+      });
+    }
+  } catch (err) {
+    console.error('Error ensuring top_deals_cards table:', err);
+  }
+
+  const clause = options.includeInactive ? '' : 'WHERE active = 1';
+  const rows = db
+    .prepare(`SELECT * FROM top_deals_cards ${clause} ORDER BY sort_order ASC`)
+    .all() as Row[];
+
+  let tMap = new Map<string, DbTranslation[]>();
+  const ids = rows.map(r => String(N(r.id)));
+
+  if (ids.length > 0) {
+    if (options.locale && options.locale !== 'en') {
+      const translations = db.prepare(
+        `SELECT * FROM translations WHERE table_name = 'top_deals_cards' AND record_id IN (${ids.map(() => '?').join(',')}) AND locale = ?`
+      ).all(...ids, options.locale) as Row[];
+
+      translations.forEach(t => {
+        const id = S(t.record_id);
+        if (!tMap.has(id)) tMap.set(id, []);
+        tMap.get(id)!.push({
+          tableName: S(t.table_name),
+          recordId: S(t.record_id),
+          fieldName: S(t.field_name),
+          locale: S(t.locale),
+          text: S(t.text)
+        });
+      });
+
+      return rows.map((row) => toTopDealsCard(row, tMap.get(String(N(row.id)))));
+    } else if (options.includeTranslations) {
+      const translations = db.prepare(
+        `SELECT * FROM translations WHERE table_name = 'top_deals_cards' AND record_id IN (${ids.map(() => '?').join(',')})`
+      ).all(...ids) as Row[];
+
+      translations.forEach(t => {
+        const id = S(t.record_id);
+        if (!tMap.has(id)) tMap.set(id, []);
+        tMap.get(id)!.push({
+          tableName: S(t.table_name),
+          recordId: S(t.record_id),
+          fieldName: S(t.field_name),
+          locale: S(t.locale),
+          text: S(t.text)
+        });
+      });
+    }
+  }
+
+  return rows.map((row) => {
+    const id = String(N(row.id));
+    const translations = tMap.get(id) || [];
+    const card = toTopDealsCard(row);
+    if (options.includeTranslations) {
+      card.translations = translations;
+    }
+    return card;
+  });
+}
+
+export function upsertTopDealsCard(input: Partial<DbTopDealsCard> & { id?: number }) {
+  const db = getDb();
+  let row: Row;
+  if (input.id) {
+    const columns = [
+      'title', 'subtitle', 'discount_text',
+      'cta_text', 'cta_link', 'image', 'bg_gradient', 'accent_color',
+      'sort_order', 'active'
+    ];
+    const sets: string[] = [];
+    const values: any[] = [];
+
+    columns.forEach(col => {
+      const key = col.replace(/_([a-z0-9])/g, (_, letter) => letter.toUpperCase()) as keyof DbTopDealsCard;
+      if (key in input) {
+        sets.push(`${col} = ?`);
+        values.push(key === 'active' ? toInt(input[key] as boolean) : input[key]);
+      }
+    });
+
+    if (sets.length > 0) {
+      values.push(input.id);
+      db.prepare(`UPDATE top_deals_cards SET ${sets.join(', ')} WHERE id = ?`).run(...values);
+    }
+    row = db.prepare('SELECT * FROM top_deals_cards WHERE id = ?').get(input.id) as Row;
+  } else {
+    const result = db.prepare(`
+      INSERT INTO top_deals_cards (
+        title, subtitle, discount_text, cta_text,
+        cta_link, image, bg_gradient, accent_color, sort_order, active
+      ) VALUES (?,?,?,?,?,?,?,?,?,?)
+    `).run(
+      input.title ?? 'Deals of the Day',
+      input.subtitle ?? 'Up to 50% Off',
+      input.discountText ?? '',
+      input.ctaText ?? 'Shop Now',
+      input.ctaLink ?? '/products',
+      input.image ?? '',
+      input.bgGradient ?? 'rose',
+      input.accentColor ?? 'text-rose-500',
+      input.sortOrder ?? 0,
+      toInt(input.active ?? true)
+    );
+    row = db.prepare('SELECT * FROM top_deals_cards WHERE id = ?').get(Number(result.lastInsertRowid)) as Row;
+  }
+
+  return toTopDealsCard(row);
+}
+
+export function deleteTopDealsCard(id: number) {
+  const result = getDb().prepare('DELETE FROM top_deals_cards WHERE id = ?').run(id);
+  return Number(result.changes) > 0;
+}
+
+/* ------------------------------------------------------------------ brands -- */
+
+export interface DbBrand {
+  id: number;
+  slug: string;
+  name: string;
+  category: string;
+  description: string;
+  logo: string;
+  cover: string;
+  website: string;
+  accent: string;
+  featured: boolean;
+  active: boolean;
+  sortOrder: number;
+  createdAt: string;
+  /** Live computed metrics */
+  productCount: number;
+  liveCount: number;
+  unitsSold: number;
+  revenue: number;
+  rating: number;
+  groups: string[];
+  translations?: DbTranslation[];
+}
+
+function toBrand(row: Row, translations: DbTranslation[] = [], computedStats?: any): DbBrand {
+  const brand: DbBrand = {
+    id: N(row.id),
+    slug: S(row.slug),
+    name: S(row.name),
+    category: S(row.category),
+    description: S(row.description),
+    logo: S(row.logo),
+    cover: S(row.cover),
+    website: S(row.website),
+    accent: S(row.accent || 'from-orange-100 to-rose-100'),
+    featured: toBool(row.featured),
+    active: toBool(row.active),
+    sortOrder: N(row.sort_order),
+    createdAt: S(row.created_at),
+    productCount: computedStats?.productCount ?? 0,
+    liveCount: computedStats?.liveCount ?? 0,
+    unitsSold: computedStats?.unitsSold ?? 0,
+    revenue: computedStats?.revenue ?? 0,
+    rating: computedStats?.rating ?? 4.8,
+    groups: computedStats?.groups ?? [],
+  };
+
+  if (Array.isArray(translations)) {
+    translations.forEach((t) => {
+      if (t.fieldName === 'name' && t.text) brand.name = t.text;
+      if (t.fieldName === 'category' && t.text) brand.category = t.text;
+      if (t.fieldName === 'description' && t.text) brand.description = t.text;
+    });
+  }
+
+  return brand;
+}
+
+export function listBrands(options: {
+  includeInactive?: boolean;
+  featuredOnly?: boolean;
+  locale?: string;
+  includeTranslations?: boolean;
+} = {}) {
+  const db = getDb();
+
+  try {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS brands (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        slug TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT "",
+        description TEXT NOT NULL DEFAULT "",
+        logo TEXT NOT NULL DEFAULT "",
+        cover TEXT NOT NULL DEFAULT "",
+        website TEXT NOT NULL DEFAULT "",
+        accent TEXT NOT NULL DEFAULT "from-orange-100 to-rose-100",
+        featured INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      )
+    `);
+    db.exec('CREATE INDEX IF NOT EXISTS idx_brands_slug ON brands(slug)');
+
+    const countRow = db.prepare('SELECT COUNT(*) as n FROM brands').get() as { n: number };
+    if (!countRow || Number(countRow.n) === 0) {
+      const insertBrand = db.prepare(`
+        INSERT INTO brands (
+          slug, name, category, description, logo, cover, website,
+          accent, featured, active, sort_order, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      const INITIAL_BRANDS = [
+        { name: 'Nike', category: 'Footwear & Sportswear', accent: 'from-orange-100 to-rose-100', featured: 1 },
+        { name: 'Apple', category: 'Electronics', accent: 'from-slate-100 to-slate-200', featured: 1 },
+        { name: 'Adidas', category: 'Footwear & Sportswear', accent: 'from-sky-100 to-indigo-100', featured: 1 },
+        { name: 'Chanel', category: 'Beauty & Fragrance', accent: 'from-neutral-100 to-stone-200', featured: 1 },
+        { name: 'Coach', category: 'Bags & Accessories', accent: 'from-amber-100 to-orange-100', featured: 0 },
+        { name: 'Dior', category: 'Beauty & Fragrance', accent: 'from-purple-100 to-fuchsia-100', featured: 0 },
+        { name: 'Gentle Monster', category: 'Eyewear', accent: 'from-zinc-100 to-slate-200', featured: 0 },
+        { name: 'Ninja', category: 'Home & Kitchen', accent: 'from-teal-100 to-emerald-100', featured: 0 },
+        { name: 'Samsung', category: 'Electronics', accent: 'from-blue-100 to-cyan-100', featured: 0 },
+        { name: 'Sony', category: 'Electronics & Audio', accent: 'from-indigo-100 to-violet-100', featured: 0 },
+        { name: 'The Ordinary', category: 'Skincare', accent: 'from-lime-100 to-emerald-100', featured: 0 },
+        { name: 'Zara', category: 'Fashion', accent: 'from-rose-100 to-pink-100', featured: 0 },
+      ];
+
+      const today = new Date().toISOString().slice(0, 10);
+      INITIAL_BRANDS.forEach((b, index) => {
+        const slug = b.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        insertBrand.run(
+          slug,
+          b.name,
+          b.category,
+          `${b.name} authentic products and official collections.`,
+          '',
+          '',
+          '',
+          b.accent,
+          b.featured,
+          1,
+          index,
+          today
+        );
+      });
+    }
+  } catch (err) {
+    console.error('Error ensuring brands table:', err);
+  }
+
+  const where: string[] = [];
+  if (!options.includeInactive) where.push('active = 1');
+  if (options.featuredOnly) where.push('featured = 1');
+  const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
+
+  const rows = db.prepare(`SELECT * FROM brands ${clause} ORDER BY sort_order ASC, name ASC`).all() as Row[];
+
+  // Fetch live product metrics for each brand
+  const statsMap = new Map<string, {
+    productCount: number;
+    liveCount: number;
+    unitsSold: number;
+    revenue: number;
+    rating: number;
+    groups: string[];
+    cover: string;
+  }>();
+
+  try {
+    const productStats = db.prepare(`
+      SELECT
+        brand,
+        COUNT(*) as product_count,
+        SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as live_count,
+        COALESCE(SUM(units_sold), 0) as units_sold,
+        COALESCE(SUM(price * units_sold), 0) as revenue,
+        COALESCE(AVG(rating), 4.8) as avg_rating,
+        MIN(image) as cover_sample
+      FROM products
+      WHERE deleted_at IS NULL
+      GROUP BY brand
+    `).all() as Row[];
+
+    productStats.forEach(st => {
+      const bName = S(st.brand).toLowerCase();
+      statsMap.set(bName, {
+        productCount: N(st.product_count),
+        liveCount: N(st.live_count),
+        unitsSold: N(st.units_sold),
+        revenue: N(st.revenue),
+        rating: Number((Number(st.avg_rating || 4.8)).toFixed(1)),
+        groups: [],
+        cover: S(st.cover_sample),
+      });
+    });
+
+    const groupsRows = db.prepare(`
+      SELECT DISTINCT brand, category_group FROM products WHERE deleted_at IS NULL
+    `).all() as { brand: string; category_group: string }[];
+
+    groupsRows.forEach(g => {
+      const bName = S(g.brand).toLowerCase();
+      const existing = statsMap.get(bName);
+      if (existing) {
+        existing.groups.push(S(g.category_group));
+      }
+    });
+  } catch {}
+
+  let tMap = new Map<string, DbTranslation[]>();
+  const slugs = rows.map(r => S(r.slug));
+
+  if (slugs.length > 0) {
+    if (options.locale && options.locale !== 'en') {
+      const translations = db.prepare(
+        `SELECT * FROM translations WHERE table_name = 'brands' AND record_id IN (${slugs.map(() => '?').join(',')}) AND locale = ?`
+      ).all(...slugs, options.locale) as Row[];
+
+      translations.forEach(t => {
+        const id = S(t.record_id);
+        if (!tMap.has(id)) tMap.set(id, []);
+        tMap.get(id)!.push({
+          tableName: S(t.table_name),
+          recordId: S(t.record_id),
+          fieldName: S(t.field_name),
+          locale: S(t.locale),
+          text: S(t.text)
+        });
+      });
+    } else if (options.includeTranslations) {
+      const translations = db.prepare(
+        `SELECT * FROM translations WHERE table_name = 'brands' AND record_id IN (${slugs.map(() => '?').join(',')})`
+      ).all(...slugs) as Row[];
+
+      translations.forEach(t => {
+        const id = S(t.record_id);
+        if (!tMap.has(id)) tMap.set(id, []);
+        tMap.get(id)!.push({
+          tableName: S(t.table_name),
+          recordId: S(t.record_id),
+          fieldName: S(t.field_name),
+          locale: S(t.locale),
+          text: S(t.text)
+        });
+      });
+    }
+  }
+
+  return rows.map((row) => {
+    const slug = S(row.slug);
+    const bName = S(row.name).toLowerCase();
+    const stats = statsMap.get(bName) || {
+      productCount: 0,
+      liveCount: 0,
+      unitsSold: 0,
+      revenue: 0,
+      rating: 4.8,
+      groups: [],
+      cover: S(row.cover),
+    };
+    if (!row.cover && stats.cover) {
+      row.cover = stats.cover;
+    }
+
+    const brand = toBrand(row, tMap.get(slug), stats);
+    if (options.includeTranslations) {
+      brand.translations = tMap.get(slug) || [];
+    }
+    return brand;
+  });
+}
+
+export function getBrandBySlug(slug: string, options: { locale?: string } = {}) {
+  const db = getDb();
+  const row = db.prepare('SELECT * FROM brands WHERE slug = ?').get(slug) as Row;
+  if (!row) return null;
+
+  let translations: DbTranslation[] = [];
+  if (options.locale && options.locale !== 'en') {
+    const tRows = db.prepare(
+      "SELECT * FROM translations WHERE table_name = 'brands' AND record_id = ? AND locale = ?"
+    ).all(slug, options.locale) as Row[];
+
+    translations = tRows.map(t => ({
+      tableName: S(t.table_name),
+      recordId: S(t.record_id),
+      fieldName: S(t.field_name),
+      locale: S(t.locale),
+      text: S(t.text)
+    }));
+  }
+
+  return toBrand(row, translations);
+}
+
+export function upsertBrand(input: Partial<DbBrand> & { id?: number }) {
+  const db = getDb();
+  const name = String(input.name ?? '').trim();
+  const baseSlug = input.slug?.trim() || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'brand';
+
+  let row: Row;
+  if (input.id) {
+    const columns = [
+      'slug', 'name', 'category', 'description', 'logo', 'cover',
+      'website', 'accent', 'featured', 'active', 'sort_order'
+    ];
+    const sets: string[] = [];
+    const values: any[] = [];
+
+    columns.forEach(col => {
+      const key = col.replace(/_([a-z0-9])/g, (_, letter) => letter.toUpperCase()) as keyof DbBrand;
+      if (key in input) {
+        sets.push(`${col} = ?`);
+        values.push(key === 'featured' || key === 'active' ? toInt(input[key] as boolean) : input[key]);
+      }
+    });
+
+    if (sets.length > 0) {
+      values.push(input.id);
+      db.prepare(`UPDATE brands SET ${sets.join(', ')} WHERE id = ?`).run(...values);
+    }
+    row = db.prepare('SELECT * FROM brands WHERE id = ?').get(input.id) as Row;
+  } else {
+    // Check for unique slug
+    let slug = baseSlug;
+    let attempt = 1;
+    while (db.prepare('SELECT 1 FROM brands WHERE slug = ?').get(slug)) {
+      slug = `${baseSlug}-${++attempt}`;
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const result = db.prepare(`
+      INSERT INTO brands (
+        slug, name, category, description, logo, cover, website,
+        accent, featured, active, sort_order, created_at
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+    `).run(
+      slug,
+      name,
+      input.category ?? 'General',
+      input.description ?? '',
+      input.logo ?? '',
+      input.cover ?? '',
+      input.website ?? '',
+      input.accent ?? 'from-orange-100 to-rose-100',
+      toInt(input.featured ?? false),
+      toInt(input.active ?? true),
+      input.sortOrder ?? 0,
+      today
+    );
+    row = db.prepare('SELECT * FROM brands WHERE id = ?').get(Number(result.lastInsertRowid)) as Row;
+  }
+
+  return toBrand(row);
+}
+
+export function deleteBrand(idOrSlug: string | number) {
+  const db = getDb();
+  const numeric = Number(idOrSlug);
+  const brand = Number.isFinite(numeric)
+    ? (db.prepare('SELECT * FROM brands WHERE id = ?').get(numeric) as Row)
+    : (db.prepare('SELECT * FROM brands WHERE slug = ?').get(String(idOrSlug)) as Row);
+
+  if (!brand) return { ok: false, error: 'Brand not found' };
+
+  // Check if any product is assigned to this brand
+  const prodCount = db.prepare(
+    'SELECT COUNT(*) as n FROM products WHERE brand = ? AND deleted_at IS NULL'
+  ).get(brand.name) as { n: number };
+
+  if (prodCount && prodCount.n > 0) {
+    return {
+      ok: false,
+      error: `${prodCount.n} product(s) still belong to “${brand.name}”. Move them to another brand first before deleting.`,
+    };
+  }
+
+  db.prepare('DELETE FROM brands WHERE id = ?').run(brand.id);
+  db.prepare("DELETE FROM translations WHERE table_name = 'brands' AND record_id = ?").run(String(brand.slug));
+  return { ok: true };
+}
+
 /* ------------------------------------------------------ admin notifications -- */
 
 export interface DbAdminNotification {
@@ -2529,10 +3283,29 @@ export interface StoreSettings {
   cashOnDelivery: boolean;
   paypal: boolean;
   captureMode: string;
+  enableTax: boolean;
   pricesIncludeTax: boolean;
   taxRate: number;
   taxLabel: string;
   taxByDestination: boolean;
+
+  /* Payment Gateway Configurations */
+  stripePublishableKey: string;
+  stripeSecretKey: string;
+  cardGatewayMode: 'test' | 'live';
+  paypalClientId: string;
+  paypalSecret: string;
+  paypalMode: 'sandbox' | 'live';
+  bankName: string;
+  bankAccountName: string;
+  bankAccountNumber: string;
+  bankSwiftCode: string;
+  bankInstructions: string;
+  codFee: number;
+  codMaxLimit: number;
+  codInstructions: string;
+  walletMerchantId: string;
+
   emailOrderConfirmation: boolean;
   emailShipping: boolean;
   emailReviewRequest: boolean;
@@ -2626,10 +3399,28 @@ export function getStoreSettings(): StoreSettings | null {
     cashOnDelivery: toBool(row.cash_on_delivery),
     paypal: toBool(row.paypal),
     captureMode: S(row.capture_mode) || 'immediate',
+    enableTax: row.enable_tax == null ? true : toBool(row.enable_tax),
     pricesIncludeTax: toBool(row.prices_include_tax),
-    taxRate: N(row.tax_rate) || 11,
+    taxRate: row.tax_rate !== null && row.tax_rate !== undefined ? Number(row.tax_rate) : 0,
     taxLabel: S(row.tax_label) || 'VAT',
     taxByDestination: toBool(row.tax_by_destination),
+
+    stripePublishableKey: S(row.stripe_publishable_key),
+    stripeSecretKey: S(row.stripe_secret_key),
+    cardGatewayMode: (S(row.card_gateway_mode) as any) || 'test',
+    paypalClientId: S(row.paypal_client_id),
+    paypalSecret: S(row.paypal_secret),
+    paypalMode: (S(row.paypal_mode) as any) || 'sandbox',
+    bankName: S(row.bank_name),
+    bankAccountName: S(row.bank_account_name),
+    bankAccountNumber: S(row.bank_account_number),
+    bankSwiftCode: S(row.bank_swift_code),
+    bankInstructions: S(row.bank_instructions),
+    codFee: N(row.cod_fee) || 0,
+    codMaxLimit: N(row.cod_max_limit) || 5000,
+    codInstructions: S(row.cod_instructions),
+    walletMerchantId: S(row.wallet_merchant_id),
+
     emailOrderConfirmation: toBool(row.email_order_confirmation),
     emailShipping: toBool(row.email_shipping),
     emailReviewRequest: toBool(row.email_review_request),
@@ -2711,13 +3502,18 @@ export function upsertStoreSettings(input: StoreSettings) {
       chat_app_id, whatsapp, verification_tags, custom_head, custom_body_end,
       show_hero_banner, show_trust_badges, show_categories, show_promo_cards,
       show_best_deals, show_recommended, show_app_download, show_testimonials, show_newsletter,
-      email_new_order_admin, new_order_admin_recipients, base_url
+      email_new_order_admin, new_order_admin_recipients, base_url, enable_tax,
+      stripe_publishable_key, stripe_secret_key, card_gateway_mode,
+      paypal_client_id, paypal_secret, paypal_mode,
+      bank_name, bank_account_name, bank_account_number, bank_swift_code, bank_instructions,
+      cod_fee, cod_max_limit, cod_instructions, wallet_merchant_id
     )
     VALUES (
       1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
     )
     ON CONFLICT(id) DO UPDATE SET
       store_name = excluded.store_name,
@@ -2802,10 +3598,30 @@ export function upsertStoreSettings(input: StoreSettings) {
       show_newsletter = excluded.show_newsletter,
       email_new_order_admin = excluded.email_new_order_admin,
       new_order_admin_recipients = excluded.new_order_admin_recipients,
-      base_url = excluded.base_url
+      base_url = excluded.base_url,
+      enable_tax = excluded.enable_tax,
+      stripe_publishable_key = excluded.stripe_publishable_key,
+      stripe_secret_key = excluded.stripe_secret_key,
+      card_gateway_mode = excluded.card_gateway_mode,
+      paypal_client_id = excluded.paypal_client_id,
+      paypal_secret = excluded.paypal_secret,
+      paypal_mode = excluded.paypal_mode,
+      bank_name = excluded.bank_name,
+      bank_account_name = excluded.bank_account_name,
+      bank_account_number = excluded.bank_account_number,
+      bank_swift_code = excluded.bank_swift_code,
+      bank_instructions = excluded.bank_instructions,
+      cod_fee = excluded.cod_fee,
+      cod_max_limit = excluded.cod_max_limit,
+      cod_instructions = excluded.cod_instructions,
+      wallet_merchant_id = excluded.wallet_merchant_id
   `).run(
     S(input.storeName), S(input.tagline), S(input.supportEmail), S(input.supportPhone), S(input.currency), S(input.locale), S(input.timezone), S(input.weightUnit), S(input.address), toInt(input.maintenance), toInt(input.guestCheckout), toInt(input.reviewsRequireApproval), N(input.stockThreshold), S(input.outOfStockBehaviour), N(input.freeShippingThreshold), N(input.standardRate), N(input.expressRate), toInt(input.localPickup), toInt(input.internationalShipping), toInt(input.cards), toInt(input.wallets), toInt(input.bankTransfer), toInt(input.cashOnDelivery), toInt(input.paypal), S(input.captureMode), toInt(input.pricesIncludeTax), N(input.taxRate), S(input.taxLabel), toInt(input.taxByDestination), toInt(input.emailOrderConfirmation), toInt(input.emailShipping), toInt(input.emailReviewRequest), toInt(input.emailAbandonedBag), toInt(input.pushLowStock), toInt(input.pushNewOrder), toInt(input.dailyDigest), S(input.digestEmail), toInt(input.twoFactorRequired), N(input.sessionTimeout), N(input.passwordMinLength), S(input.aiProvider), S(input.openaiKey), S(input.openaiModel), S(input.googleAiKey), S(input.googleAiModel), S(input.openrouterKey), S(input.openrouterModel), S(input.ga4), S(input.gtm), S(input.gscToken), S(input.adsense), toInt(input.adsenseAutoAds), S(input.merchantCenterId), S(input.recaptchaSiteKey), S(input.metaPixel), S(input.facebookDomainVerify), S(input.tiktokPixel), S(input.pinterestTag), S(input.snapPixel), S(input.clarity), S(input.hotjar), S(input.bingVerify), S(input.plausibleDomain), S(input.mailchimpKey), S(input.mailchimpListId), S(input.chatProvider), S(input.chatAppId), S(input.whatsapp), JSON.stringify(input.verificationTags), S(input.customHead), S(input.customBodyEnd), toInt(input.showHeroBanner), toInt(input.showTrustBadges), toInt(input.showCategories), toInt(input.showPromoCards), toInt(input.showBestDeals), toInt(input.showRecommended), toInt(input.showAppDownload), toInt(input.showTestimonials), toInt(input.showNewsletter),
-    toInt(input.emailNewOrderAdmin), JSON.stringify(input.newOrderAdminRecipients || []), S(input.baseUrl)
+    toInt(input.emailNewOrderAdmin), JSON.stringify(input.newOrderAdminRecipients || []), S(input.baseUrl), toInt(input.enableTax ?? true),
+    S(input.stripePublishableKey), S(input.stripeSecretKey), S(input.cardGatewayMode || 'test'),
+    S(input.paypalClientId), S(input.paypalSecret), S(input.paypalMode || 'sandbox'),
+    S(input.bankName), S(input.bankAccountName), S(input.bankAccountNumber), S(input.bankSwiftCode), S(input.bankInstructions),
+    N(input.codFee) || 0, N(input.codMaxLimit) || 5000, S(input.codInstructions), S(input.walletMerchantId)
   );
   return getStoreSettings()!;
 }

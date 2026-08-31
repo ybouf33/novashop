@@ -50,6 +50,9 @@ interface Draft {
   rating: string;
   reviews: string;
   unitsSold: string;
+  isAffiliate: boolean;
+  affiliateUrl: string;
+  affiliateButtonText: string;
 }
 
 const EMPTY: Draft = {
@@ -76,6 +79,9 @@ const EMPTY: Draft = {
   rating: '0',
   reviews: '0',
   unitsSold: '0',
+  isAffiliate: false,
+  affiliateUrl: '',
+  affiliateButtonText: 'Buy on Partner Site',
 };
 
 function toDraft(product: CatalogProduct): Draft {
@@ -103,6 +109,9 @@ function toDraft(product: CatalogProduct): Draft {
     rating: String(product.rating),
     reviews: String(product.reviews),
     unitsSold: String(product.unitsSold),
+    isAffiliate: Boolean(product.isAffiliate),
+    affiliateUrl: product.affiliateUrl ?? '',
+    affiliateButtonText: product.affiliateButtonText ?? 'Buy on Partner Site',
   };
 }
 
@@ -155,6 +164,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
   });
   const [coverIndex, setCoverIndex] = useState(0);
   const [dbCategories, setDbCategories] = useState<{ slug: string; name: string; icon?: string }[]>([]);
+  const [dbBrands, setDbBrands] = useState<string[]>(ALL_BRANDS);
   const [saved, setSaved] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -162,18 +172,28 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   useEffect(() => {
-    async function loadCategories() {
+    async function loadOrgData() {
       try {
-        const res = await fetch('/api/categories', { cache: 'no-store' });
-        const data = await res.json();
-        if (Array.isArray(data.categories) && data.categories.length > 0) {
-          setDbCategories(data.categories);
+        const [catRes, brandRes] = await Promise.all([
+          fetch('/api/categories', { cache: 'no-store' }),
+          fetch('/api/brands?all=1', { cache: 'no-store' }),
+        ]);
+        const catData = await catRes.json();
+        if (Array.isArray(catData.categories) && catData.categories.length > 0) {
+          setDbCategories(catData.categories);
+        }
+        const brandData = await brandRes.json();
+        if (Array.isArray(brandData.brands) && brandData.brands.length > 0) {
+          const names = brandData.brands.map((b: any) => b.name).filter(Boolean);
+          if (names.length > 0) {
+            setDbBrands(names);
+          }
         }
       } catch (err) {
-        console.error('Failed to load database categories:', err);
+        console.error('Failed to load database categories/brands:', err);
       }
     }
-    void loadCategories();
+    void loadOrgData();
   }, []);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
@@ -217,6 +237,9 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
       next.originalPrice = 'The compare-at price must be higher than the price.';
     }
     if (!draft.sku.trim()) next.sku = 'A SKU keeps inventory searchable.';
+    if (draft.isAffiliate && !draft.affiliateUrl.trim()) {
+      next.affiliateUrl = 'Please enter the external affiliate buy link.';
+    }
 
     setErrors(next);
     setFailure(null);
@@ -245,6 +268,9 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
       colors: draft.colors,
       specs: draft.specs,
       tags: draft.tags,
+      isAffiliate: draft.isAffiliate,
+      affiliateUrl: draft.affiliateUrl.trim(),
+      affiliateButtonText: draft.affiliateButtonText.trim() || 'Buy on Partner Site',
     };
 
     setBusy(true);
@@ -409,6 +435,56 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                   className={cn(adminInput, 'min-h-32 resize-y py-2.5 leading-relaxed')}
                 />
               </FormField>
+            </div>
+          </AdminCard>
+
+          <AdminCard
+            title="Product Type & Affiliate Link"
+            subtitle="Configure standard local sales or direct affiliate partner referrals."
+          >
+            <div className="space-y-4">
+              <Toggle
+                checked={draft.isAffiliate}
+                onChange={(value) => set('isAffiliate', value)}
+                label="Affiliate Product (External Purchase Link)"
+                description="When enabled, shoppers will see a direct partner buy button instead of 'Add to Bag' and 'Buy Now'."
+              />
+
+              {draft.isAffiliate && (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4.5 space-y-4 animate-in fade-in duration-200">
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <FormField
+                      label="Affiliate / External Buy URL"
+                      required
+                      error={errors.affiliateUrl}
+                      hint="Where the customer is sent to buy (e.g. Amazon, Nike, or partner store)"
+                    >
+                      <input
+                        value={draft.affiliateUrl}
+                        onChange={(event) => set('affiliateUrl', event.target.value)}
+                        placeholder="https://partner-store.com/product/123?aff=yourid"
+                        className={adminInput}
+                      />
+                    </FormField>
+
+                    <FormField
+                      label="Button Call-to-Action Text"
+                      hint="Custom button text on the product detail page"
+                    >
+                      <input
+                        value={draft.affiliateButtonText}
+                        onChange={(event) => set('affiliateButtonText', event.target.value)}
+                        placeholder="Buy on Partner Site"
+                        className={adminInput}
+                      />
+                    </FormField>
+                  </div>
+
+                  <p className="text-[11.5px] font-medium text-amber-800 leading-relaxed">
+                    💡 <strong>Affiliate Mode Active:</strong> Standard local bag additions and checkout are disabled for this product. The product detail page will display a prominent partner badge, external link button, and redirection notice.
+                  </p>
+                </div>
+              )}
             </div>
           </AdminCard>
 
@@ -758,7 +834,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                   className={adminInput}
                 />
                 <datalist id="admin-brand-list">
-                  {ALL_BRANDS.map((brand) => (
+                  {dbBrands.map((brand) => (
                     <option key={brand} value={brand} />
                   ))}
                 </datalist>

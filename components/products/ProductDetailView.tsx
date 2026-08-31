@@ -8,11 +8,13 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Bookmark,
   Check,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   Globe,
   Heart,
   Layers,
@@ -74,6 +76,7 @@ export function ProductDetailView({
   const { isWishlisted, toggleWishlist } = useWishlist();
   const { user } = useCustomerAuth();
   const { settings, formatCurrency } = useStoreSettings();
+  const router = useRouter();
   const t = useT();
 
   const [activeImage, setActiveImage] = useState(0);
@@ -252,6 +255,12 @@ export function ProductDetailView({
     });
   };
 
+  const handleBuyNow = () => {
+    if (!inStock) return;
+    addToCart(product, color || product.category, size || undefined, qty, images[activeImage]);
+    router.push('/checkout');
+  };
+
   const handleToggleWishlist = async () => {
     const nextState = await toggleWishlist({ ...product, image: images[activeImage] });
     if (!user && nextState) {
@@ -380,9 +389,17 @@ export function ProductDetailView({
         <div className="flex flex-col justify-between w-full">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11.5px] font-black uppercase tracking-wider text-purple-600">
-                {product.brand}
-              </p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="text-[11.5px] font-black uppercase tracking-wider text-purple-600">
+                  {product.brand}
+                </p>
+                {product.isAffiliate && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-black bg-gradient-to-r from-amber-500/10 to-orange-500/10 text-amber-800 border border-amber-300/60 px-2.5 py-0.5 rounded-full">
+                    <ExternalLink className="w-3 h-3 text-amber-600" />
+                    Affiliate Partner
+                  </span>
+                )}
+              </div>
               {product.group && (
                 <span className="text-[11px] font-bold text-slate-400 bg-slate-100 px-2.5 py-0.5 rounded-full">
                   {product.group}
@@ -514,86 +531,146 @@ export function ProductDetailView({
               </div>
             )}
 
-            {/* Quantity & In-Stock */}
-            <div className="mt-6 flex items-center gap-4">
-              <div className="flex items-center rounded-xl border border-slate-200 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  disabled={qty === 1}
-                  aria-label="Decrease quantity"
-                  className="flex h-11 w-11 items-center justify-center rounded-l-xl text-slate-500 transition-colors hover:bg-slate-50 disabled:opacity-40"
-                >
-                  <Minus className="h-4 w-4" />
-                </button>
-                <span className="w-10 text-center text-sm font-black text-slate-900" aria-live="polite">
-                  {qty}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setQty((q) => Math.min(Math.max(product.stock, 1), q + 1))}
-                  disabled={qty >= product.stock}
-                  aria-label="Increase quantity"
-                  className="flex h-11 w-11 items-center justify-center rounded-r-xl text-slate-500 transition-colors hover:bg-slate-50 disabled:opacity-40"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
+            {product.isAffiliate ? (
+              <div className="mt-6 space-y-3.5">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200/70">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                    Available on Verified Partner Store
+                  </span>
+                </div>
+
+                <div className="flex gap-2 w-full">
+                  <a
+                    href={product.affiliateUrl || '#'}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="flex min-h-14 flex-1 items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white font-black text-sm sm:text-base shadow-lg shadow-orange-500/25 transition-all hover:scale-[1.01] active:scale-[0.99]"
+                  >
+                    <span>{product.affiliateButtonText || 'Buy on Partner Site'}</span>
+                    <ExternalLink className="h-5 w-5" />
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleWishlist}
+                    aria-pressed={wishlisted}
+                    aria-label={wishlisted ? t('product.removeFromWishlist') : t('product.saveToWishlist')}
+                    title="Save to Wishlist"
+                    className={cn(
+                      'flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border transition-all active:scale-95',
+                      wishlisted
+                        ? 'border-rose-200 bg-rose-50 text-rose-500 shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:text-rose-500'
+                    )}
+                  >
+                    <Heart className={cn('h-5 w-5', wishlisted && 'fill-current text-rose-500')} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={openCollectionModal}
+                    title={t('product.saveToCollection')}
+                    aria-label={t('product.saveToCollection')}
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-500 hover:border-purple-200 hover:text-purple-600 transition-all active:scale-95 shadow-2xs"
+                  >
+                    <Bookmark className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div className="flex items-start gap-2.5 rounded-2xl bg-amber-50/70 border border-amber-200/60 p-3.5 text-xs text-amber-900 leading-relaxed">
+                  <ExternalLink className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>
+                    <strong>Partner Referral:</strong> Clicking above will safely direct you to our trusted partner's store to complete your purchase.
+                  </span>
+                </div>
               </div>
+            ) : (
+              <>
+                {/* Quantity & In-Stock */}
+                <div className="mt-6 flex items-center gap-4">
+                  <div className="flex items-center rounded-xl border border-slate-200 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setQty((q) => Math.max(1, q - 1))}
+                      disabled={qty === 1}
+                      aria-label="Decrease quantity"
+                      className="flex h-11 w-11 items-center justify-center rounded-l-xl text-slate-500 transition-colors hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <span className="w-10 text-center text-sm font-black text-slate-900" aria-live="polite">
+                      {qty}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQty((q) => Math.min(Math.max(product.stock, 1), q + 1))}
+                      disabled={qty >= product.stock}
+                      aria-label="Increase quantity"
+                      className="flex h-11 w-11 items-center justify-center rounded-r-xl text-slate-500 transition-colors hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
 
-              <p className="text-[12.5px] font-bold truncate">
-                {!inStock ? (
-                  <span className="text-rose-500">{t('product.outOfStock')}</span>
-                ) : lowStock ? (
-                  <span className="text-amber-600">{t('product.onlyLeftInStock', { count: product.stock })}</span>
-                ) : (
-                  <span className="text-emerald-600">{t('product.inStockAvailable', { count: product.stock })}</span>
-                )}
-              </p>
-            </div>
+                  <p className="text-[12.5px] font-bold truncate">
+                    {!inStock ? (
+                      <span className="text-rose-500">{t('product.outOfStock')}</span>
+                    ) : lowStock ? (
+                      <span className="text-amber-600">{t('product.onlyLeftInStock', { count: product.stock })}</span>
+                    ) : (
+                      <span className="text-emerald-600">{t('product.inStockAvailable', { count: product.stock })}</span>
+                    )}
+                  </p>
+                </div>
 
-            {/* Action Buttons */}
-            <div className="mt-5 flex gap-2 w-full">
-              <button
-                type="button"
-                onClick={addToBag}
-                disabled={!inStock}
-                className="flex min-h-13 flex-1 items-center justify-center gap-2 rounded-2xl bg-purple-600 text-sm font-bold text-white shadow-md shadow-purple-200 transition-all hover:bg-purple-700 active:scale-[0.99] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
-              >
-                <ShoppingBag className="h-4.5 w-4.5" />
-                <span>{inStock ? t('product.addToBagPrice', { price: formatCurrency(product.price * qty) }) : t('product.outOfStock')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleToggleWishlist}
-                aria-pressed={wishlisted}
-                aria-label={wishlisted ? t('product.removeFromWishlist') : t('product.saveToWishlist')}
-                title="Save to Wishlist"
-                className={cn(
-                  'flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border transition-all active:scale-95',
-                  wishlisted
-                    ? 'border-rose-200 bg-rose-50 text-rose-500 shadow-xs'
-                    : 'border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:text-rose-500'
-                )}
-              >
-                <Heart className={cn('h-5 w-5', wishlisted && 'fill-current text-rose-500')} />
-              </button>
-              <button
-                type="button"
-                onClick={openCollectionModal}
-                title={t('product.saveToCollection')}
-                aria-label={t('product.saveToCollection')}
-                className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-500 hover:border-purple-200 hover:text-purple-600 transition-all active:scale-95 shadow-2xs"
-              >
-                <Bookmark className="h-5 w-5" />
-              </button>
-            </div>
+                {/* Action Buttons */}
+                <div className="mt-5 flex gap-2 w-full">
+                  <button
+                    type="button"
+                    onClick={addToBag}
+                    disabled={!inStock}
+                    className="flex min-h-13 flex-1 items-center justify-center gap-2 rounded-2xl bg-purple-600 text-sm font-bold text-white shadow-md shadow-purple-200 transition-all hover:bg-purple-700 active:scale-[0.99] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
+                  >
+                    <ShoppingBag className="h-4.5 w-4.5" />
+                    <span>{inStock ? t('product.addToBagPrice', { price: formatCurrency(product.price * qty) }) : t('product.outOfStock')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleToggleWishlist}
+                    aria-pressed={wishlisted}
+                    aria-label={wishlisted ? t('product.removeFromWishlist') : t('product.saveToWishlist')}
+                    title="Save to Wishlist"
+                    className={cn(
+                      'flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border transition-all active:scale-95',
+                      wishlisted
+                        ? 'border-rose-200 bg-rose-50 text-rose-500 shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:text-rose-500'
+                    )}
+                  >
+                    <Heart className={cn('h-5 w-5', wishlisted && 'fill-current text-rose-500')} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openCollectionModal}
+                    title={t('product.saveToCollection')}
+                    aria-label={t('product.saveToCollection')}
+                    className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-500 hover:border-purple-200 hover:text-purple-600 transition-all active:scale-95 shadow-2xs"
+                  >
+                    <Bookmark className="h-5 w-5" />
+                  </button>
+                </div>
 
-            <Link
-              href="/checkout"
-              className="mt-2.5 flex min-h-13 w-full items-center justify-center rounded-2xl border border-slate-200 text-sm font-bold text-slate-700 transition-colors hover:border-purple-200 hover:text-purple-600"
-            >
-              {t('product.buyItNow')}
-            </Link>
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  disabled={!inStock}
+                  className="mt-2.5 flex min-h-13 w-full items-center justify-center rounded-2xl border border-slate-200 text-sm font-bold text-slate-700 transition-colors hover:border-purple-200 hover:text-purple-600 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  {t('product.buyItNow')}
+                </button>
+              </>
+            )}
           </div>
 
           {/* Trust Guarantees */}

@@ -20,7 +20,9 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useShop } from '@/context/ShopContext';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
-import { useT } from '@/context/LocaleContext';
+import { useLocale, useT } from '@/context/LocaleContext';
+import { SearchableCountrySelect } from '@/components/ui/SearchableCountrySelect';
+import { SearchableCitySelect } from '@/components/ui/SearchableCitySelect';
 import { cn } from '@/lib/utils';
 import type { DbAddress } from '@/lib/db/queries';
 
@@ -28,12 +30,107 @@ export default function CheckoutPage() {
   const { cartLines: items, cartCount, clearCart } = useShop();
   const { user } = useCustomerAuth();
   const { settings, loading, formatCurrency } = useStoreSettings();
+  const { locale } = useLocale();
   const t = useT();
 
   const [activeStep, setActiveStep] = useState<'shipping' | 'payment' | 'review'>('shipping');
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'wallet' | 'bank' | 'cod' | 'paypal'>('card');
+
+  // Compute enabled payment methods directly from Admin store settings
+  const availablePaymentMethods = React.useMemo(() => {
+    const list: {
+      key: 'card' | 'wallet' | 'paypal' | 'bank' | 'cod';
+      title: string;
+      subtitle: string;
+      icon: any;
+      activeColor: string;
+      radioBg: string;
+      badge?: React.ReactNode;
+    }[] = [];
+
+    if (settings.cards) {
+      list.push({
+        key: 'card',
+        title: t('checkout.cardPayment'),
+        subtitle: t('checkout.cardPaymentSubtitle'),
+        icon: PaymentIcon,
+        activeColor: 'border-purple-600 bg-purple-50/40',
+        radioBg: 'bg-purple-600 border-purple-600',
+      });
+    }
+
+    if (settings.wallets) {
+      list.push({
+        key: 'wallet',
+        title: t('checkout.wallets'),
+        subtitle: t('checkout.walletsSubtitle'),
+        icon: PaymentIcon,
+        activeColor: 'border-slate-800 bg-slate-50',
+        radioBg: 'bg-slate-900 border-slate-900',
+        badge: <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-black text-[11px]">Pay</span>,
+      });
+    }
+
+    if (settings.paypal) {
+      list.push({
+        key: 'paypal',
+        title: t('checkout.paypal'),
+        subtitle: t('checkout.paypalSubtitle'),
+        icon: null,
+        activeColor: 'border-[#0070ba] bg-blue-50/40',
+        radioBg: 'bg-[#0070ba] border-[#0070ba]',
+        badge: <span className="text-[#0070ba] font-black italic text-lg tracking-tight">PayPal</span>,
+      });
+    }
+
+    if (settings.bankTransfer) {
+      list.push({
+        key: 'bank',
+        title: t('checkout.bankTransfer'),
+        subtitle: t('checkout.bankTransferSubtitle'),
+        icon: Lock,
+        activeColor: 'border-purple-600 bg-purple-50/40',
+        radioBg: 'bg-purple-600 border-purple-600',
+      });
+    }
+
+    if (settings.cashOnDelivery) {
+      list.push({
+        key: 'cod',
+        title: t('checkout.cashOnDelivery'),
+        subtitle: t('checkout.cashOnDeliverySubtitle'),
+        icon: Truck,
+        activeColor: 'border-emerald-600 bg-emerald-50/40',
+        radioBg: 'bg-emerald-600 border-emerald-600',
+      });
+    }
+
+    // Safety fallback if no method is toggled in admin
+    if (list.length === 0) {
+      list.push({
+        key: 'cod',
+        title: t('checkout.cashOnDelivery'),
+        subtitle: t('checkout.cashOnDeliverySubtitle'),
+        icon: Truck,
+        activeColor: 'border-emerald-600 bg-emerald-50/40',
+        radioBg: 'bg-emerald-600 border-emerald-600',
+      });
+    }
+
+    return list;
+  }, [settings.cards, settings.wallets, settings.paypal, settings.bankTransfer, settings.cashOnDelivery, t]);
+
+  // If currently selected method is disabled or on initial load, auto-select the first available
+  React.useEffect(() => {
+    if (availablePaymentMethods.length > 0) {
+      const isValid = availablePaymentMethods.some((m) => m.key === paymentMethod);
+      if (!isValid) {
+        setPaymentMethod(availablePaymentMethods[0].key);
+      }
+    }
+  }, [availablePaymentMethods, paymentMethod]);
 
   // Address selection for logged-in users
   const [addresses, setAddresses] = useState<DbAddress[]>([]);
@@ -64,47 +161,7 @@ export default function CheckoutPage() {
     }
   }, [user]);
 
-  const [countries, setCountries] = useState<string[]>([]);
-  const [cities, setCities] = useState<string[]>([]);
-  const [loadingLocations, setLoadingLocations] = useState(false);
-
   const router = useRouter();
-
-  // Load countries
-  React.useEffect(() => {
-    fetch('https://countriesnow.space/api/v0.1/countries/iso')
-      .then(res => res.json())
-      .then(data => {
-        if (!data.error) {
-          setCountries(data.data.map((c: any) => c.name).sort());
-        }
-      })
-      .catch(err => console.error('Failed to fetch countries:', err));
-  }, []);
-
-  // Load cities when country changes
-  React.useEffect(() => {
-    if (!formData.country) {
-      setCities([]);
-      return;
-    }
-    setLoadingLocations(true);
-    fetch('https://countriesnow.space/api/v0.1/countries/cities', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ country: formData.country })
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (!data.error) {
-          setCities(data.data.sort());
-        } else {
-          setCities([]);
-        }
-      })
-      .catch(() => setCities([]))
-      .finally(() => setLoadingLocations(false));
-  }, [formData.country]);
 
   // Handle guest checkout restriction
   React.useEffect(() => {
@@ -192,36 +249,65 @@ export default function CheckoutPage() {
 
   const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const isFreeShipping = settings.freeShippingThreshold > 0 && subtotal >= settings.freeShippingThreshold;
-  const shipping = isFreeShipping ? 0 : settings.standardRate;
-  const tax = subtotal * (settings.taxRate / 100);
-  const total = subtotal + shipping + tax;
+  const shipping = subtotal === 0 ? 0 : (isFreeShipping ? 0 : settings.standardRate);
+  const isTaxEnabled = settings.enableTax !== false && settings.taxRate > 0;
+  const tax = isTaxEnabled && !settings.pricesIncludeTax ? subtotal * (settings.taxRate / 100) : 0;
+  const total = subtotal === 0 ? 0 : (subtotal + shipping + tax);
 
   const handlePlaceOrder = async () => {
+    if (items.length === 0) {
+      setError(t('bag.empty') || 'Your shopping bag is empty.');
+      return;
+    }
+
+    const email = (formData.email || user?.email || '').trim();
+    if (!email) {
+      setError(t('checkout.errorFill', { field: t('checkout.emailAddress') }));
+      setActiveStep('shipping');
+      return;
+    }
+
+    const phone = (formData.phone || user?.phone || '').trim();
+    if (!phone) {
+      setError(t('checkout.errorFill', { field: t('checkout.phone') }));
+      setActiveStep('shipping');
+      return;
+    }
+
     setPlacing(true);
     setError(null);
 
+    const paymentLabel =
+      paymentMethod === 'card'
+        ? 'Credit Card'
+        : paymentMethod === 'paypal'
+        ? 'PayPal'
+        : paymentMethod === 'bank'
+        ? 'Bank Transfer'
+        : paymentMethod === 'wallet'
+        ? 'Digital Wallet'
+        : 'Cash on Delivery';
+
     const payload = {
-      items: items.map(item => ({
+      items: items.map((item) => ({
         productId: item.id,
         variant: item.submeta || '',
-        qty: item.quantity
+        qty: item.quantity,
       })),
       customer: {
-        name: `${formData.firstName} ${formData.lastName}`,
-        email: formData.email,
-        phone: formData.phone
+        name: `${formData.firstName} ${formData.lastName}`.trim() || user?.name || 'Customer',
+        email,
+        phone,
       },
       shippingAddress: [
-        `${formData.firstName} ${formData.lastName}`,
-        formData.address,
-        `${formData.city}, ${formData.zip}`,
-        formData.country
+        `${formData.firstName} ${formData.lastName}`.trim() || user?.name || 'Customer',
+        formData.address || 'Standard Delivery',
+        `${formData.city || ''}, ${formData.zip || ''}`.trim(),
+        formData.country || 'Morocco',
       ],
       shipping,
-      paymentMethod: paymentMethod === 'card' ? 'Credit Card' :
-                     paymentMethod === 'paypal' ? 'PayPal' :
-                     paymentMethod === 'bank' ? 'Bank Transfer' : 'Cash on Delivery',
-      customerId: user?.id
+      paymentMethod: paymentLabel,
+      customerId: user?.id,
     };
 
     try {
@@ -237,11 +323,11 @@ export default function CheckoutPage() {
         throw new Error(data.error || 'Failed to place order.');
       }
 
-      // Success
+      // Success: Clear cart & navigate to order confirmation
       clearCart();
       router.push(`/order-confirmation?ref=${data.order.id}`);
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || 'Failed to complete order.');
       setPlacing(false);
     }
   };
@@ -388,17 +474,13 @@ export default function CheckoutPage() {
                     </div>
                     <div className="sm:col-span-2 space-y-2">
                       <label className="text-xs font-bold text-slate-500 uppercase">{t('checkout.country')} <span className="text-rose-500">*</span></label>
-                      <select
+                      <SearchableCountrySelect
                         value={formData.country}
-                        onChange={(e) => setFormData({ ...formData, country: e.target.value, city: '' })}
-                        className="w-full px-5 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-purple-600/20"
+                        onChange={(val) => setFormData({ ...formData, country: val, city: '' })}
+                        locale={locale}
+                        placeholder={t('checkout.selectCountry')}
                         required
-                      >
-                        <option value="">{t('checkout.selectCountry')}</option>
-                        {countries.map(c => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
+                      />
                     </div>
                     <div className="sm:col-span-2 space-y-2">
                       <label className="text-xs font-bold text-slate-500 uppercase">{t('checkout.shippingAddress')} <span className="text-rose-500">*</span></label>
@@ -413,28 +495,13 @@ export default function CheckoutPage() {
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-500 uppercase">{t('checkout.city')} <span className="text-rose-500">*</span></label>
-                      <div className="relative">
-                        <select
-                          value={formData.city}
-                          onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                          className={cn(
-                            "w-full px-5 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-purple-600/20 appearance-none",
-                            loadingLocations && "opacity-50 pointer-events-none"
-                          )}
-                          required
-                          disabled={!formData.country || loadingLocations}
-                        >
-                          <option value="">{loadingLocations ? t('checkout.loadingCities') : t('checkout.selectCity')}</option>
-                          {cities.map(c => (
-                            <option key={c} value={c}>{c}</option>
-                          ))}
-                        </select>
-                        {loadingLocations && (
-                          <div className="absolute right-4 top-1/2 -translate-y-1/2">
-                            <Loader2 className="w-4 h-4 animate-spin text-purple-600" />
-                          </div>
-                        )}
-                      </div>
+                      <SearchableCitySelect
+                        country={formData.country}
+                        value={formData.city}
+                        onChange={(city) => setFormData({ ...formData, city })}
+                        placeholder={t('checkout.selectCity')}
+                        required
+                      />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-500 uppercase">{t('checkout.zipCode')} <span className="text-rose-500">*</span></label>
@@ -473,82 +540,134 @@ export default function CheckoutPage() {
                   <h2 className="text-xl font-bold text-slate-900">{t('checkout.paymentInfo')}</h2>
 
                   <div className="grid gap-4">
-                    {settings.cards && (
-                      <label className={cn(
-                        "flex items-center gap-4 p-5 border-2 rounded-3xl cursor-pointer transition-all",
-                        paymentMethod === 'card' ? "border-purple-600 bg-purple-50/30" : "border-slate-100 hover:border-slate-200"
-                      )}>
-                        <input type="radio" name="payment" className="hidden" checked={paymentMethod === 'card'} onChange={() => setPaymentMethod('card')} />
-                        <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center", paymentMethod === 'card' ? "border-purple-600" : "border-slate-300")}>
-                          {paymentMethod === 'card' && <div className="w-2.5 h-2.5 rounded-full bg-purple-600" />}
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-bold text-slate-900 text-sm">{t('checkout.cardPayment')}</p>
-                          <p className="text-xs text-slate-500 font-medium">{t('checkout.cardPaymentSubtitle')}</p>
-                        </div>
-                        <PaymentIcon className="w-5 h-5 text-slate-400" />
-                      </label>
-                    )}
+                    {availablePaymentMethods.map((method) => {
+                      const isSelected = paymentMethod === method.key;
+                      const Icon = method.icon;
 
-                    {settings.paypal && (
-                      <label className={cn(
-                        "flex items-center gap-4 p-5 border-2 rounded-3xl cursor-pointer transition-all",
-                        paymentMethod === 'paypal' ? "border-[#0070ba] bg-blue-50/30" : "border-slate-100 hover:border-slate-200"
-                      )}>
-                        <input type="radio" name="payment" className="hidden" checked={paymentMethod === 'paypal'} onChange={() => setPaymentMethod('paypal')} />
-                        <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center", paymentMethod === 'paypal' ? "border-[#0070ba]" : "border-slate-300")}>
-                          {paymentMethod === 'paypal' && <div className="w-2.5 h-2.5 rounded-full bg-[#0070ba]" />}
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-bold text-slate-900 text-sm">{t('checkout.paypal')}</p>
-                          <p className="text-xs text-slate-500 font-medium">{t('checkout.paypalSubtitle')}</p>
-                        </div>
-                        <div className="text-[#0070ba] font-black italic text-lg">PayPal</div>
-                      </label>
-                    )}
-
-                    {settings.bankTransfer && (
-                      <label className={cn(
-                        "flex items-center gap-4 p-5 border-2 rounded-3xl cursor-pointer transition-all",
-                        paymentMethod === 'bank' ? "border-purple-600 bg-purple-50/30" : "border-slate-100 hover:border-slate-200"
-                      )}>
-                        <input type="radio" name="payment" className="hidden" checked={paymentMethod === 'bank'} onChange={() => setPaymentMethod('bank')} />
-                        <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center", paymentMethod === 'bank' ? "border-purple-600" : "border-slate-300")}>
-                          {paymentMethod === 'bank' && <div className="w-2.5 h-2.5 rounded-full bg-purple-600" />}
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-bold text-slate-900 text-sm">{t('checkout.bankTransfer')}</p>
-                          <p className="text-xs text-slate-500 font-medium">{t('checkout.bankTransferSubtitle')}</p>
-                        </div>
-                        <Lock className="w-5 h-5 text-slate-400" />
-                      </label>
-                    )}
-
-                    {settings.cashOnDelivery && (
-                      <label className={cn(
-                        "flex items-center gap-4 p-5 border-2 rounded-3xl cursor-pointer transition-all",
-                        paymentMethod === 'cod' ? "border-emerald-600 bg-emerald-50/30" : "border-slate-100 hover:border-slate-200"
-                      )}>
-                        <input type="radio" name="payment" className="hidden" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} />
-                        <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center", paymentMethod === 'cod' ? "border-emerald-600" : "border-slate-300")}>
-                          {paymentMethod === 'cod' && <div className="w-2.5 h-2.5 rounded-full bg-emerald-600" />}
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-bold text-slate-900 text-sm">{t('checkout.cashOnDelivery')}</p>
-                          <p className="text-xs text-slate-500 font-medium">{t('checkout.cashOnDeliverySubtitle')}</p>
-                        </div>
-                        <Truck className="w-5 h-5 text-slate-400" />
-                      </label>
-                    )}
+                      return (
+                        <label
+                          key={method.key}
+                          className={cn(
+                            'flex items-center gap-4 p-5 border-2 rounded-3xl cursor-pointer transition-all',
+                            isSelected
+                              ? method.activeColor
+                              : 'border-slate-100 hover:border-slate-200 bg-white'
+                          )}
+                        >
+                          <input
+                            type="radio"
+                            name="payment"
+                            className="hidden"
+                            checked={isSelected}
+                            onChange={() => setPaymentMethod(method.key)}
+                          />
+                          <div
+                            className={cn(
+                              'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
+                              isSelected ? 'border-purple-600' : 'border-slate-300'
+                            )}
+                          >
+                            {isSelected && (
+                              <div
+                                className={cn(
+                                  'w-2.5 h-2.5 rounded-full',
+                                  method.radioBg.split(' ')[0] || 'bg-purple-600'
+                                )}
+                              />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-bold text-slate-900 text-sm">{method.title}</p>
+                            <p className="text-xs text-slate-500 font-medium">{method.subtitle}</p>
+                          </div>
+                          {method.badge ? (
+                            method.badge
+                          ) : Icon ? (
+                            <Icon className="w-5 h-5 text-slate-400 shrink-0" />
+                          ) : null}
+                        </label>
+                      );
+                    })}
                   </div>
 
-                  {paymentMethod === 'card' && (
+                  {/* Contextual Payment Details */}
+                  {paymentMethod === 'card' && settings.cards && (
                     <div className="p-6 border border-slate-100 bg-slate-50/50 rounded-3xl space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
-                      <input type="text" placeholder={t('checkout.cardNumberPlaceholder')} className="w-full px-5 py-3 bg-white border border-slate-100 rounded-2xl outline-none" />
+                      <input
+                        type="text"
+                        placeholder={t('checkout.cardNumberPlaceholder')}
+                        className="w-full px-5 py-3 bg-white border border-slate-100 rounded-2xl outline-hidden focus:ring-2 focus:ring-purple-600/20"
+                      />
                       <div className="grid grid-cols-2 gap-4">
-                        <input type="text" placeholder={t('checkout.cardExpiryPlaceholder')} className="w-full px-5 py-3 bg-white border border-slate-100 rounded-2xl outline-none" />
-                        <input type="text" placeholder={t('checkout.cardCvcPlaceholder')} className="w-full px-5 py-3 bg-white border border-slate-100 rounded-2xl outline-none" />
+                        <input
+                          type="text"
+                          placeholder={t('checkout.cardExpiryPlaceholder')}
+                          className="w-full px-5 py-3 bg-white border border-slate-100 rounded-2xl outline-hidden focus:ring-2 focus:ring-purple-600/20"
+                        />
+                        <input
+                          type="text"
+                          placeholder={t('checkout.cardCvcPlaceholder')}
+                          className="w-full px-5 py-3 bg-white border border-slate-100 rounded-2xl outline-hidden focus:ring-2 focus:ring-purple-600/20"
+                        />
                       </div>
+                    </div>
+                  )}
+
+                  {paymentMethod === 'cod' && (
+                    <div className="p-5 border border-emerald-100 bg-emerald-50/50 rounded-3xl space-y-2 animate-in fade-in duration-300">
+                      <div className="flex items-center gap-3">
+                        <Truck className="w-5 h-5 text-emerald-600 shrink-0" />
+                        <p className="text-xs font-bold text-emerald-900">
+                          {t('checkout.cashOnDeliverySubtitle')}
+                        </p>
+                      </div>
+                      {settings.codInstructions && (
+                        <p className="text-[11.5px] font-medium text-emerald-700/90 pl-8">
+                          {settings.codInstructions}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {paymentMethod === 'bank' && (
+                    <div className="p-5 border border-purple-100 bg-purple-50/50 rounded-3xl space-y-3 animate-in fade-in duration-300">
+                      <div className="flex items-center gap-3">
+                        <Lock className="w-5 h-5 text-purple-600 shrink-0" />
+                        <p className="text-xs font-bold text-purple-900">
+                          {t('checkout.bankTransferSubtitle')}
+                        </p>
+                      </div>
+                      {(settings.bankName || settings.bankAccountNumber) && (
+                        <div className="rounded-2xl border border-purple-100 bg-white/90 p-3.5 text-xs text-slate-700 space-y-1.5 font-mono ml-8">
+                          {settings.bankName && <div><span className="font-sans font-bold text-slate-500">Bank:</span> {settings.bankName}</div>}
+                          {settings.bankAccountName && <div><span className="font-sans font-bold text-slate-500">Beneficiary:</span> {settings.bankAccountName}</div>}
+                          {settings.bankAccountNumber && <div><span className="font-sans font-bold text-slate-500">RIB / IBAN:</span> {settings.bankAccountNumber}</div>}
+                          {settings.bankSwiftCode && <div><span className="font-sans font-bold text-slate-500">SWIFT/BIC:</span> {settings.bankSwiftCode}</div>}
+                        </div>
+                      )}
+                      {settings.bankInstructions && (
+                        <p className="text-[11px] font-medium text-purple-700 pl-8">
+                          {settings.bankInstructions}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {paymentMethod === 'paypal' && (
+                    <div className="p-5 border border-blue-100 bg-blue-50/50 rounded-3xl flex items-center gap-3 animate-in fade-in duration-300">
+                      <ShieldCheck className="w-5 h-5 text-[#0070ba] shrink-0" />
+                      <p className="text-xs font-bold text-blue-900">
+                        {t('checkout.paypalSubtitle')}
+                      </p>
+                    </div>
+                  )}
+
+                  {paymentMethod === 'wallet' && (
+                    <div className="p-5 border border-slate-200 bg-slate-50/80 rounded-3xl flex items-center gap-3 animate-in fade-in duration-300">
+                      <PaymentIcon className="w-5 h-5 text-slate-700 shrink-0" />
+                      <p className="text-xs font-bold text-slate-800">
+                        {t('checkout.walletsSubtitle')}
+                      </p>
                     </div>
                   )}
                 </div>
@@ -565,27 +684,71 @@ export default function CheckoutPage() {
 
             {activeStep === 'review' && (
               <motion.div key="review" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} className="space-y-6">
-                <div className="bg-white p-12 rounded-3xl border border-slate-100 shadow-sm text-center space-y-6">
-                  <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto">
-                    <ShieldCheck className="w-10 h-10" />
+                <div className="bg-white p-8 sm:p-10 rounded-3xl border border-slate-100 shadow-sm space-y-6">
+                  <div className="text-center space-y-3">
+                    <div className="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto shadow-xs">
+                      <ShieldCheck className="w-8 h-8" />
+                    </div>
+                    <h2 className="text-2xl font-black text-slate-900">{t('checkout.confirmOrder')}</h2>
+                    <p className="text-slate-500 text-xs sm:text-sm max-w-md mx-auto">{t('checkout.confirmSubtitle')}</p>
                   </div>
-                  <h2 className="text-2xl font-bold text-slate-900">{t('checkout.confirmOrder')}</h2>
-                  <p className="text-slate-500 max-w-sm mx-auto">{t('checkout.confirmSubtitle')}</p>
 
                   {error && (
-                    <p className="p-3 bg-rose-50 text-rose-600 text-sm font-bold rounded-xl border border-rose-100">
+                    <p className="p-4 bg-rose-50 text-rose-600 text-xs font-bold rounded-2xl border border-rose-100 text-center animate-in fade-in">
                       {error}
                     </p>
                   )}
 
-                  <div className="flex gap-4 justify-center pt-4">
-                    <button onClick={() => setActiveStep('payment')} className="px-8 py-3.5 bg-slate-100 text-slate-900 rounded-2xl font-bold text-sm hover:bg-slate-200">
+                  {items.length === 0 ? (
+                    <div className="p-6 bg-slate-50 rounded-2xl text-center space-y-3">
+                      <p className="text-sm font-bold text-slate-600">{t('bag.empty') || 'Your shopping bag is currently empty.'}</p>
+                      <Link href="/" className="inline-block px-6 py-2.5 bg-purple-600 text-white rounded-xl text-xs font-bold hover:bg-purple-700">
+                        {t('bag.startShopping') || 'Explore Products'}
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="bg-slate-50/70 rounded-2xl p-5 border border-slate-100 space-y-3 text-xs">
+                      <div className="flex justify-between items-start pb-3 border-b border-slate-200/60">
+                        <span className="font-bold text-slate-500">{t('checkout.shippingAddress')}:</span>
+                        <span className="font-bold text-slate-900 text-right rtl:text-left max-w-[240px]">
+                          {formData.firstName} {formData.lastName}<br />
+                          {formData.address}, {formData.city}, {formData.country}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center pb-3 border-b border-slate-200/60">
+                        <span className="font-bold text-slate-500">{t('checkout.phone')}:</span>
+                        <span className="font-bold text-slate-900">{formData.phone}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-slate-500">{t('checkout.stepPayment')}:</span>
+                        <span className="font-bold text-purple-600 uppercase tracking-wide">
+                          {paymentMethod === 'card'
+                            ? t('checkout.cardPayment')
+                            : paymentMethod === 'paypal'
+                            ? t('checkout.paypal')
+                            : paymentMethod === 'bank'
+                            ? t('checkout.bankTransfer')
+                            : paymentMethod === 'wallet'
+                            ? t('checkout.wallets')
+                            : t('checkout.cashOnDelivery')}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveStep('payment')}
+                      className="px-6 py-3.5 bg-slate-100 text-slate-900 rounded-2xl font-bold text-xs hover:bg-slate-200 transition-colors"
+                    >
                       {t('checkout.editPayment')}
                     </button>
                     <button
+                      type="button"
                       onClick={handlePlaceOrder}
                       disabled={placing || items.length === 0}
-                      className="px-10 py-3.5 bg-purple-600 text-white rounded-2xl font-bold text-sm shadow-lg hover:bg-purple-700 disabled:opacity-50 flex items-center gap-2"
+                      className="px-8 py-3.5 bg-purple-600 text-white rounded-2xl font-black text-xs shadow-lg hover:bg-purple-700 disabled:opacity-50 flex items-center justify-center gap-2 transition-all cursor-pointer"
                     >
                       {placing && <Loader2 className="w-4 h-4 animate-spin" />}
                       {placing ? t('checkout.processing') : t('checkout.placeOrder')}
@@ -614,10 +777,14 @@ export default function CheckoutPage() {
                   {shipping === 0 ? t('checkout.deliveryFree') : formatCurrency(shipping)}
                 </span>
               </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-500 font-medium">{t('checkout.estimatedTax', { taxLabel: settings.taxLabel })}</span>
-                <span className="font-bold text-slate-900">{formatCurrency(tax)}</span>
-              </div>
+              {isTaxEnabled && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-500 font-medium">{t('checkout.estimatedTax', { taxLabel: settings.taxLabel })}</span>
+                  <span className="font-bold text-slate-900">
+                    {settings.pricesIncludeTax ? t('bag.free') || 'Included' : formatCurrency(tax)}
+                  </span>
+                </div>
+              )}
               <div className="pt-4 border-t border-slate-100 flex justify-between items-end">
                 <span className="text-base font-bold text-slate-900">{t('bag.total')}</span>
                 <span className="text-2xl font-black text-purple-600">{formatCurrency(total)}</span>

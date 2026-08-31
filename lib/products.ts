@@ -43,6 +43,9 @@ export interface CatalogProduct {
   tags: string[];
   createdAt: string;
   unitsSold: number;
+  isAffiliate?: boolean;
+  affiliateUrl?: string;
+  affiliateButtonText?: string;
 }
 
 /** Unsplash delivery URL. `photo` is the bare `photo-<id>` slug. */
@@ -1045,16 +1048,26 @@ function normalizeTitle(value: string) {
  * normalized prefix in either direction and fall back to the catalog index when
  * a product genuinely isn't in it. That way a card is never a dead link.
  */
-export function productHref(title: string) {
+export function productHref(title?: string, idOrSlug?: string | number) {
+  if (idOrSlug != null && idOrSlug !== '') {
+    return `/products/${idOrSlug}`;
+  }
+  if (!title) return '/products';
   const needle = normalizeTitle(title);
-  if (needle.length >= 6) {
+  if (needle.length >= 3) {
     const match = PRODUCTS.find((p) => {
       const candidate = normalizeTitle(p.title);
       const [shorter, longer] =
         candidate.length <= needle.length ? [candidate, needle] : [needle, candidate];
-      return shorter.length >= 6 && longer.startsWith(shorter);
+      return shorter.length >= 3 && (longer.startsWith(shorter) || longer.includes(shorter));
     });
     if (match) return `/products/${match.slug}`;
   }
+  const slug = title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  if (slug) return `/products/${slug}`;
   return '/products';
 }

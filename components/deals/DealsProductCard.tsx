@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Heart, ShoppingBag, Star } from 'lucide-react';
+import { ExternalLink, Heart, ShoppingBag, Star } from 'lucide-react';
 import { productHref } from '@/lib/products';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useWishlist } from '@/context/WishlistContext';
@@ -10,14 +10,19 @@ import { cn } from '@/lib/utils';
 
 export interface Product {
   id: number;
+  slug?: string;
   title: string;
   category: string;
+  secondaryCategory?: string;
   price: number;
   originalPrice?: number | null;
   discount?: string | null;
   rating: number;
   reviews: number;
   image: string;
+  isAffiliate?: boolean;
+  affiliateUrl?: string;
+  affiliateButtonText?: string;
 }
 
 interface DealsProductCardProps {
@@ -27,7 +32,7 @@ interface DealsProductCardProps {
   isLiked?: boolean;
   /** Replaces the default rose discount pill, e.g. a "New" or rank badge. */
   badge?: { label: string; className?: string };
-  /** Detail-page URL. Resolved from the title when omitted. */
+  /** Detail-page URL. Resolved from the product slug/id or title when omitted. */
   href?: string;
 }
 
@@ -41,8 +46,20 @@ export function DealsProductCard({
 }: DealsProductCardProps) {
   const { formatCurrency } = useStoreSettings();
   const { isWishlisted, toggleWishlist } = useWishlist();
-  const cornerBadge = badge ?? (product.discount ? { label: product.discount } : null);
-  const detailHref = href ?? productHref(product.title);
+  const cornerBadge =
+    badge ??
+    (product.discount
+      ? { label: product.discount }
+      : product.isAffiliate
+      ? { label: 'Partner', className: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-orange-500/20' }
+      : null);
+  const detailHref =
+    href ??
+    (product.slug
+      ? `/products/${product.slug}`
+      : product.id
+        ? `/products/${product.id}`
+        : productHref(product.title, product.id));
 
   const isLiked = propLiked !== undefined ? propLiked : isWishlisted(product.id);
 
@@ -97,18 +114,31 @@ export function DealsProductCard({
           <Heart className={cn("w-4 h-4 transition-colors", isLiked ? "fill-rose-500 text-rose-500" : "text-slate-400")} />
         </button>
 
-        {/* Add to Bag Button (Circle). Always visible on touch, hover-in on desktop. */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onAddToBag?.(product);
-          }}
-          aria-label={`Add ${product.title} to bag`}
-          className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 w-10 h-10 rounded-2xl bg-[#6e4cf0] text-white shadow-lg shadow-purple-200 flex items-center justify-center transition-all duration-300 hover:bg-purple-700 lg:transform lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
-        >
-          <ShoppingBag className="w-4.5 h-4.5" />
-        </button>
+        {/* Action Button: External Link for Affiliate vs Add to Bag for standard */}
+        {product.isAffiliate ? (
+          <a
+            href={product.affiliateUrl || detailHref}
+            target={product.affiliateUrl ? '_blank' : undefined}
+            rel={product.affiliateUrl ? 'noopener noreferrer nofollow' : undefined}
+            onClick={(e) => e.stopPropagation()}
+            aria-label={`Buy ${product.title} on partner site`}
+            className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 w-10 h-10 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg shadow-orange-500/25 flex items-center justify-center transition-all duration-300 hover:from-amber-600 hover:to-orange-600 lg:transform lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
+          >
+            <ExternalLink className="w-4.5 h-4.5" />
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onAddToBag?.(product);
+            }}
+            aria-label={`Add ${product.title} to bag`}
+            className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 w-10 h-10 rounded-2xl bg-[#6e4cf0] text-white shadow-lg shadow-purple-200 flex items-center justify-center transition-all duration-300 hover:bg-purple-700 lg:transform lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
+          >
+            <ShoppingBag className="w-4.5 h-4.5" />
+          </button>
+        )}
       </div>
 
       {/* Info Section */}

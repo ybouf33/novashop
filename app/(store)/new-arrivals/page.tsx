@@ -1,51 +1,93 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
+import Link from 'next/link';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { DealsProductCard, Product } from '@/components/deals/DealsProductCard';
 import { DealsTrustBadges } from '@/components/deals/DealsTrustBadges';
-import { Trophy, Sparkles, ChevronRight } from 'lucide-react';
+import { Sparkles, ChevronRight, Loader2, Calendar, Clock, ListFilter } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { useShop } from '@/context/ShopContext';
+import { useLocale } from '@/context/LocaleContext';
 
-const JUST_DROPPED: Product[] = [
-  { id: 101, title: 'Nike Dunk Low Retro', category: 'Panda Black/White', price: 115.0, rating: 4.8, reviews: 142, image: 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&q=85&w=600' },
-  { id: 102, title: 'Aesop Resurrection', category: 'Aromatique Hand Balm', price: 33.0, rating: 4.9, reviews: 98, image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&q=85&w=600' },
-  { id: 103, title: 'Apple AirPods Max', category: 'Space Gray', price: 479.0, rating: 4.7, reviews: 310, image: 'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&q=85&w=600' },
-  { id: 104, title: 'Le Labo Santal 33', category: 'Eau de Parfum 50ml', price: 230.0, rating: 4.9, reviews: 204, image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&q=85&w=600' },
-  { id: 105, title: 'Sony WF-C700N', category: 'Noise Cancelling', price: 99.0, rating: 4.6, reviews: 87, image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=85&w=600' },
-  { id: 106, title: 'Woven Tote Bag', category: 'Natural Straw', price: 78.0, rating: 4.7, reviews: 51, image: 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&q=85&w=600' },
-];
-
-const THIS_MONTH: Product[] = [
-  { id: 107, title: 'Ceramic Table Lamp', category: 'Warm White', price: 89.0, rating: 4.5, reviews: 24, image: 'https://images.unsplash.com/photo-1534073828943-f801091bb18c?auto=format&fit=crop&q=85&w=600' },
-  { id: 108, title: 'Retro Round Sunglasses', category: 'Tortoise Shell', price: 145.0, rating: 4.6, reviews: 38, image: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&q=85&w=600' },
-  { id: 109, title: 'iPhone 15 Pro', category: 'Blue Titanium', price: 1099.0, rating: 4.9, reviews: 402, image: 'https://images.unsplash.com/photo-1510557880182-3d4d3cba3f21?auto=format&fit=crop&q=85&w=600' },
-  { id: 110, title: 'Cold Brew Coffee Maker', category: '1.5L Glass', price: 45.0, rating: 4.4, reviews: 61, image: 'https://images.unsplash.com/photo-1570222094114-d054a817e56b?auto=format&fit=crop&q=85&w=600' },
-  { id: 111, title: 'Adidas Samba OG', category: 'Cloud White', price: 100.0, rating: 4.8, reviews: 176, image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=85&w=600' },
-  { id: 112, title: 'Structured Shoulder Bag', category: 'Espresso Brown', price: 189.0, rating: 4.7, reviews: 29, image: 'https://images.unsplash.com/photo-1584917033904-47e130721951?auto=format&fit=crop&q=85&w=600' },
-];
+type SortKey = 'newest' | 'price-asc' | 'price-desc' | 'rating-desc';
 
 export default function NewArrivalsPage() {
   const { showBagToast } = useToast();
   const { addToCart } = useShop();
+  const { locale } = useLocale();
+
+  const [justDropped, setJustDropped] = useState<Product[]>([]);
+  const [thisMonth, setThisMonth] = useState<Product[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [loading, setLoading] = useState(true);
+  const [sortOption, setSortOption] = useState<SortKey>('newest');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadNewArrivals() {
+      setLoading(true);
+      try {
+        const res = await fetch(`/api/products/new-arrivals?count=6&locale=${encodeURIComponent(locale)}`);
+        const data = await res.json();
+        if (cancelled) return;
+
+        if (data.justDropped) setJustDropped(data.justDropped);
+        if (data.thisMonth) setThisMonth(data.thisMonth);
+        if (data.totalCount != null) setTotalCount(data.totalCount);
+      } catch (err) {
+        console.error('Failed to load new arrivals from database:', err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadNewArrivals();
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
 
   const handleAddToBag = (p: Product) => {
     addToCart(p as any, p.category || '', undefined, 1, p.image);
     showBagToast({ title: p.title, price: p.price, image: p.image, category: p.category });
   };
 
+  const sortProducts = (list: Product[]) => {
+    return [...list].sort((a, b) => {
+      if (sortOption === 'price-asc') return a.price - b.price;
+      if (sortOption === 'price-desc') return b.price - a.price;
+      if (sortOption === 'rating-desc') return (b.rating || 0) - (a.rating || 0);
+      return 0; // 'newest' default preserved from SQL query
+    });
+  };
+
+  const sortedJustDropped = useMemo(() => sortProducts(justDropped), [justDropped, sortOption]);
+  const sortedThisMonth = useMemo(() => sortProducts(thisMonth), [thisMonth, sortOption]);
+
   return (
     <SidebarPageLayout
       title="New Arrivals"
-      subtitle="Fresh drops added to the catalog every week"
+      subtitle="Fresh drops and latest additions pulled directly from our active store catalog"
       actions={
         <div className="flex items-center gap-2 text-[13px]">
-          <span className="text-slate-400 font-bold">Sort by:</span>
-          <button className="flex items-center gap-8 px-4 py-2 bg-white border border-slate-100 rounded-2xl font-black text-slate-900 shadow-sm hover:border-slate-200 transition-all">
-            <span>Newest First</span>
-            <ChevronRight className="w-4 h-4 rotate-90" />
-          </button>
+          <ListFilter className="w-4 h-4 text-slate-400 shrink-0" />
+          <label htmlFor="new-arrivals-sort" className="text-slate-400 font-bold shrink-0">
+            Sort by:
+          </label>
+          <select
+            id="new-arrivals-sort"
+            aria-label="Sort new arrivals by"
+            value={sortOption}
+            onChange={(e) => setSortOption(e.target.value as SortKey)}
+            className="rounded-2xl border border-slate-200 bg-white px-4 py-2 font-black text-xs text-slate-900 shadow-xs focus:border-purple-500 focus:outline-hidden"
+          >
+            <option value="newest">Newest First</option>
+            <option value="rating-desc">Highest Rated</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+          </select>
         </div>
       }
     >
@@ -58,53 +100,86 @@ export default function NewArrivalsPage() {
             Just Landed
           </div>
           <h2 className="text-[26px] sm:text-[28px] font-black leading-[1.15] tracking-tight text-white">
-            48 new pieces this week
+            {totalCount > 0 ? `${totalCount} fresh pieces in store` : 'New styles added this week'}
           </h2>
           <p className="mt-2 text-[13px] font-medium text-indigo-100">
-            Be first to shop the newest styles across fashion, tech and beauty.
+            Be the first to explore the newest arrivals across all categories in our store.
           </p>
         </div>
       </section>
 
+      {/* Just Dropped Section */}
       <section className="my-12">
         <div className="flex items-end justify-between gap-6 mb-8">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-slate-900">
-              <Sparkles className="w-6 h-6 text-purple-600" />
+            <div className="flex items-center gap-2.5 text-slate-900">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
+                <Clock className="w-4.5 h-4.5" />
+              </span>
               <h2 className="text-2xl font-black tracking-tight">Just Dropped</h2>
             </div>
-            <p className="text-sm text-slate-400 font-medium ml-8">Added in the last 7 days</p>
+            <p className="text-sm text-slate-400 font-medium ml-10.5">
+              The latest additions to the database catalog
+            </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6">
-          {JUST_DROPPED.map((p) => (
-            <DealsProductCard
-              key={p.id}
-              product={p}
-              onAddToBag={handleAddToBag}
-              badge={{ label: 'New', className: 'bg-purple-600' }}
-            />
-          ))}
-        </div>
+        {loading ? (
+          <div className="flex h-48 items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+          </div>
+        ) : sortedJustDropped.length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6">
+            {sortedJustDropped.map((p) => (
+              <DealsProductCard
+                key={p.id}
+                product={p}
+                onAddToBag={handleAddToBag}
+                badge={{ label: 'New', className: 'bg-purple-600' }}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-center text-sm font-bold text-slate-400 py-8 bg-slate-50 rounded-2xl">
+            No recently added products found.
+          </p>
+        )}
       </section>
 
+      {/* New This Month Section */}
       <section className="my-16">
         <div className="space-y-1 mb-8">
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">New This Month</h2>
-          <p className="text-sm text-slate-400 font-medium">Everything that arrived in the last 30 days</p>
+          <div className="flex items-center gap-2.5 text-slate-900">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <Calendar className="w-4.5 h-4.5" />
+            </span>
+            <h2 className="text-2xl font-black tracking-tight">New This Month</h2>
+          </div>
+          <p className="text-sm text-slate-400 font-medium ml-10.5">
+            Everything added recently across fashion, tech, home, and accessories
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6">
-          {THIS_MONTH.map((p) => (
-            <DealsProductCard
-              key={p.id}
-              product={p}
-              onAddToBag={handleAddToBag}
-              badge={{ label: 'New', className: 'bg-purple-600' }}
-            />
-          ))}
-        </div>
+        {loading ? (
+          <div className="flex h-48 items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
+          </div>
+        ) : sortedThisMonth.length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6">
+            {sortedThisMonth.map((p) => (
+              <DealsProductCard
+                key={p.id}
+                product={p}
+                onAddToBag={handleAddToBag}
+                badge={{ label: 'New', className: 'bg-indigo-600' }}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-center text-sm font-bold text-slate-400 py-8 bg-slate-50 rounded-2xl">
+            Check back soon for more monthly drops.
+          </p>
+        )}
       </section>
 
       <div className="my-12">

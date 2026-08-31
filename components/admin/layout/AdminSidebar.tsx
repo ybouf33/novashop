@@ -32,6 +32,7 @@ import {
   Store,
   Tags,
   Users,
+  Zap,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -56,6 +57,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
       { name: 'Orders', href: '/admin/orders', icon: ShoppingCart },
       { name: 'Products', href: '/admin/products', icon: Package },
       { name: 'Categories', href: '/admin/categories', icon: Tags },
+      { name: 'Brands', href: '/admin/brands', icon: Store },
       { name: 'Customers', href: '/admin/customers', icon: Users },
       { name: 'Discounts', href: '/admin/discounts', icon: BadgePercent },
       { name: 'Reviews', href: '/admin/reviews', icon: MessageSquareQuote },
@@ -76,6 +78,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
       { name: 'Marketing', href: '/admin/marketing', icon: Megaphone },
       { name: 'Hero Slider', href: '/admin/settings/hero', icon: Sparkles },
       { name: 'Promo Cards', href: '/admin/settings/promos', icon: Palette },
+      { name: 'Top Deals Cards', href: '/admin/settings/top-deals', icon: Zap },
       { name: 'Integrations', href: '/admin/integrations', icon: Plug },
     ],
   },

@@ -13,6 +13,7 @@ import { Loader2 } from 'lucide-react';
 
 export interface Product {
   id: number;
+  slug?: string;
   title: string;
   category: string;
   secondaryCategory?: string;

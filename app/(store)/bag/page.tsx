@@ -19,9 +19,10 @@ export default function BagPage() {
 
   const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const isFreeShipping = settings.freeShippingThreshold > 0 && subtotal >= settings.freeShippingThreshold;
-  const shipping = isFreeShipping ? 0 : settings.standardRate;
-  const tax = subtotal * (settings.taxRate / 100);
-  const total = subtotal + shipping + tax;
+  const shipping = subtotal === 0 ? 0 : (isFreeShipping ? 0 : settings.standardRate);
+  const isTaxEnabled = settings.enableTax !== false && settings.taxRate > 0;
+  const tax = isTaxEnabled && !settings.pricesIncludeTax ? subtotal * (settings.taxRate / 100) : 0;
+  const total = subtotal === 0 ? 0 : (subtotal + shipping + tax);
 
   const itemUnit = items.length === 1 ? t('bag.itemSingular') : t('bag.itemPlural');
 
@@ -160,15 +161,21 @@ export default function BagPage() {
                     {shipping === 0 ? t('bag.free') : formatCurrencySettings(shipping)}
                   </span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500 font-medium">{t('bag.estimatedTax', { taxLabel: settings.taxLabel })}</span>
-                  <span className="text-slate-900 font-bold">{formatCurrencySettings(tax)}</span>
-                </div>
+                {isTaxEnabled && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500 font-medium">{t('bag.estimatedTax', { taxLabel: settings.taxLabel })}</span>
+                    <span className="text-slate-900 font-bold">
+                      {settings.pricesIncludeTax ? t('bag.free') || 'Included' : formatCurrencySettings(tax)}
+                    </span>
+                  </div>
+                )}
 
                 <div className="pt-4 border-t border-slate-100 flex justify-between items-end">
                   <div>
                     <span className="text-base font-bold text-slate-900">{t('bag.total')}</span>
-                    <p className="text-[10px] text-slate-400 font-medium">{t('bag.includesTax', { taxLabel: settings.taxLabel })}</p>
+                    {isTaxEnabled && (
+                      <p className="text-[10px] text-slate-400 font-medium">{t('bag.includesTax', { taxLabel: settings.taxLabel })}</p>
+                    )}
                   </div>
                   <span className="text-2xl font-black text-purple-600 tracking-tight">
                     {formatCurrencySettings(total)}
