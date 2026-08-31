@@ -33,6 +33,7 @@ const NAV_ITEMS: { name: string; key: TranslationKey; href: string; badge: strin
   { name: 'Best Sellers', key: 'nav.bestSellers', href: '/best-sellers', badge: null },
   { name: 'Brands', key: 'nav.brands', href: '/brands', badge: null },
   { name: 'Collections', key: 'nav.collections', href: '/collections', badge: null },
+  { name: 'Blog', key: 'nav.blog', href: '/blog', badge: null },
 ];
 
 export function Navbar({ wishlistCount: propWishlistCount, cartCount: propCartCount, onOpenCart, minimal = false }: NavbarProps) {

@@ -5,6 +5,7 @@ import {
   upsertBlogPost,
   customerForToken,
   getBlogPostBySlug,
+  listRelatedBlogPosts,
 } from '@/lib/db/queries';
 
 export const dynamic = 'force-dynamic';
@@ -12,6 +13,17 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const locale = searchParams.get('locale') || undefined;
+  const slug = searchParams.get('slug') || undefined;
+
+  if (slug) {
+    const post = getBlogPostBySlug(slug, locale);
+    if (!post) {
+      return NextResponse.json({ error: 'Article not found.' }, { status: 404 });
+    }
+    const related = listRelatedBlogPosts(slug, post.category, { locale });
+    return NextResponse.json({ post, related });
+  }
+
   const posts = listBlogPosts({ locale, status: 'published' });
   return NextResponse.json({ posts });
 }

@@ -14,7 +14,9 @@ import {
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { Accordion } from '@/components/ui/Accordion';
 import { useToast } from '@/context/ToastContext';
-import { formatCurrency } from '@/lib/format';
+import { useT } from '@/context/LocaleContext';
+import { useStoreSettings } from '@/context/StoreSettingsContext';
+import { useShop } from '@/context/ShopContext';
 import { cn } from '@/lib/utils';
 
 const AMOUNTS = [25, 50, 75, 100, 150, 250];
@@ -42,55 +44,38 @@ const DESIGNS = [
   },
 ];
 
-const PERKS = [
-  { icon: Mail, title: 'Delivered by email', body: 'Instantly, or scheduled for a date you choose.' },
-  { icon: Wallet, title: 'No expiry, no fees', body: 'Balances stay valid and never shrink over time.' },
-  { icon: Sparkles, title: 'Works on sale items', body: 'Usable on everything, including discounted lines.' },
-];
-
-const FAQS = [
-  {
-    question: 'How is the gift card delivered?',
-    answer:
-      'By email, with the code and a printable PDF. Choose "Send later" and we deliver it at 9am in the recipient timezone on the date you pick.',
-  },
-  {
-    question: 'Can it be used across several orders?',
-    answer:
-      'Yes. Any unused balance stays on the card and appears automatically at checkout while you are signed in.',
-  },
-  {
-    question: 'What if the order costs more than the card?',
-    answer:
-      'The balance is applied first and you pay the difference with a card, PayPal or wallet — nothing is wasted.',
-  },
-  {
-    question: 'Are gift cards refundable?',
-    answer:
-      'Unused cards can be refunded within 14 days of purchase to the original payment method. Once part of a balance has been spent, the remainder is non-refundable.',
-  },
-  {
-    question: 'Can I use a gift card and a coupon together?',
-    answer:
-      'Yes. Coupons apply to the order total first, then the gift card balance covers what is left.',
-  },
-];
-
-/** Demo balances so the redeem panel can succeed as well as fail. */
-const KNOWN_CARDS: Record<string, number> = {
-  'NOVA-GIFT-1234': 75,
-  'NOVA-GIFT-5678': 12.5,
-  'NOVA-GIFT-0000': 0,
-};
-
 export function GiftCardsView() {
+  const t = useT();
   const [tab, setTab] = useState<'buy' | 'redeem'>('buy');
+
+  const faqs = [
+    {
+      question: t('giftCards.faq1.q'),
+      answer: t('giftCards.faq1.a'),
+    },
+    {
+      question: t('giftCards.faq2.q'),
+      answer: t('giftCards.faq2.a'),
+    },
+    {
+      question: t('giftCards.faq3.q'),
+      answer: t('giftCards.faq3.a'),
+    },
+    {
+      question: t('giftCards.faq4.q'),
+      answer: t('giftCards.faq4.a'),
+    },
+    {
+      question: t('giftCards.faq5.q'),
+      answer: t('giftCards.faq5.a'),
+    },
+  ];
 
   return (
     <SidebarPageLayout
-      title="Gift cards"
-      subtitle="Let them pick. Delivered by email in seconds, valid on everything, and it never expires."
-      breadcrumb="Gift Cards"
+      title={t('giftCards.title')}
+      subtitle={t('giftCards.subtitle')}
+      breadcrumb={t('giftCards.breadcrumb')}
       actions={
         <div className="flex rounded-full bg-slate-100 p-1">
           {(['buy', 'redeem'] as const).map((option) => (
@@ -100,13 +85,13 @@ export function GiftCardsView() {
               onClick={() => setTab(option)}
               aria-pressed={tab === option}
               className={cn(
-                'min-h-9 rounded-full px-4 text-[12.5px] font-bold capitalize transition-colors',
+                'min-h-9 rounded-full px-4 text-[12.5px] font-bold transition-colors',
                 tab === option
                   ? 'bg-white text-purple-600 shadow-sm'
                   : 'text-slate-500 hover:text-slate-700'
               )}
             >
-              {option === 'buy' ? 'Buy a card' : 'Check balance'}
+              {option === 'buy' ? t('giftCards.tabBuy') : t('giftCards.tabCheck')}
             </button>
           ))}
         </div>
@@ -116,10 +101,10 @@ export function GiftCardsView() {
 
       <section className="mt-8">
         <h2 className="text-lg font-black tracking-tight text-slate-900">
-          Gift card questions
+          {t('giftCards.faqsTitle')}
         </h2>
         <div className="mt-4">
-          <Accordion items={FAQS} />
+          <Accordion items={faqs} />
         </div>
       </section>
     </SidebarPageLayout>
@@ -129,7 +114,10 @@ export function GiftCardsView() {
 /* --------------------------------------------------------------------- buy */
 
 function BuyPanel() {
-  const { addToast } = useToast();
+  const t = useT();
+  const { addToast, showBagToast } = useToast();
+  const { formatCurrency, settings } = useStoreSettings();
+  const { addToCart } = useShop();
 
   const [design, setDesign] = useState(DESIGNS[0]);
   const [amount, setAmount] = useState(50);
@@ -139,6 +127,12 @@ function BuyPanel() {
   const [sender, setSender] = useState('');
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
+
+  const perks = [
+    { icon: Mail, title: t('giftCards.perk.email'), body: t('giftCards.perk.emailBody') },
+    { icon: Wallet, title: t('giftCards.perk.noExpiry'), body: t('giftCards.perk.noExpiryBody') },
+    { icon: Sparkles, title: t('giftCards.perk.sale'), body: t('giftCards.perk.saleBody') },
+  ];
 
   /** A custom amount wins when it parses to something inside the allowed range. */
   const value = useMemo(() => {
@@ -154,29 +148,69 @@ function BuyPanel() {
     if (!recipientEmail.trim()) {
       addToast({
         type: 'info',
-        title: 'Recipient email needed',
-        subtitle: 'We need somewhere to send the card.',
+        title: t('giftCards.recipientEmail'),
+        subtitle: t('giftCards.perk.emailBody'),
       });
       return;
     }
 
     setPending(true);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    setPending(false);
+    try {
+      // Add digital gift card item to bag
+      const giftCardProduct = {
+        id: 999999, // Virtual product ID for gift cards
+        title: `${settings.storeName} Gift Card (${formatCurrency(value)})`,
+        price: value,
+        image: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&q=80&w=800',
+        category: 'Gift Cards',
+        group: 'Accessories' as const,
+        brand: settings.storeName,
+        stock: 999,
+        sku: `GC-${design.id.toUpperCase()}-${value}`,
+        status: 'active' as const,
+        description: message.trim() || `Gift card for ${recipient.trim() || recipientEmail}`,
+        slug: 'gift-cards',
+        rating: 5,
+        reviews: 1,
+        unitsSold: 1,
+        createdAt: new Date().toISOString(),
+        images: [],
+        features: [],
+        specs: [],
+        colors: [],
+        sizes: [],
+        tags: ['gift-card'],
+      };
 
-    addToast({
-      type: 'bag',
-      title: `${formatCurrency(value)} gift card`,
-      subtitle: `Added to your bag · ${design.name} design`,
-      price: value,
-    });
+      addToCart(
+        giftCardProduct,
+        `${design.name} (${recipient.trim() || recipientEmail})`,
+        undefined,
+        1,
+        giftCardProduct.image
+      );
+
+      showBagToast({
+        title: giftCardProduct.title,
+        price: giftCardProduct.price,
+        image: giftCardProduct.image,
+      });
+    } catch {
+      addToast({
+        type: 'info',
+        title: 'Error',
+        subtitle: 'Failed to add gift card to bag.',
+      });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
       {/* Form */}
       <form onSubmit={submit} className="space-y-6">
-        <Fieldset legend="Choose a design">
+        <Fieldset legend={t('giftCards.chooseDesign')}>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {DESIGNS.map((option) => (
               <button
@@ -204,7 +238,7 @@ function BuyPanel() {
           </div>
         </Fieldset>
 
-        <Fieldset legend="Amount">
+        <Fieldset legend={t('giftCards.amount')}>
           <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
             {AMOUNTS.map((option) => (
               <button
@@ -231,7 +265,10 @@ function BuyPanel() {
               htmlFor="gift-custom"
               className="mb-1.5 block text-[11.5px] font-black uppercase tracking-wider text-slate-500"
             >
-              Or a custom amount ({formatCurrency(10).replace(/\.00$/, '')} – {formatCurrency(1000).replace(/\.00$/, '')})
+              {t('giftCards.customAmountHint', {
+                min: formatCurrency(10).replace(/\.00$/, ''),
+                max: formatCurrency(1000).replace(/\.00$/, ''),
+              })}
             </label>
             <input
               id="gift-custom"
@@ -247,9 +284,9 @@ function BuyPanel() {
           </div>
         </Fieldset>
 
-        <Fieldset legend="Who is it for?">
+        <Fieldset legend={t('giftCards.whoIsItFor')}>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Recipient name" htmlFor="gift-name">
+            <Field label={t('giftCards.recipientName')} htmlFor="gift-name">
               <input
                 id="gift-name"
                 value={recipient}
@@ -258,17 +295,18 @@ function BuyPanel() {
                 className={inputClass}
               />
             </Field>
-            <Field label="Recipient email" htmlFor="gift-email">
+            <Field label={t('giftCards.recipientEmail')} htmlFor="gift-email">
               <input
                 id="gift-email"
                 type="email"
+                required
                 value={recipientEmail}
                 onChange={(e) => setRecipientEmail(e.target.value)}
                 placeholder="alex@example.com"
                 className={inputClass}
               />
             </Field>
-            <Field label="From" htmlFor="gift-from">
+            <Field label={t('giftCards.yourName')} htmlFor="gift-from">
               <input
                 id="gift-from"
                 value={sender}
@@ -277,7 +315,7 @@ function BuyPanel() {
                 className={inputClass}
               />
             </Field>
-            <Field label="Message (optional)" htmlFor="gift-message">
+            <Field label={t('giftCards.message')} htmlFor="gift-message">
               <input
                 id="gift-message"
                 value={message}
@@ -298,12 +336,12 @@ function BuyPanel() {
           {pending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Adding…
+              <span>...</span>
             </>
           ) : (
             <>
               <Gift className="h-4 w-4" />
-              Add {formatCurrency(value)} card to bag
+              <span>{t('giftCards.addToBag', { amount: formatCurrency(value) })}</span>
             </>
           )}
         </button>
@@ -322,9 +360,9 @@ function BuyPanel() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-[10.5px] font-black uppercase tracking-[0.2em] text-white/70">
-                  NovaShop
+                  {settings.storeName}
                 </p>
-                <p className="mt-0.5 text-[13px] font-black tracking-tight">Gift card</p>
+                <p className="mt-0.5 text-[13px] font-black tracking-tight">{t('giftCards.cardLabel')}</p>
               </div>
               <Gift className="h-6 w-6 text-white/80" />
             </div>
@@ -335,10 +373,16 @@ function BuyPanel() {
 
             <div className="mt-6 space-y-0.5 text-[12px] font-medium">
               <p className="text-white/80">
-                To <span className="font-bold text-white">{recipient.trim() || 'your recipient'}</span>
+                {t('giftCards.to')}{' '}
+                <span className="font-bold text-white">
+                  {recipient.trim() || t('giftCards.yourRecipient')}
+                </span>
               </p>
               <p className="text-white/80">
-                From <span className="font-bold text-white">{sender.trim() || 'you'}</span>
+                {t('giftCards.from')}{' '}
+                <span className="font-bold text-white">
+                  {sender.trim() || t('giftCards.you')}
+                </span>
               </p>
             </div>
 
@@ -349,13 +393,13 @@ function BuyPanel() {
             )}
 
             <p className="mt-5 text-[10.5px] font-bold uppercase tracking-wider text-white/60">
-              No expiry · Valid on everything
+              {t('giftCards.noExpiryTag')}
             </p>
           </div>
         </div>
 
         <ul className="mt-4 space-y-2.5">
-          {PERKS.map((perk) => (
+          {perks.map((perk) => (
             <li
               key={perk.title}
               className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-white p-3.5"
@@ -382,41 +426,50 @@ function BuyPanel() {
 /* ------------------------------------------------------------------ redeem */
 
 function RedeemPanel() {
+  const t = useT();
   const { addToast } = useToast();
+  const { formatCurrency } = useStoreSettings();
   const [code, setCode] = useState('');
   const [pending, setPending] = useState(false);
-  const [result, setResult] = useState<{ balance: number } | { error: string } | null>(null);
+  const [result, setResult] = useState<
+    | { ok: true; card: { code: string; balance: number; initialBalance: number; currency: string; status: string } }
+    | { ok: false; error: string }
+    | null
+  >(null);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (pending) return;
 
+    const normalised = code.trim().toUpperCase();
+    if (!normalised) {
+      setResult({ ok: false, error: t('giftCards.codeLabel') + ' required' });
+      return;
+    }
+
     setPending(true);
     setResult(null);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    setPending(false);
 
-    const normalised = code.trim().toUpperCase().replace(/\s+/g, '');
-    if (!normalised) {
-      setResult({ error: 'Enter the 14-character code from your gift card email.' });
-      return;
-    }
+    try {
+      const res = await fetch(`/api/gift-cards/balance?code=${encodeURIComponent(normalised)}`);
+      const data = await res.json();
 
-    const balance = KNOWN_CARDS[normalised];
-    if (balance === undefined) {
-      setResult({
-        error: 'We could not find that card. Check for typos — codes look like NOVA-GIFT-1234.',
-      });
-      return;
-    }
-
-    setResult({ balance });
-    if (balance > 0) {
-      addToast({
-        type: 'success',
-        title: 'Card applied',
-        subtitle: `${formatCurrency(balance)} will come off your next order.`,
-      });
+      if (res.ok && data.card) {
+        setResult({ ok: true, card: data.card });
+        if (data.card.balance > 0) {
+          addToast({
+            type: 'success',
+            title: t('giftCards.currentBalance'),
+            subtitle: `${formatCurrency(data.card.balance)} (${data.card.code})`,
+          });
+        }
+      } else {
+        setResult({ ok: false, error: data.error || t('giftCards.notFound') });
+      }
+    } catch {
+      setResult({ ok: false, error: t('giftCards.notFound') });
+    } finally {
+      setPending(false);
     }
   };
 
@@ -425,11 +478,10 @@ function RedeemPanel() {
       <form onSubmit={submit} className="rounded-3xl border border-slate-100 bg-white p-5 sm:p-6">
         <h2 className="flex items-center gap-2 text-base font-black tracking-tight text-slate-900">
           <CreditCard className="h-4.5 w-4.5 text-purple-600" />
-          Check a balance or add a card
+          {t('giftCards.checkBalanceTitle')}
         </h2>
         <p className="mt-1.5 text-[12.5px] font-medium leading-relaxed text-slate-400">
-          Adding a card to your account applies its balance automatically at
-          checkout until it runs out.
+          {t('giftCards.checkBalanceSubtitle')}
         </p>
 
         <div className="mt-5">
@@ -437,83 +489,72 @@ function RedeemPanel() {
             htmlFor="gift-code"
             className="mb-1.5 block text-[11.5px] font-black uppercase tracking-wider text-slate-500"
           >
-            Gift card code
+            {t('giftCards.codeLabel')}
           </label>
           <input
             id="gift-code"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="NOVA-GIFT-1234"
+            placeholder={t('giftCards.codePlaceholder')}
             className={cn(inputClass, 'font-bold uppercase tracking-wide')}
           />
-          <p className="mt-1.5 text-[11.5px] font-medium text-slate-400">
-            Demo codes:{' '}
-            {Object.keys(KNOWN_CARDS).map((demo, index) => (
-              <React.Fragment key={demo}>
-                {index > 0 && ', '}
-                <button
-                  type="button"
-                  onClick={() => setCode(demo)}
-                  className="font-bold text-purple-600 hover:text-purple-700"
-                >
-                  {demo}
-                </button>
-              </React.Fragment>
-            ))}
-          </p>
         </div>
 
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || !code.trim()}
           className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-purple-600 text-[13.5px] font-extrabold text-white transition-colors hover:bg-purple-700 disabled:opacity-70 sm:w-auto sm:px-8"
         >
           {pending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Checking…
+              <span>...</span>
             </>
           ) : (
             <>
               <Wallet className="h-4 w-4" />
-              Check balance
+              <span>{t('giftCards.checkButton')}</span>
             </>
           )}
         </button>
 
         {result && (
           <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 mt-5">
-            {'error' in result ? (
+            {!result.ok ? (
               <p className="rounded-2xl bg-rose-50 px-4 py-3 text-[12.5px] font-bold leading-relaxed text-rose-700">
                 {result.error}
               </p>
-            ) : result.balance > 0 ? (
-              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 px-4 py-4">
+            ) : result.card.balance > 0 ? (
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 px-4 py-4 space-y-2">
                 <p className="flex items-center gap-2 text-[12px] font-black uppercase tracking-wider text-emerald-700">
                   <Check className="h-3.5 w-3.5 stroke-[3]" />
-                  Card found
+                  {t('giftCards.statusActive')}
                 </p>
-                <p className="mt-1.5 text-2xl font-black tracking-tight text-slate-900">
-                  {formatCurrency(result.balance)}
-                </p>
-                <p className="mt-1 text-[12px] font-medium text-slate-500">
-                  Available now · no expiry date
+                <div className="flex items-baseline gap-2">
+                  <span className="text-2xl font-black tracking-tight text-slate-900">
+                    {formatCurrency(result.card.balance)}
+                  </span>
+                  <span className="text-xs font-bold text-slate-400">
+                    / {formatCurrency(result.card.initialBalance)}
+                  </span>
+                </div>
+                <p className="text-[12px] font-medium text-slate-500">
+                  {t('giftCards.redeemHint')}
                 </p>
                 <Link
                   href="/products"
-                  className="mt-3.5 inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-5 text-[13px] font-bold text-white transition-colors hover:bg-emerald-700"
+                  className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-5 text-[13px] font-bold text-white transition-colors hover:bg-emerald-700"
                 >
-                  Start shopping
+                  {t('order.startShopping')}
                 </Link>
               </div>
             ) : (
-              <div className="rounded-2xl bg-slate-50 px-4 py-4">
+              <div className="rounded-2xl bg-slate-50 px-4 py-4 space-y-1">
                 <p className="text-[13px] font-black tracking-tight text-slate-900">
-                  This card has been fully used
+                  {t('giftCards.statusDepleted')}
                 </p>
-                <p className="mt-1 text-[12px] font-medium leading-relaxed text-slate-500">
-                  Nothing left on it — but it stays on your account in case a
-                  refund needs to go back to it.
+                <p className="text-[12px] font-medium leading-relaxed text-slate-500">
+                  {t('giftCards.redeemHint')}
                 </p>
               </div>
             )}
@@ -523,21 +564,21 @@ function RedeemPanel() {
 
       <aside className="rounded-3xl bg-purple-50/70 p-5 sm:p-6">
         <h2 className="text-base font-black tracking-tight text-slate-900">
-          How balances work
+          {t('giftCards.faqsTitle')}
         </h2>
         <ul className="mt-4 space-y-3">
           {[
-            'Balances apply automatically at checkout while you are signed in.',
-            'You can hold as many cards as you like — we spend the oldest first.',
-            'If your order costs more, pay the difference by card or wallet.',
-            'Refunds for gift-card orders go back onto the card, not your bank.',
-          ].map((point) => (
+            t('giftCards.faq2.a'),
+            t('giftCards.faq3.a'),
+            t('giftCards.faq4.a'),
+            t('giftCards.faq5.a'),
+          ].map((point, index) => (
             <li
-              key={point}
+              key={index}
               className="flex gap-2.5 text-[12.5px] font-medium leading-relaxed text-slate-600"
             >
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-purple-600 stroke-[3]" />
-              {point}
+              <span>{point}</span>
             </li>
           ))}
         </ul>
@@ -545,7 +586,7 @@ function RedeemPanel() {
           href="/help"
           className="mt-5 flex min-h-11 items-center justify-center rounded-xl bg-white text-[13px] font-bold text-purple-600 transition-shadow hover:shadow-md"
         >
-          More in the help center
+          {t('tracker.getHelp')}
         </Link>
       </aside>
     </div>

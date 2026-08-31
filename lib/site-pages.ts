@@ -44,7 +44,6 @@ export const SITE_PAGES: SitePage[] = [
   { title: 'Careers', path: '/careers', kind: 'informational', updatedAt: '2026-08-18', indexable: true, priority: 0.5, note: 'Openings, perks and hiring process' },
   { title: 'Shipping Info', path: '/shipping', kind: 'informational', updatedAt: '2026-08-22', indexable: true, priority: 0.5, note: 'Methods, zones and cut-off times' },
   { title: 'Returns & Refunds', path: '/returns', kind: 'informational', updatedAt: '2026-08-22', indexable: true, priority: 0.5, note: 'Policy, steps and eligibility' },
-  { title: 'Store Locator', path: '/stores', kind: 'informational', updatedAt: '2026-08-16', indexable: true, priority: 0.5, note: 'Branches, hours and services' },
 
   { title: 'Help Center', path: '/help', kind: 'support', updatedAt: '2026-08-26', indexable: true, priority: 0.6, note: `${HELP_TOPICS.length} topic groups, searchable` },
   { title: 'Contact', path: '/contact', kind: 'support', updatedAt: '2026-08-14', indexable: true, priority: 0.5, note: 'Form plus channel cards' },

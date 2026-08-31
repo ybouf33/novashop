@@ -4767,3 +4767,125 @@ export function deleteMarketingCampaign(id: number): boolean {
   const res = getDb().prepare('DELETE FROM marketing_campaigns WHERE id = ?').run(id);
   return Number(res.changes) > 0;
 }
+
+/* ========================================================================= */
+/*                                GIFT CARDS                                 */
+/* ========================================================================= */
+
+export interface DbGiftCard {
+  id: number;
+  code: string;
+  initialBalance: number;
+  balance: number;
+  currency: string;
+  senderName: string;
+  senderEmail: string;
+  recipientName: string;
+  recipientEmail: string;
+  message: string;
+  design: string;
+  status: 'active' | 'depleted' | 'expired' | 'disabled';
+  createdAt: string;
+  expiresAt: string | null;
+}
+
+function toGiftCard(row: Row): DbGiftCard {
+  return {
+    id: N(row.id),
+    code: S(row.code),
+    initialBalance: N(row.initial_balance),
+    balance: N(row.balance),
+    currency: S(row.currency) || 'USD',
+    senderName: S(row.sender_name),
+    senderEmail: S(row.sender_email),
+    recipientName: S(row.recipient_name),
+    recipientEmail: S(row.recipient_email),
+    message: S(row.message),
+    design: S(row.design) || 'aurora',
+    status: (S(row.status) as any) || 'active',
+    createdAt: S(row.created_at),
+    expiresAt: row.expires_at == null ? null : S(row.expires_at),
+  };
+}
+
+export function getGiftCard(code: string): DbGiftCard | null {
+  const cleanCode = (code || '').toUpperCase().trim();
+  if (!cleanCode) return null;
+  const db = getDb();
+  const row = db.prepare('SELECT * FROM gift_cards WHERE UPPER(code) = ?').get(cleanCode) as Row | undefined;
+  if (!row) return null;
+  return toGiftCard(row);
+}
+
+export function listGiftCards(): DbGiftCard[] {
+  const db = getDb();
+  const rows = db.prepare('SELECT * FROM gift_cards ORDER BY id DESC').all() as Row[];
+  return rows.map(toGiftCard);
+}
+
+export function createGiftCard(data: {
+  code?: string;
+  amount: number;
+  currency?: string;
+  senderName?: string;
+  senderEmail?: string;
+  recipientName?: string;
+  recipientEmail?: string;
+  message?: string;
+  design?: string;
+  expiresAt?: string | null;
+}): DbGiftCard {
+  const db = getDb();
+  const now = new Date().toISOString();
+  
+  // Generate random 16-character code if not provided
+  let code = data.code?.toUpperCase().trim();
+  if (!code) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const randPart1 = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    const randPart2 = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    code = `NS-${randPart1}-${randPart2}`;
+  }
+
+  const initialBalance = Number(data.amount) || 0;
+  const res = db
+    .prepare(
+      `INSERT INTO gift_cards (
+        code, initial_balance, balance, currency,
+        sender_name, sender_email, recipient_name, recipient_email,
+        message, design, status, created_at, expires_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      code,
+      initialBalance,
+      initialBalance,
+      data.currency || 'USD',
+      data.senderName || '',
+      data.senderEmail || '',
+      data.recipientName || '',
+      data.recipientEmail || '',
+      data.message || '',
+      data.design || 'aurora',
+      'active',
+      now,
+      data.expiresAt ?? null
+    );
+
+  const row = db.prepare('SELECT * FROM gift_cards WHERE id = ?').get(res.lastInsertRowid) as Row;
+  return toGiftCard(row);
+}
+
+export function redeemGiftCard(code: string, amountToDeduct: number): { ok: boolean; remaining: number; error?: string } {
+  const card = getGiftCard(code);
+  if (!card) return { ok: false, remaining: 0, error: 'Gift card not found.' };
+  if (card.status !== 'active') return { ok: false, remaining: card.balance, error: `Gift card is ${card.status}.` };
+  if (card.balance <= 0) return { ok: false, remaining: 0, error: 'Gift card balance is depleted.' };
+
+  const db = getDb();
+  const newBalance = Math.max(0, card.balance - amountToDeduct);
+  const nextStatus = newBalance <= 0 ? 'depleted' : 'active';
+
+  db.prepare('UPDATE gift_cards SET balance = ?, status = ? WHERE id = ?').run(newBalance, nextStatus, card.id);
+  return { ok: true, remaining: newBalance };
+}

@@ -167,7 +167,7 @@ export function BlogIndex() {
               {t('blog.articles', { count: posts.length || 0 })}
             </p>
             <p className="text-[12.5px] font-medium leading-relaxed text-white max-w-lg">
-              Stories, style guides, tech deep-dives, and community reviews. Community submissions are verified by NovaShop editors.
+              {t('blog.heroBody')}
             </p>
           </div>
 
@@ -175,7 +175,7 @@ export function BlogIndex() {
             type="button"
             onClick={() => {
               if (!user) {
-                showToast('Sign in required', 'Please sign in to write an article.', 'info');
+                showToast(t('blog.signInRequired'), t('blog.signInToSubmit'), 'info');
               } else {
                 setIsSubmitOpen(true);
               }
@@ -183,7 +183,7 @@ export function BlogIndex() {
             className="shrink-0 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-black text-purple-600 shadow-md transition-all hover:scale-105 active:scale-95"
           >
             <Plus className="h-4 w-4" />
-            <span>Write an Article</span>
+            <span>{t('blog.writeArticle')}</span>
           </button>
         </div>
       }
@@ -201,7 +201,7 @@ export function BlogIndex() {
                 : 'text-slate-500 hover:text-slate-800'
             )}
           >
-            Published Articles ({posts.length})
+            {t('blog.publishedArticles', { count: posts.length })}
           </button>
           <button
             type="button"
@@ -214,7 +214,7 @@ export function BlogIndex() {
             )}
           >
             <FileText className="w-3.5 h-3.5" />
-            <span>My Submissions ({myPosts.length})</span>
+            <span>{t('blog.mySubmissions', { count: myPosts.length })}</span>
           </button>
         </div>
       )}
@@ -223,30 +223,30 @@ export function BlogIndex() {
         /* Customer Submissions Panel */
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-black text-slate-900">Your Submitted Articles</h3>
+            <h3 className="text-sm font-black text-slate-900">{t('blog.yourSubmitted')}</h3>
             <button
               type="button"
               onClick={() => setIsSubmitOpen(true)}
               className="inline-flex items-center gap-1 text-xs font-bold text-purple-600 hover:underline"
             >
               <Plus className="w-3.5 h-3.5" />
-              Write New Article
+              {t('blog.writeNew')}
             </button>
           </div>
 
           {myPosts.length === 0 ? (
             <div className="p-8 text-center rounded-3xl border border-slate-100 bg-slate-50">
               <Newspaper className="w-8 h-8 text-purple-400 mx-auto mb-2" />
-              <p className="text-xs font-bold text-slate-800">You haven’t submitted any articles yet.</p>
+              <p className="text-xs font-bold text-slate-800">{t('blog.noSubmissions')}</p>
               <p className="text-[11px] text-slate-500 mt-1 mb-4">
-                Share your product experiences, styling tips, or guides with the community.
+                {t('blog.noSubmissionsBody')}
               </p>
               <button
                 type="button"
                 onClick={() => setIsSubmitOpen(true)}
                 className="px-4 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold shadow-xs"
               >
-                Start Writing
+                {t('blog.startWriting')}
               </button>
             </div>
           ) : (
@@ -268,17 +268,17 @@ export function BlogIndex() {
                     {post.status === 'published' ? (
                       <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10px] font-bold border border-emerald-200">
                         <CheckCircle2 className="w-3 h-3" />
-                        Live & Published
+                        {t('blog.livePublished')}
                       </span>
                     ) : post.status === 'pending' ? (
                       <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-800 px-2.5 py-0.5 text-[10px] font-bold border border-amber-200 animate-pulse">
                         <Clock className="w-3 h-3" />
-                        Pending Verification
+                        {t('blog.pendingVerification')}
                       </span>
                     ) : (
                       <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-700 px-2.5 py-0.5 text-[10px] font-bold border border-rose-200">
                         <AlertCircle className="w-3 h-3" />
-                        Needs Revision
+                        {t('blog.needsRevision')}
                       </span>
                     )}
                   </div>
@@ -287,7 +287,7 @@ export function BlogIndex() {
 
                   {post.rejectionReason && (
                     <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-100 text-[11px] text-rose-800">
-                      <strong>Admin Feedback:</strong> {post.rejectionReason}
+                      <strong>{t('blog.adminFeedback')}</strong> {post.rejectionReason}
                     </div>
                   )}
 
@@ -296,7 +296,7 @@ export function BlogIndex() {
                       href={`/blog/${post.slug}`}
                       className="inline-flex items-center gap-1 text-xs font-bold text-purple-600 hover:text-purple-700 pt-1"
                     >
-                      View Live Article →
+                      {t('blog.viewLiveArticle')}
                     </Link>
                   )}
                 </div>
@@ -367,14 +367,15 @@ export function BlogIndex() {
       )}
 
       {/* Customer Write Article Modal */}
+      {/* Customer Write Article Modal */}
       {isSubmitOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="space-y-0.5">
-                <h3 className="text-lg font-black text-slate-900">Submit Article for Review</h3>
+                <h3 className="text-lg font-black text-slate-900">{t('blog.submitForReview')}</h3>
                 <p className="text-xs text-slate-500 font-medium">
-                  Share your expertise. Admin users will review and confirm your post before it goes live.
+                  {t('blog.submitForReviewBody')}
                 </p>
               </div>
               <button
@@ -390,9 +391,9 @@ export function BlogIndex() {
             <div className="mt-4 p-3.5 rounded-2xl bg-purple-50 border border-purple-200/70 flex items-start gap-3 text-xs text-purple-900">
               <ShieldCheck className="w-5 h-5 text-purple-600 shrink-0 mt-0.5" />
               <div>
-                <strong>Editorial Confirmation Process:</strong>
+                <strong>{t('blog.editorialProcess')}</strong>
                 <p className="text-[11.5px] text-purple-800 mt-0.5 leading-relaxed">
-                  Your article will be saved in <em>Pending Verification</em>. An administrator will verify the content, format, and confirm it for public publishing.
+                  {t('blog.editorialProcessBody')}
                 </p>
               </div>
             </div>
@@ -401,19 +402,19 @@ export function BlogIndex() {
               {/* Title & Category */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Article Title *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t('blog.articleTitle')} *</label>
                   <input
                     type="text"
                     required
                     value={form.title}
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    placeholder="e.g. 5 Must-Have Essentials for Everyday Life"
+                    placeholder="e.g. 5 Must-Have Essentials"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-purple-600 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t('nav.categories')}</label>
                   <select
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value as any })}
@@ -421,7 +422,7 @@ export function BlogIndex() {
                   >
                     {BLOG_CATEGORIES.filter((c) => c !== 'All').map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {t(`blog.category.${c}` as any) || c}
                       </option>
                     ))}
                   </select>
@@ -430,20 +431,20 @@ export function BlogIndex() {
 
               {/* Excerpt */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Short Excerpt / Summary *</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{t('blog.shortExcerpt')} *</label>
                 <textarea
                   rows={2}
                   required
                   value={form.excerpt}
                   onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
-                  placeholder="A brief 1-2 sentence hook describing your article..."
+                  placeholder="..."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-purple-600 focus:outline-none"
                 />
               </div>
 
               {/* Cover Photo */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">Cover Image</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{t('blog.coverImage')}</label>
                 <div className="grid grid-cols-5 gap-2 mb-2">
                   {PRESET_COVERS.map((preset) => (
                     <button
@@ -463,7 +464,7 @@ export function BlogIndex() {
                   type="url"
                   value={form.cover}
                   onChange={(e) => setForm({ ...form, cover: e.target.value })}
-                  placeholder="Or paste custom image URL..."
+                  placeholder={t('blog.pasteImageUrl')}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-[11px] font-medium focus:border-purple-600 focus:outline-none"
                 />
               </div>
@@ -471,7 +472,7 @@ export function BlogIndex() {
               {/* Content Sections */}
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-800">Article Content Sections</label>
+                  <label className="text-xs font-bold text-slate-800">{t('blog.contentSections')}</label>
                   <button
                     type="button"
                     onClick={() =>
@@ -483,7 +484,7 @@ export function BlogIndex() {
                     className="text-xs font-bold text-purple-600 hover:underline inline-flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    Add Section
+                    {t('blog.addSection')}
                   </button>
                 </div>
 
@@ -498,7 +499,7 @@ export function BlogIndex() {
                           next[idx].heading = e.target.value;
                           setForm({ ...form, sections: next });
                         }}
-                        placeholder={`Section ${idx + 1} Heading (e.g. Why It Matters)`}
+                        placeholder={`${t('blog.sectionHeading')} ${idx + 1}`}
                         className="flex-1 px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 focus:outline-none"
                       />
                       {form.sections.length > 1 && (
@@ -524,7 +525,7 @@ export function BlogIndex() {
                         next[idx].text = e.target.value;
                         setForm({ ...form, sections: next });
                       }}
-                      placeholder="Write your paragraphs here. Separate multiple paragraphs with an empty line..."
+                      placeholder={t('blog.sectionParagraphs')}
                       className="w-full px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 focus:outline-none focus:border-purple-600"
                     />
                   </div>
@@ -538,7 +539,7 @@ export function BlogIndex() {
                   onClick={() => setIsSubmitOpen(false)}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
                 >
-                  Cancel
+                  {t('ui.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -546,7 +547,7 @@ export function BlogIndex() {
                   className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md flex items-center gap-1.5"
                 >
                   {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                  <span>Submit for Verification</span>
+                  <span>{submitting ? t('blog.submitting') : t('blog.submitButton')}</span>
                 </button>
               </div>
             </form>

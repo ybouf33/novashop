@@ -14,14 +14,42 @@ import {
 } from 'lucide-react';
 import { ContentPage } from '@/components/ui/ContentPage';
 import { StatusPill } from '@/components/ui/StatusPill';
-import { formatCurrency, formatDate } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import {
   ORDER_STATUS_META,
   orderItemCount,
   type Order,
 } from '@/lib/orders';
 import { productPathById } from '@/lib/products';
+import { useT } from '@/context/LocaleContext';
+import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { cn } from '@/lib/utils';
+
+export function localizeTimelineLabel(label: string, t: any) {
+  const norm = (label || '').toLowerCase().trim();
+  if (norm === 'order placed') return t('tracker.timeline.orderPlaced') || label;
+  if (norm === 'order accepted') return t('tracker.timeline.orderAccepted') || label;
+  if (norm === 'shipped') return t('tracker.timeline.shipped') || label;
+  if (norm === 'delivered') return t('tracker.timeline.delivered') || label;
+  return label;
+}
+
+export function localizeTimelineDesc(desc: string, t: any) {
+  const d = (desc || '').toLowerCase();
+  if (d.includes('received your order') || d.includes('payment authorisation') || d.includes('payment.')) {
+    return t('tracker.timeline.orderPlacedDesc') || desc;
+  }
+  if (d.includes('confirm and start packing') || d.includes('store to confirm')) {
+    return t('tracker.timeline.orderAcceptedDesc') || desc;
+  }
+  if (d.includes('handed to the carrier') || d.includes('to the carrier')) {
+    return t('tracker.timeline.shippedDesc') || desc;
+  }
+  if (d.includes('signed for') || d.includes('delivery address')) {
+    return t('tracker.timeline.deliveredDesc') || desc;
+  }
+  return desc;
+}
 
 interface OrderTrackerProps {
   /** Seeded from `?ref=` so "Track" links from order history resolve immediately. */
@@ -29,6 +57,7 @@ interface OrderTrackerProps {
 }
 
 export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
+  const t = useT();
   const [reference, setReference] = useState(initialReference);
   const [email, setEmail] = useState('');
   const [order, setOrder] = useState<Order | undefined>();
@@ -38,7 +67,6 @@ export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
 
   const fetchOrder = async (ref: string, mail?: string) => {
     if (!ref.trim()) return;
-    console.log('Fetching order:', { ref, mail });
     setLoading(true);
     setError(null);
     try {
@@ -50,21 +78,18 @@ export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
       });
       const data = await response.json();
 
-      console.log('Lookup response:', { status: response.status, ok: response.ok, hasOrder: !!data.order });
-
       if (response.ok) {
         setOrder(data.order);
       } else {
-        console.error('Order lookup error:', data.error);
         setOrder(undefined);
         setError(
           data.error === 'Order not found'
-            ? 'We could not find an order with that reference. Check the number, and if you entered an email make sure it matches the one used at checkout.'
+            ? t('tracker.notFound')
             : data.error
         );
       }
     } catch {
-      setError('Could not reach the server. Please try again.');
+      setError(t('tracker.serverError'));
     } finally {
       setLoading(false);
       setSearched(true);
@@ -84,18 +109,18 @@ export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
 
   return (
     <ContentPage
-      title="Track your order"
-      subtitle="Enter your order number — or the carrier's tracking number — to see exactly where your parcel is."
-      eyebrow="Customer Service"
+      title={t('tracker.title')}
+      subtitle={t('tracker.subtitle')}
+      eyebrow={t('tracker.eyebrow')}
       icon={PackageSearch}
-      breadcrumb="Track Order"
+      breadcrumb={t('tracker.breadcrumb')}
       hero={
         <form onSubmit={submit} className="rounded-2xl bg-white/12 p-3 backdrop-blur-sm">
           <div className="space-y-2">
             <input
               value={reference}
               onChange={(e) => setReference(e.target.value)}
-              placeholder="NS-24106"
+              placeholder={t('tracker.inputPlaceholder')}
               aria-label="Order or tracking number"
               className="min-h-12 w-full rounded-xl border-0 bg-white px-4 text-sm font-bold uppercase tracking-wide text-slate-900 placeholder:font-medium placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-white/60"
             />
@@ -103,7 +128,7 @@ export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email used at checkout (optional)"
+              placeholder={t('tracker.emailPlaceholder')}
               aria-label="Email used at checkout"
               className="min-h-12 w-full rounded-xl border-0 bg-white px-4 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-white/60"
             />
@@ -113,11 +138,11 @@ export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 text-[13px] font-extrabold text-white transition-colors hover:bg-slate-800 disabled:opacity-50"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-              Track order
+              {t('tracker.trackButton')}
             </button>
           </div>
           <p className="mt-2.5 text-[11px] font-medium leading-relaxed text-purple-100">
-            Enter your order ID (e.g. <span className="font-bold text-white">NS-24135</span>) or tracking number.
+            {t('tracker.hint', { example: 'NS-24135' })}
           </p>
         </form>
       }
@@ -134,7 +159,7 @@ export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
             <PackageSearch className="h-6 w-6 text-slate-300" />
           </div>
           <h2 className="mt-4 text-lg font-black tracking-tight text-slate-900">
-            No order found
+            {t('order.noOrders')}
           </h2>
           <p className="mx-auto mt-1.5 max-w-md text-[13px] font-medium leading-relaxed text-slate-400">
             {error}
@@ -144,13 +169,13 @@ export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
               href="/profile/orders"
               className="flex min-h-11 items-center rounded-full bg-purple-600 px-5 text-[13px] font-bold text-white transition-colors hover:bg-purple-700"
             >
-              See my orders
+              {t('order.allOrders')}
             </Link>
             <Link
               href="/help"
               className="flex min-h-11 items-center rounded-full border border-slate-200 bg-white px-5 text-[13px] font-bold text-slate-600 transition-colors hover:border-purple-200 hover:text-purple-600"
             >
-              Get help
+              {t('tracker.getHelp')}
             </Link>
           </div>
         </div>
@@ -164,11 +189,14 @@ export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
 /* --------------------------------------------------------------- tracked view */
 
 function TrackedOrder({ order }: { order: Order }) {
+  const t = useT();
+  const { formatCurrency } = useStoreSettings();
   const meta = ORDER_STATUS_META[order.status];
   const itemCount = orderItemCount(order);
   const inTransit = order.status === 'processing' || order.status === 'shipped';
   const doneCount = order.timeline.filter((event) => event.done).length;
   const progress = Math.round((doneCount / order.timeline.length) * 100);
+  const localizedStatus = t(`order.status.${order.status}` as any) || meta.label;
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-2 duration-500 space-y-5">
@@ -180,19 +208,20 @@ function TrackedOrder({ order }: { order: Order }) {
               <h2 className="text-base font-black tracking-tight text-slate-900 sm:text-lg">
                 {order.id}
               </h2>
-              <StatusPill label={meta.label} tone={meta.tone} />
+              <StatusPill label={localizedStatus} tone={meta.tone} />
             </div>
             <p className="mt-1 text-[12px] font-medium text-slate-400">
-              Placed {formatDate(order.placedAt)} · {itemCount}{' '}
-              {itemCount === 1 ? 'item' : 'items'} · {formatCurrency(order.total)}
+              {t('order.placedOn', { date: formatDate(order.placedAt) })} ·{' '}
+              {itemCount === 1 ? t('order.itemSingle') : t('order.items', { count: itemCount })} ·{' '}
+              {formatCurrency(order.total)}
             </p>
           </div>
           <Link
             href={`/profile/orders/${order.id}`}
             className="flex shrink-0 items-center gap-1 text-[12.5px] font-bold text-purple-600 hover:text-purple-700"
           >
-            Full order detail
-            <ChevronRight className="h-3.5 w-3.5" />
+            <span>{t('tracker.fullOrderDetail')}</span>
+            <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
           </Link>
         </div>
 
@@ -205,19 +234,21 @@ function TrackedOrder({ order }: { order: Order }) {
             />
           </div>
           <p className="mt-2 text-[11.5px] font-bold text-slate-400">
-            {progress}% complete ·{' '}
-            {inTransit
-              ? `estimated delivery ${formatDate(order.estimatedDelivery)}`
-              : meta.label.toLowerCase()}
+            {t('tracker.progressComplete', {
+              progress,
+              status: inTransit
+                ? t('tracker.estimatedDelivery', { date: formatDate(order.estimatedDelivery) })
+                : localizedStatus,
+            })}
           </p>
         </div>
 
         {inTransit && (
           <dl className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3">
             {[
-              { label: 'Carrier', value: order.carrier, icon: Truck },
-              { label: 'Tracking number', value: order.trackingNumber, icon: Package },
-              { label: 'Delivering to', value: order.shippingAddress[1] ?? order.shippingAddress[0], icon: MapPin },
+              { label: t('tracker.carrier'), value: order.carrier, icon: Truck },
+              { label: t('tracker.trackingNumber'), value: order.trackingNumber, icon: Package },
+              { label: t('tracker.deliveringTo'), value: order.shippingAddress[1] ?? order.shippingAddress[0], icon: MapPin },
             ].map((field) => (
               <div key={field.label} className="flex items-start gap-2.5">
                 <field.icon className="mt-0.5 h-4 w-4 shrink-0 text-purple-600" />
@@ -239,22 +270,22 @@ function TrackedOrder({ order }: { order: Order }) {
         {/* Timeline */}
         <section className="rounded-3xl border border-slate-100 bg-white p-4 sm:p-5">
           <h3 className="mb-4 text-sm font-black tracking-tight text-slate-900">
-            Shipment history
+            {t('tracker.shipmentHistory')}
           </h3>
-          <ol className="relative space-y-5 pl-8">
+          <ol className="relative space-y-5 ps-8">
             <span
-              className="absolute left-[11px] top-1 bottom-1 w-0.5 rounded-full bg-slate-100"
+              className="absolute start-[11px] top-1 bottom-1 w-0.5 rounded-full bg-slate-100"
               aria-hidden="true"
             />
             {order.timeline.map((event, index) => (
               <li
                 key={event.label}
-                className="animate-in fade-in slide-in-from-left-1 fill-mode-backwards relative"
+                className="animate-in fade-in slide-in-from-start-1 fill-mode-backwards relative"
                 style={{ animationDelay: `${index * 70}ms`, animationDuration: '400ms' }}
               >
                 <span
                   className={cn(
-                    'absolute -left-8 top-0.5 flex h-6 w-6 items-center justify-center rounded-full ring-4 ring-white',
+                    'absolute -start-8 top-0.5 flex h-6 w-6 items-center justify-center rounded-full ring-4 ring-white',
                     event.done ? 'bg-purple-600 text-white' : 'bg-slate-200 text-slate-400'
                   )}
                   aria-hidden="true"
@@ -271,10 +302,10 @@ function TrackedOrder({ order }: { order: Order }) {
                     event.done ? 'text-slate-900' : 'text-slate-400'
                   )}
                 >
-                  {event.label}
+                  {localizeTimelineLabel(event.label, t)}
                 </p>
                 <p className="mt-0.5 text-[11.5px] font-medium leading-relaxed text-slate-400">
-                  {event.description}
+                  {localizeTimelineDesc(event.description, t)}
                 </p>
                 <p className="mt-0.5 text-[11px] font-bold text-slate-400">
                   {formatDate(event.date)}
@@ -288,7 +319,7 @@ function TrackedOrder({ order }: { order: Order }) {
         {/* Parcel contents */}
         <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white">
           <h3 className="border-b border-slate-100 px-4 py-3.5 text-sm font-black tracking-tight text-slate-900 sm:px-5">
-            In this parcel
+            {t('tracker.inThisParcel')}
           </h3>
           <ul className="divide-y divide-slate-100">
             {order.items.map((item) => (
@@ -304,7 +335,7 @@ function TrackedOrder({ order }: { order: Order }) {
                       {item.title}
                     </span>
                     <span className="block truncate text-[11px] font-medium text-slate-400">
-                      {item.variant} · Qty {item.qty}
+                      {item.variant} · {t('order.qty', { qty: item.qty })}
                     </span>
                   </span>
                 </Link>
@@ -313,7 +344,7 @@ function TrackedOrder({ order }: { order: Order }) {
           </ul>
           <div className="border-t border-slate-100 p-4 sm:p-5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Delivery address
+              {t('order.shippingAddress')}
             </p>
             <address className="mt-1.5 space-y-0.5 text-[12.5px] font-medium not-italic leading-relaxed text-slate-600">
               {order.shippingAddress.filter(Boolean).map((line, index) => (
@@ -326,7 +357,7 @@ function TrackedOrder({ order }: { order: Order }) {
               href="/help"
               className="mt-4 flex min-h-11 items-center justify-center rounded-xl bg-slate-50 text-[12.5px] font-bold text-slate-600 transition-colors hover:bg-slate-100"
             >
-              Something wrong? Get help
+              {t('tracker.getHelp')}
             </Link>
           </div>
         </section>
@@ -336,23 +367,24 @@ function TrackedOrder({ order }: { order: Order }) {
 }
 
 function EmptyTrackerPrompt() {
+  const t = useT();
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       {[
         {
           icon: Search,
-          title: 'Find your order number',
-          body: 'It starts with NOVA- and is in your confirmation email, or on the order in My Orders.',
+          title: t('tracker.prompt.findOrder'),
+          body: t('tracker.prompt.findOrderBody'),
         },
         {
           icon: Truck,
-          title: 'Or use the carrier number',
-          body: 'The tracking number from your dispatch email works here too — no need to look up the order.',
+          title: t('tracker.prompt.useCarrier'),
+          body: t('tracker.prompt.useCarrierBody'),
         },
         {
           icon: MapPin,
-          title: 'Signed in already?',
-          body: 'My Orders shows live status for every order without typing anything.',
+          title: t('tracker.prompt.signedIn'),
+          body: t('tracker.prompt.signedInBody'),
         },
       ].map((card) => (
         <article key={card.title} className="rounded-3xl border border-slate-100 bg-white p-4 sm:p-5">

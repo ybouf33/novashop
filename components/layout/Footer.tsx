@@ -98,7 +98,6 @@ export function Footer() {
     { label: t('footer.returns'), href: '/returns' },
     { label: t('footer.trackOrder'), href: '/track' },
     { label: t('nav.bag'), href: '/bag' },
-    { label: t('nav.stores'), href: '/stores' },
   ];
 
   const aboutLinks = [

@@ -133,6 +133,27 @@ export default function AdminBlogPage() {
     }
   };
 
+  const handleTranslateAll = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/blog/translate-all', {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setNotice(`Successfully translated blog posts with AI (${data.translatedCount ?? 0} translations updated).`);
+        await load();
+      } else {
+        setError(data.error || 'Failed to auto-translate blog posts.');
+      }
+    } catch {
+      setError('Could not reach the server.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const columns: Column<DbBlogPost>[] = [
     {
       key: 'title',
@@ -293,6 +314,19 @@ export default function AdminBlogPage() {
         subtitle="Manage official articles and verify customer-submitted blog posts before publishing live."
         actions={
           <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleTranslateAll}
+              disabled={busy}
+              className={adminButton.secondary}
+            >
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
+              ) : (
+                <Sparkles className="h-4 w-4 text-purple-600" />
+              )}
+              Translate All with AI
+            </button>
             <Link href="/admin/content/blog/new" className={adminButton.primary}>
               <Plus className="h-4 w-4" />
               New Article

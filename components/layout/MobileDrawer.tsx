@@ -23,7 +23,6 @@ import { cn } from '@/lib/utils';
 const SUPPORT_ITEMS: { name: string; key: TranslationKey; icon: typeof LifeBuoy; href: string }[] = [
   { name: 'Help Center', key: 'footer.helpCenter', icon: LifeBuoy, href: '/help' },
   { name: 'Track Order', key: 'footer.trackOrder', icon: Truck, href: '/track' },
-  { name: 'Store Locator', key: 'nav.stores', icon: MapPinned, href: '/stores' },
   { name: 'Contact Us', key: 'footer.contact', icon: Headphones, href: '/contact' },
 ];
 

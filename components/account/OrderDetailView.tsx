@@ -20,6 +20,7 @@ import { useT } from '@/context/LocaleContext';
 import { formatDate } from '@/lib/format';
 import { ORDER_STATUS_META, orderItemCount, type Order } from '@/lib/orders';
 import { productPathById } from '@/lib/products';
+import { localizeTimelineLabel, localizeTimelineDesc } from '@/components/content/OrderTracker';
 import { cn } from '@/lib/utils';
 
 export function OrderDetailView({ order }: { order: Order }) {
@@ -87,10 +88,10 @@ export function OrderDetailView({ order }: { order: Order }) {
                       event.done ? 'text-slate-900' : 'text-slate-400'
                     )}
                   >
-                    {event.label}
+                    {localizeTimelineLabel(event.label, t)}
                   </p>
                   <p className="mt-0.5 text-[11.5px] font-medium leading-relaxed text-slate-400">
-                    {event.description}
+                    {localizeTimelineDesc(event.description, t)}
                   </p>
                   <p className="mt-0.5 text-[11px] font-bold text-slate-400">
                     {formatDate(event.date)}

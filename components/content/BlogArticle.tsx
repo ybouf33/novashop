@@ -1,24 +1,48 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Clock, Newspaper, Share2 } from 'lucide-react';
 import { ContentPage } from '@/components/ui/ContentPage';
 import { type BlogPost } from '@/lib/content';
 import { formatDate } from '@/lib/format';
 import { useToast } from '@/context/ToastContext';
-import { useT } from '@/context/LocaleContext';
+import { useLocale, useT } from '@/context/LocaleContext';
 
 export function BlogArticle({
-  post,
+  post: initialPost,
   initialRelated = []
 }: {
   post: BlogPost;
   initialRelated?: BlogPost[];
 }) {
   const t = useT();
+  const { locale } = useLocale();
   const { addToast } = useToast();
-  const related = initialRelated;
+  const [post, setPost] = useState<BlogPost>(initialPost);
+  const [related, setRelated] = useState<BlogPost[]>(initialRelated);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchLocalized() {
+      try {
+        const res = await fetch(`/api/blog?slug=${encodeURIComponent(initialPost.slug)}&locale=${locale}`);
+        const data = await res.json();
+        if (!cancelled && data.post) {
+          setPost(data.post);
+          if (data.related) setRelated(data.related);
+        }
+      } catch (err) {
+        console.error('Failed to fetch localized article:', err);
+      }
+    }
+    if (locale) {
+      void fetchLocalized();
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [locale, initialPost.slug]);
 
   /**
    * `navigator.share` on phones, clipboard everywhere else — both end in the

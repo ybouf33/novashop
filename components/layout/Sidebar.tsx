@@ -21,6 +21,7 @@ import {
   UserPlus,
   Sun,
   ChevronRight,
+  Newspaper,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
@@ -48,6 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
   { name: 'Best Sellers', key: 'nav.bestSellers', icon: Star, href: '/best-sellers' },
   { name: 'Brands', key: 'nav.brands', icon: ShoppingBag, href: '/brands' },
   { name: 'Collections', key: 'nav.collections', icon: Layers, href: '/collections' },
+  { name: 'Blog', key: 'nav.blog', icon: Newspaper, href: '/blog' },
 ];
 
 /** The signed-in shopper's destinations. Every one is behind `requireCustomer`. */

@@ -67,7 +67,9 @@ const SCHEMA_STATEMENTS = [
   'CREATE TABLE IF NOT EXISTS admin_users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT "Support", joined_at TEXT NOT NULL, last_active TEXT, initials TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS admin_invitations (email TEXT PRIMARY KEY, token TEXT NOT NULL, role TEXT NOT NULL DEFAULT "Support", expires_at TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS customer_notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, href TEXT, action TEXT, at TEXT NOT NULL, read INTEGER NOT NULL DEFAULT 0)',
-  'CREATE TABLE IF NOT EXISTS marketing_campaigns (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, channel TEXT NOT NULL, status TEXT NOT NULL DEFAULT "sent", audience TEXT NOT NULL DEFAULT "All subscribers", subject TEXT NOT NULL DEFAULT "", message TEXT NOT NULL, link_url TEXT NOT NULL DEFAULT "", button_text TEXT NOT NULL DEFAULT "", sent_count INTEGER NOT NULL DEFAULT 0, opened_count INTEGER NOT NULL DEFAULT 0, clicked_count INTEGER NOT NULL DEFAULT 0, revenue REAL NOT NULL DEFAULT 0, created_at TEXT NOT NULL)'
+  'CREATE TABLE IF NOT EXISTS marketing_campaigns (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, channel TEXT NOT NULL, status TEXT NOT NULL DEFAULT "sent", audience TEXT NOT NULL DEFAULT "All subscribers", subject TEXT NOT NULL DEFAULT "", message TEXT NOT NULL, link_url TEXT NOT NULL DEFAULT "", button_text TEXT NOT NULL DEFAULT "", sent_count INTEGER NOT NULL DEFAULT 0, opened_count INTEGER NOT NULL DEFAULT 0, clicked_count INTEGER NOT NULL DEFAULT 0, revenue REAL NOT NULL DEFAULT 0, created_at TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS gift_cards (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, initial_balance REAL NOT NULL, balance REAL NOT NULL, currency TEXT NOT NULL DEFAULT "USD", sender_name TEXT NOT NULL DEFAULT "", sender_email TEXT NOT NULL DEFAULT "", recipient_name TEXT NOT NULL DEFAULT "", recipient_email TEXT NOT NULL DEFAULT "", message TEXT NOT NULL DEFAULT "", design TEXT NOT NULL DEFAULT "aurora", status TEXT NOT NULL DEFAULT "active", created_at TEXT NOT NULL, expires_at TEXT)',
+  'CREATE INDEX IF NOT EXISTS idx_gift_cards_code ON gift_cards(code)'
 ];
 
 /**
@@ -179,6 +181,27 @@ function open() {
     try { db.exec('ALTER TABLE products ADD COLUMN is_affiliate INTEGER NOT NULL DEFAULT 0'); } catch {}
     try { db.exec('ALTER TABLE products ADD COLUMN affiliate_url TEXT NOT NULL DEFAULT ""'); } catch {}
     try { db.exec('ALTER TABLE products ADD COLUMN affiliate_button_text TEXT NOT NULL DEFAULT "Buy on Partner Site"'); } catch {}
+    try {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS gift_cards (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          code TEXT UNIQUE NOT NULL,
+          initial_balance REAL NOT NULL,
+          balance REAL NOT NULL,
+          currency TEXT NOT NULL DEFAULT 'USD',
+          sender_name TEXT NOT NULL DEFAULT '',
+          sender_email TEXT NOT NULL DEFAULT '',
+          recipient_name TEXT NOT NULL DEFAULT '',
+          recipient_email TEXT NOT NULL DEFAULT '',
+          message TEXT NOT NULL DEFAULT '',
+          design TEXT NOT NULL DEFAULT 'aurora',
+          status TEXT NOT NULL DEFAULT 'active',
+          created_at TEXT NOT NULL,
+          expires_at TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_gift_cards_code ON gift_cards(code);
+      `);
+    } catch {}
 
     try { seed(db); } catch (e) { console.warn('Seed skipped or already applied:', e); }
 
@@ -218,6 +241,8 @@ const J = (value: unknown) => JSON.stringify(value ?? []);
  * deleting a product does not get it resurrected on the next server restart.
  */
 function seed(db: any) {
+  try { db.exec('PRAGMA foreign_keys = OFF'); } catch {}
+
   const count = (table: string) => {
     try {
       return Number((db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n);
@@ -941,4 +966,6 @@ function seed(db: any) {
       });
     }
   }
+
+  try { db.exec('PRAGMA foreign_keys = ON'); } catch {}
 }
