@@ -1,0 +1,101 @@
+@import "tailwindcss";
+/* Installed but previously unregistered, so `animate-in` / `fade-in` /
+   `zoom-in-50` emitted no CSS wherever they were used. */
+@import "tw-animate-css";
+
+@plugin "@tailwindcss/typography";
+
+@source "../components";
+@source "../context";
+@source "../hooks";
+@source "../lib";
+
+@theme {
+  --spacing-17: 4.25rem;
+  --spacing-18: 4.5rem;
+  --spacing-4.5: 1.125rem;
+  --spacing-1340: 1600px;
+}
+
+/* Global Shimmer Animation */
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+.shimmer {
+  animation: shimmer 2s infinite linear;
+  background: linear-gradient(to right, #f1f5f9 4%, #e2e8f0 25%, #f1f5f9 36%);
+  background-size: 1000px 100%;
+}
+
+/* Safe-area padding for the fixed mobile tab bar. Paired with `viewportFit:
+   'cover'` in app/layout.tsx, this keeps the bar clear of the home indicator. */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@utility mb-safe {
+  margin-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Hides the scrollbar on the horizontal filter/chip rows used across mobile
+   layouts, without disabling scrolling itself. */
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Arabic Typography (Cairo Font)
+   Applies Cairo font across the entire application whenever Arabic is selected
+   or RTL direction is active.
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap');
+
+html[lang="ar"],
+html[dir="rtl"],
+html[lang="ar"] body,
+html[dir="rtl"] body,
+html[lang="ar"] input,
+html[dir="rtl"] input,
+html[lang="ar"] button,
+html[dir="rtl"] button,
+html[lang="ar"] textarea,
+html[dir="rtl"] textarea,
+html[lang="ar"] select,
+html[dir="rtl"] select,
+html[lang="ar"] h1,
+html[dir="rtl"] h1,
+html[lang="ar"] h2,
+html[dir="rtl"] h2,
+html[lang="ar"] h3,
+html[dir="rtl"] h3,
+html[lang="ar"] h4,
+html[dir="rtl"] h4,
+html[lang="ar"] h5,
+html[dir="rtl"] h5,
+html[lang="ar"] h6,
+html[dir="rtl"] h6,
+html[lang="ar"] p,
+html[dir="rtl"] p,
+html[lang="ar"] span,
+html[dir="rtl"] span,
+html[lang="ar"] a,
+html[dir="rtl"] a,
+html[lang="ar"] [class*="font-"],
+html[dir="rtl"] [class*="font-"] {
+  font-family: var(--font-cairo), 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+[dir="rtl"],
+:lang(ar) {
+  font-family: var(--font-cairo), 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}

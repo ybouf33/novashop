@@ -1,0 +1,44 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { BlogArticle } from '@/components/content/BlogArticle';
+import { getBlogPostBySlug, listRelatedBlogPosts } from '@/lib/db/queries';
+import { getServerLocale } from '@/lib/i18n/server';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const locale = await getServerLocale();
+  const post = getBlogPostBySlug(slug, locale);
+  if (!post) return { title: 'Article not found — NovaShop' };
+
+  return {
+    title: `${post.title} — NovaShop`,
+    description: post.excerpt,
+    openGraph: {
+      title: post.title,
+      description: post.excerpt,
+      type: 'article',
+      publishedTime: post.publishedAt,
+      authors: [post.author],
+      images: [post.cover],
+    },
+  };
+}
+
+export default async function BlogPostPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const locale = await getServerLocale();
+  const post = getBlogPostBySlug(slug, locale);
+  if (!post) notFound();
+
+  const related = listRelatedBlogPosts(slug, post.category, { locale });
+
+  return <BlogArticle post={post} initialRelated={related} />;
+}

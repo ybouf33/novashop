@@ -1,0 +1,112 @@
+import type { Metadata, Viewport } from 'next';
+import { Cairo, Inter } from 'next/font/google';
+import './globals.css';
+import { ToastProvider } from '@/context/ToastContext';
+
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-inter',
+});
+
+const cairo = Cairo({
+  subsets: ['arabic', 'latin'],
+  display: 'swap',
+  variable: '--font-cairo',
+  weight: ['300', '400', '500', '600', '700', '800', '900'],
+});
+import { WishlistProvider } from '@/context/WishlistContext';
+import { AdminSettingsProvider } from '@/context/AdminSettingsContext';
+import { StoreSettingsProvider } from '@/context/StoreSettingsContext';
+import { CustomerAuthProvider } from '@/context/CustomerAuthContext';
+import { LocaleProvider } from '@/context/LocaleContext';
+import { ShopProvider } from '@/context/ShopContext';
+import { SiteScripts } from '@/components/shared/SiteScripts';
+import { MobileTabBar } from '@/components/layout/MobileTabBar';
+import { AuthTransitionOverlay } from '@/components/auth/AuthTransitionOverlay';
+import { getStoreSettings } from '@/lib/db/queries';
+import { setFormatSettings } from '@/lib/format';
+import { MaintenanceGuard } from '@/components/shared/MaintenanceGuard';
+import { getServerLocale } from '@/lib/i18n/server';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = getStoreSettings();
+  const storeName = settings?.storeName || 'NovaShop';
+  const tagline = settings?.tagline || 'Everything you need, delivered fast';
+
+  if (settings) {
+    setFormatSettings(settings.currency, settings.locale);
+  }
+
+  return {
+    title: `${storeName} - ${tagline}`,
+    description: `Discover the latest trends in fashion, beauty, electronics, and lifestyle with exclusive deals and fast shipping from ${storeName}.`,
+    openGraph: {
+      title: `${storeName} - ${tagline}`,
+      description: `Discover the latest trends in fashion, beauty, electronics, and lifestyle with exclusive deals and fast shipping from ${storeName}.`,
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${storeName} - ${tagline}`,
+      description: `Discover the latest trends in fashion, beauty, electronics, and lifestyle with exclusive deals and fast shipping from ${storeName}.`,
+    },
+  };
+}
+
+/**
+ * `viewportFit: 'cover'` is what makes `env(safe-area-inset-*)` resolve to real
+ * values on notched phones — the bottom tab bar depends on it.
+ */
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#7c3aed',
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const settings = getStoreSettings();
+  const locale = await getServerLocale();
+
+  if (settings) {
+    setFormatSettings(settings.currency, settings.locale);
+  }
+
+  return (
+    // `lang`/`dir` start at the English defaults and are updated on the client by
+    // `LocaleProvider` once the saved preference is read. `suppressHydrationWarning`
+    // on <html> covers the attribute swap for RTL locales.
+    <html
+      lang="en"
+      dir="ltr"
+      className={`h-full scroll-smooth ${inter.variable} ${cairo.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-full bg-white text-slate-900 antialiased flex flex-col font-sans selection:bg-purple-500 selection:text-white" suppressHydrationWarning>
+        <StoreSettingsProvider initialSettings={settings || undefined}>
+          <AdminSettingsProvider>
+            <LocaleProvider initialLocale={locale}>
+              <CustomerAuthProvider>
+                <AuthTransitionOverlay />
+                <ShopProvider>
+                  <ToastProvider>
+                    <WishlistProvider>
+                      <MaintenanceGuard>
+                        {children}
+                      </MaintenanceGuard>
+                      {/* Mounted once here so every storefront route gets it; it hides
+                          itself on `/admin` and above the `lg` breakpoint. */}
+                      <MobileTabBar />
+                    </WishlistProvider>
+                  </ToastProvider>
+                </ShopProvider>
+              </CustomerAuthProvider>
+            </LocaleProvider>
+            <SiteScripts />
+          </AdminSettingsProvider>
+        </StoreSettingsProvider>
+      </body>
+    </html>
+  );
+}
