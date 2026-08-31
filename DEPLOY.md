@@ -42,22 +42,40 @@ This guide provides step-by-step instructions to deploy your NovaShop (Next.js) 
      npm run build
      ```
 
-## 4. Database Persistence (SQLite)
+## 4. Database & Uploads Persistence (Permissions)
 
-NovaShop uses SQLite, which stores data in the `data/novashop.db` file.
-- Ensure the `www` user has write permissions to the `data` directory:
+NovaShop stores SQLite data in `data/` and user-uploaded media (product images, category covers, banners) in `public/uploads/`.
+- Ensure the `www` user has read/write permissions to both directories:
   ```bash
+  # Permissions for SQLite database
   chown -R www:www /www/wwwroot/novashop/data
   chmod -R 755 /www/wwwroot/novashop/data
+
+  # Permissions for uploaded images/media
+  mkdir -p /www/wwwroot/novashop/public/uploads
+  chown -R www:www /www/wwwroot/novashop/public/uploads
+  chmod -R 755 /www/wwwroot/novashop/public/uploads
   ```
 
-## 5. Domain & Reverse Proxy
+## 5. Domain & Reverse Proxy (aaPanel / Nginx)
 
 1. **Add Domain**:
    - In Node.js Manager, click **Mapping** for your project.
    - Enter your domain name (e.g., `yourstore.com`).
    - aaPanel will automatically create a website entry and configure an Nginx reverse proxy to port `3009`.
-2. **SSL**:
+2. **Nginx Media Serving (Recommended for High Performance)**:
+   - Go to **Website** > Click your site name > **Configuration**.
+   - Add this block inside `server { ... }` before any generic static file rules so Nginx serves uploads directly and with optimal caching:
+     ```nginx
+     location /uploads/ {
+         alias /www/wwwroot/novashop/public/uploads/;
+         expires 30d;
+         access_log off;
+         add_header Cache-Control "public, max-age=2592000, immutable";
+     }
+     ```
+   - *Note: NovaShop also includes a built-in Next.js `/uploads/[...path]` dynamic route handler, so uploads will also work automatically even if Nginx proxy passes everything directly.*
+3. **SSL**:
    - Go to **Website** > **Configuration** > **SSL**.
    - Use Let's Encrypt to generate a free certificate.
 

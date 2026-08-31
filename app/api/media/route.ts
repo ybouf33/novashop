@@ -5,7 +5,7 @@ import { deleteMedia, listMedia, recordMedia } from '@/lib/db/queries';
 
 export const dynamic = 'force-dynamic';
 
-const BASE_UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads');
+import { BASE_UPLOAD_DIR, ensureUploadDir } from '@/lib/uploads';
 
 const ALLOWED_FOLDERS = new Set(['products', 'categories', 'blog', 'promos', 'avatars', 'general']);
 
