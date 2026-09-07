@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ShoppingBag, Facebook, Twitter, Instagram, Youtube, ChevronDown } from 'lucide-react';
 import { PaymentMarks } from '@/components/shared/PaymentMarks';
+import { AppComingSoonModal } from '@/components/ui/AppComingSoonModal';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useT } from '@/context/LocaleContext';
 import { cn } from '@/lib/utils';
@@ -82,6 +83,7 @@ function FooterSection({ title, links, isMobile }: { title: string; links: Foote
 export function Footer() {
   const t = useT();
   const { settings } = useStoreSettings();
+  const [appModalPlatform, setAppModalPlatform] = useState<'ios' | 'android' | null>(null);
 
   const shopLinks = [
     { label: t('nav.products'), href: '/products' },
@@ -168,7 +170,8 @@ export function Footer() {
               {/* App Store Badge */}
               <button
                 type="button"
-                className="flex-1 lg:w-full flex items-center gap-2.5 px-4 py-2.5 bg-slate-900 text-white rounded-xl hover:bg-black transition-all text-left shadow-sm active:scale-95"
+                onClick={() => setAppModalPlatform('ios')}
+                className="flex-1 lg:w-full flex items-center gap-2.5 px-4 py-2.5 bg-slate-900 text-white rounded-xl hover:bg-black transition-all text-left shadow-sm active:scale-95 cursor-pointer"
               >
                 <svg className="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24">
                   <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.13c.64-.78 1.08-1.85.96-2.93-.93.04-2.07.62-2.74 1.4-.6.7-1.12 1.81-.98 2.87 1.05.08 2.12-.56 2.76-1.34z"/>
@@ -183,7 +186,8 @@ export function Footer() {
               {/* Google Play Badge */}
               <button
                 type="button"
-                className="flex-1 lg:w-full flex items-center gap-2.5 px-4 py-2.5 bg-slate-900 text-white rounded-xl hover:bg-black transition-all text-left shadow-sm active:scale-95"
+                onClick={() => setAppModalPlatform('android')}
+                className="flex-1 lg:w-full flex items-center gap-2.5 px-4 py-2.5 bg-slate-900 text-white rounded-xl hover:bg-black transition-all text-left shadow-sm active:scale-95 cursor-pointer"
               >
                 <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
                   <path d="M3 20.5v-17c0-.55.33-1.03.84-1.24L14.25 12 3.84 21.74c-.51-.21-.84-.69-.84-1.24zm12.67-7.09L6.5 2.58l11.17 6.44c.48.28.83.74.83 1.28 0 .54-.35 1-.83 1.28l-2 1.15z"/>
@@ -213,7 +217,12 @@ export function Footer() {
         </div>
 
       </div>
+
+      <AppComingSoonModal
+        isOpen={appModalPlatform !== null}
+        onClose={() => setAppModalPlatform(null)}
+        platform={appModalPlatform}
+      />
     </footer>
   );
 }
-

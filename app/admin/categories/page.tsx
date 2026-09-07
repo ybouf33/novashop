@@ -40,7 +40,11 @@ interface ApiCategory {
   icon: string;
   active: boolean;
   productCount: number;
+  liveCount: number;
   stock: number;
+  unitsSold: number;
+  revenue: number;
+  subcategories?: string[];
   sortOrder: number;
   translations?: DbTranslation[];
 }
@@ -123,23 +127,32 @@ export default function AdminCategoriesPage() {
     void load();
   }, [load]);
 
-  /** Sales figures per group, keyed by name so DB rows can look them up. */
+  /** Sales figures per group, live from the categories database table and products catalog. */
   const salesByName = useMemo(() => {
     const map = new Map<string, { unitsSold: number; revenue: number; live: number; subcategories: string[] }>();
-    categoryStats().forEach((stat) =>
-      map.set(stat.group, {
-        unitsSold: stat.unitsSold,
-        revenue: stat.revenue,
-        live: stat.live,
-        subcategories: stat.subcategories,
+    categories.forEach((cat) =>
+      map.set(cat.name, {
+        unitsSold: cat.unitsSold || 0,
+        revenue: cat.revenue || 0,
+        live: cat.liveCount || cat.productCount || 0,
+        subcategories: cat.subcategories || [],
       })
     );
     return map;
-  }, []);
+  }, [categories]);
 
-  const totalUnits = [...salesByName.values()].reduce((sum, entry) => sum + entry.unitsSold, 0);
-  const maxRevenue = Math.max(1, ...[...salesByName.values()].map((entry) => entry.revenue));
-  const busiest = [...salesByName.entries()].sort((a, b) => b[1].unitsSold - a[1].unitsSold)[0];
+  const totalUnits = useMemo(
+    () => categories.reduce((sum, entry) => sum + (entry.unitsSold || 0), 0),
+    [categories]
+  );
+  const maxRevenue = useMemo(
+    () => Math.max(1, ...categories.map((entry) => entry.revenue || 0)),
+    [categories]
+  );
+  const busiest = useMemo(
+    () => [...categories].sort((a, b) => (b.unitsSold || 0) - (a.unitsSold || 0))[0],
+    [categories]
+  );
 
   const save = async () => {
     if (!draft || !draft.name.trim()) return;
@@ -274,8 +287,8 @@ export default function AdminCategoriesPage() {
         <StatCard label="Categories" value={formatNumber(categories.length)} hint="in the database" />
         <StatCard
           label="Best performing"
-          value={busiest ? busiest[0] : '—'}
-          hint={busiest ? `${formatNumber(busiest[1].unitsSold)} units sold` : undefined}
+          value={busiest ? busiest.name : '—'}
+          hint={busiest ? `${formatNumber(busiest.unitsSold)} units sold (${formatCurrency(busiest.revenue)})` : undefined}
         />
         <StatCard label="Units sold" value={formatNumber(totalUnits)} hint="all categories" />
       </div>
@@ -411,27 +424,31 @@ export default function AdminCategoriesPage() {
 
       <AdminCard
         title="Revenue by category"
-        subtitle="Price × units sold, from the product catalog"
+        subtitle="Price × units sold, live from the product catalog database"
         className="mt-3"
         bodyClassName="p-0"
       >
         <ul className="divide-y divide-slate-100">
-          {[...salesByName.entries()]
-            .sort((a, b) => b[1].revenue - a[1].revenue)
-            .map(([name, sales]) => (
-              <li key={name} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                <span className="w-24 shrink-0 text-[12.5px] font-bold text-slate-700">{name}</span>
-                <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
-                  <span
-                    className="block h-full rounded-full bg-gradient-to-r from-purple-500 to-purple-700"
-                    style={{ width: `${Math.max((sales.revenue / maxRevenue) * 100, 2)}%` }}
-                  />
-                </span>
-                <span className="w-24 shrink-0 text-right text-[12px] font-black text-slate-900">
-                  {formatCurrency(sales.revenue)}
-                </span>
-              </li>
-            ))}
+          {[...categories]
+            .sort((a, b) => (b.revenue || 0) - (a.revenue || 0))
+            .map((cat) => {
+              const rev = cat.revenue || 0;
+              const pct = maxRevenue > 0 ? (rev / maxRevenue) * 100 : 0;
+              return (
+                <li key={cat.slug || cat.name} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                  <span className="w-28 shrink-0 truncate text-[12.5px] font-bold text-slate-700">{cat.name}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                    <span
+                      className="block h-full rounded-full bg-gradient-to-r from-purple-500 to-purple-700 transition-all duration-500"
+                      style={{ width: `${Math.max(pct, rev > 0 ? 2 : 0)}%` }}
+                    />
+                  </span>
+                  <span className="w-32 shrink-0 text-right text-[12px] font-black text-slate-900">
+                    {formatCurrency(rev)}
+                  </span>
+                </li>
+              );
+            })}
         </ul>
       </AdminCard>
 

@@ -13,7 +13,15 @@ export type CategoryGroup =
   | 'Beauty'
   | 'Bags'
   | 'Home'
-  | 'Accessories';
+  | 'Accessories'
+  | 'Mouse'
+  | 'Keyboard'
+  | 'Mousepad'
+  | 'Microphone'
+  | 'iEMS'
+  | 'Arm Sleeve'
+  | 'Controller'
+  | 'Headset';
 
 export interface CatalogProduct {
   /* Fields consumed by DealsProductCard — names must stay in sync. */

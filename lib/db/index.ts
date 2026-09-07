@@ -272,47 +272,24 @@ function seed(db: any) {
       `INSERT INTO categories (slug, name, description, image, icon, sort_order, active)
        VALUES (?, ?, ?, ?, ?, ?, 1)`
     );
-    const ICON_MAP: Record<string, string> = {
-      Fashion: 'Shirt',
-      Shoes: 'Footprints',
-      Electronics: 'Headphones',
-      Beauty: 'Sparkles',
-      Bags: 'ShoppingBag',
-      Home: 'Armchair',
-      Accessories: 'Watch',
-    };
-    CATEGORY_GROUPS.forEach((name, index) => {
-      // Cover image comes from the first catalog product in the group, so the
-      // admin list matches what shoppers see on /categories.
-      const sample = PRODUCTS.find((product) => product.group === name);
-      const collection = COLLECTIONS.find(
-        (entry) => entry.name.toLowerCase() === name.toLowerCase()
-      );
+    const GAMING_CATEGORIES = [
+      { slug: 'mouse', name: 'MOUSE', icon: 'Mouse', image: '/uploads/categories/mouse.jpg', description: 'Ultralight wireless & wired gaming mice.' },
+      { slug: 'keyboard', name: 'KEYBOARD', icon: 'Keyboard', image: '/uploads/categories/keyboard.jpg', description: 'Custom mechanical and magnetic switch keyboards.' },
+      { slug: 'mousepad', name: 'MOUSEPAD', icon: 'Layers', image: '/uploads/categories/mousepad.jpg', description: 'Control and speed esports gaming mousepads.' },
+      { slug: 'microphone', name: 'MICROPHONE', icon: 'Mic', image: '/uploads/categories/microphone.jpg', description: 'Broadcast-grade studio cardioid microphones.' },
+      { slug: 'iems', name: 'iEMS', icon: 'Headphones', image: '/uploads/categories/iems.jpg', description: 'High-fidelity in-ear monitors with planar drivers.' },
+      { slug: 'arm-sleeve', name: 'ARM SLEEVE', icon: 'Activity', image: '/uploads/categories/arm-sleeve.jpg', description: 'Esports compression gaming arm sleeves.' },
+      { slug: 'controller', name: 'CONTROLLER', icon: 'Gamepad2', image: '/uploads/categories/controller.jpg', description: 'Pro wireless gamepads with hall effect joysticks.' },
+      { slug: 'headset', name: 'HEADSET', icon: 'Headset', image: '/uploads/categories/headset.jpg', description: 'Immersive gaming headsets with noise-cancelling mics.' },
+    ];
+    GAMING_CATEGORIES.forEach((cat, index) => {
       insert.run(
-        name.toLowerCase(),
-        name,
-        (collection?.description || (name + ' picked by the NovaShop buying team.')),
-        sample?.image ?? '',
-        ICON_MAP[name] ?? '',
+        cat.slug,
+        cat.name,
+        cat.description,
+        cat.image || '',
+        cat.icon,
         index
-      );
-    });
-  }
-
-  if (count('products') === 0) {
-    const insert = db.prepare(
-      `INSERT INTO products (
-         id, slug, title, category, category_group, brand, price, original_price,
-         discount, rating, reviews, image, images, videos, description, features,
-         specs, colors, sizes, tags, stock, sku, status, units_sold, created_at
-       ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
-    );
-    PRODUCTS.forEach((p) => {
-      insert.run(
-        p.id, p.slug, p.title, p.category, p.group, p.brand, p.price,
-        p.originalPrice ?? null, p.discount ?? null, p.rating, p.reviews, p.image,
-        J(p.images), J([]), p.description, J(p.features), J(p.specs), J(p.colors),
-        J(p.sizes), J(p.tags), p.stock, p.sku, p.status, p.unitsSold, p.createdAt
       );
     });
   }
@@ -646,11 +623,57 @@ function seed(db: any) {
     });
   }
 
-  // Seed translations for promo cards if not exists
+  // Seed translations for categories
   const trInsert = db.prepare(`
     INSERT OR IGNORE INTO translations (table_name, record_id, field_name, locale, text)
     VALUES (?, ?, ?, ?, ?)
   `);
+
+  const CATEGORY_TRANSLATIONS = [
+    ['categories', 'mouse', 'name', 'fr', 'Souris Gaming'],
+    ['categories', 'mouse', 'description', 'fr', 'Souris gamer filaires et sans fil ultra-légères avec capteurs optiques compétitifs.'],
+    ['categories', 'mouse', 'name', 'ar', 'فأرة الألعاب'],
+    ['categories', 'mouse', 'description', 'ar', 'فئران ألعاب لاسلكية وسلكية فائقة الخفة مزودة بمستشعرات بصرية تنافسية.'],
+
+    ['categories', 'keyboard', 'name', 'fr', 'Claviers Mécaniques'],
+    ['categories', 'keyboard', 'description', 'fr', 'Claviers mécaniques et magnétiques personnalisés avec switches interchangeables.'],
+    ['categories', 'keyboard', 'name', 'ar', 'لوحات المفاتيح'],
+    ['categories', 'keyboard', 'description', 'ar', 'لوحات مفاتيح ميكانيكية ومغناطيسية احترافية مزودة بمفاتيح قابلة للتبديل.'],
+
+    ['categories', 'mousepad', 'name', 'fr', 'Tapis de Souris'],
+    ['categories', 'mousepad', 'description', 'fr', 'Tapis de souris esport hybrides vitesse et contrôle pour une glisse fluide.'],
+    ['categories', 'mousepad', 'name', 'ar', 'سجادات الماوس'],
+    ['categories', 'mousepad', 'description', 'ar', 'سجادات ماوس احترافية تجمع بين السرعة والتحكم الدقيق للألعاب.'],
+
+    ['categories', 'microphone', 'name', 'fr', 'Microphones Studio'],
+    ['categories', 'microphone', 'description', 'fr', 'Microphones cardioïdes de studio pour le streaming et le gaming.'],
+    ['categories', 'microphone', 'name', 'ar', 'ميكروفونات البث'],
+    ['categories', 'microphone', 'description', 'ar', 'ميكروفونات استوديو احترافية مخصصة للبث المباشر والتسجيل الصوتي.'],
+
+    ['categories', 'iems', 'name', 'fr', 'Écouteurs IEMs'],
+    ['categories', 'iems', 'description', 'fr', 'Moniteurs intra-auriculaires haute fidélité pour une spatialisation audio compétitive.'],
+    ['categories', 'iems', 'name', 'ar', 'سماعات داخل الأذن (IEMs)'],
+    ['categories', 'iems', 'description', 'ar', 'سماعات داخل الأذن عالية الدقة لتحديد المواقع الصوتية في الألعاب.'],
+
+    ['categories', 'arm-sleeve', 'name', 'fr', 'Manchettes Gaming'],
+    ['categories', 'arm-sleeve', 'description', 'fr', 'Manchettes de compression esport pour réduire les frottements.'],
+    ['categories', 'arm-sleeve', 'name', 'ar', 'أكمام ضغط للألعاب'],
+    ['categories', 'arm-sleeve', 'description', 'ar', 'أكمام ضغط رياضية للألعاب لتقليل الاحتكاك وتحسين سلاسة حركة اليد.'],
+
+    ['categories', 'controller', 'name', 'fr', 'Manettes Gaming'],
+    ['categories', 'controller', 'description', 'fr', 'Manettes sans fil professionnelles avec joysticks à effet Hall.'],
+    ['categories', 'controller', 'name', 'ar', 'أجهزة التحكم'],
+    ['categories', 'controller', 'description', 'ar', 'أجهزة تحكم لاسلكية احترافية مزودة بعصي تحكم بمستشعرات هول.'],
+
+    ['categories', 'headset', 'name', 'fr', 'Casques Gaming'],
+    ['categories', 'headset', 'description', 'fr', 'Casques audio gaming surround 7.1 immersifs avec micros antibruit.'],
+    ['categories', 'headset', 'name', 'ar', 'سماعات رأس للألعاب'],
+    ['categories', 'headset', 'description', 'ar', 'سماعات رأس محيطية 7.1 للألعاب توفر صوتاً غامراً مع عزل الضوضاء.'],
+  ];
+
+  CATEGORY_TRANSLATIONS.forEach(([tTable, rId, fName, loc, txt]) => {
+    trInsert.run(tTable, rId, fName, loc, txt);
+  });
 
   // French
   trInsert.run('promo_cards', '1', 'badge', 'fr', 'Vente Flash');

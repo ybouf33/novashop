@@ -164,7 +164,9 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
   });
   const [coverIndex, setCoverIndex] = useState(0);
   const [dbCategories, setDbCategories] = useState<{ slug: string; name: string; icon?: string }[]>([]);
-  const [dbBrands, setDbBrands] = useState<string[]>(ALL_BRANDS);
+  const [dbBrands, setDbBrands] = useState<{ name: string; slug?: string; category?: string; logo?: string }[]>(
+    () => ALL_BRANDS.map((name) => ({ name }))
+  );
   const [saved, setSaved] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -184,10 +186,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
         }
         const brandData = await brandRes.json();
         if (Array.isArray(brandData.brands) && brandData.brands.length > 0) {
-          const names = brandData.brands.map((b: any) => b.name).filter(Boolean);
-          if (names.length > 0) {
-            setDbBrands(names);
-          }
+          setDbBrands(brandData.brands);
         }
       } catch (err) {
         console.error('Failed to load database categories/brands:', err);
@@ -825,22 +824,79 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
 
           <AdminCard title="Organisation">
             <div className="space-y-3.5">
-              <FormField label="Brand">
-                <input
-                  value={draft.brand}
-                  onChange={(event) => set('brand', event.target.value)}
-                  list="admin-brand-list"
-                  placeholder="Nike"
-                  className={adminInput}
-                />
-                <datalist id="admin-brand-list">
-                  {dbBrands.map((brand) => (
-                    <option key={brand} value={brand} />
-                  ))}
-                </datalist>
+              <FormField
+                label="Brand"
+                hint={
+                  <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px]">
+                    <span>Select from database brands or enter custom.</span>
+                    <Link
+                      href="/admin/brands"
+                      target="_blank"
+                      className="font-bold text-purple-600 hover:text-purple-700"
+                    >
+                      Manage Brands →
+                    </Link>
+                  </span>
+                }
+              >
+                <div className="space-y-2">
+                  <select
+                    value={
+                      dbBrands.some((b) => b.name.toLowerCase() === (draft.brand || '').trim().toLowerCase())
+                        ? dbBrands.find((b) => b.name.toLowerCase() === (draft.brand || '').trim().toLowerCase())?.name
+                        : draft.brand
+                        ? '__custom__'
+                        : ''
+                    }
+                    onChange={(event) => {
+                      const val = event.target.value;
+                      if (val === '__custom__') {
+                        if (dbBrands.some((b) => b.name.toLowerCase() === (draft.brand || '').trim().toLowerCase())) {
+                          set('brand', '');
+                        }
+                      } else {
+                        set('brand', val);
+                      }
+                    }}
+                    className={adminInput}
+                  >
+                    <option value="">— Select Brand from Database —</option>
+                    {dbBrands.map((brand) => (
+                      <option key={brand.slug || brand.name} value={brand.name}>
+                        {brand.name} {brand.category ? `(${brand.category})` : ''}
+                      </option>
+                    ))}
+                    <option value="__custom__">+ Enter custom brand name…</option>
+                  </select>
+
+                  {/* Show text input if custom / unlisted brand or when creating with custom option */}
+                  {(!dbBrands.some((b) => b.name.toLowerCase() === (draft.brand || '').trim().toLowerCase()) ||
+                    draft.brand === '') && (
+                    <input
+                      value={draft.brand}
+                      onChange={(event) => set('brand', event.target.value)}
+                      placeholder="e.g. Nike, Apple, or custom brand name"
+                      className={adminInput}
+                    />
+                  )}
+                </div>
               </FormField>
 
-              <FormField label="Category group" hint="Selected from your database categories.">
+              <FormField
+                label="Category group"
+                hint={
+                  <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px]">
+                    <span>Category from your database categories table.</span>
+                    <Link
+                      href="/admin/categories"
+                      target="_blank"
+                      className="font-bold text-purple-600 hover:text-purple-700"
+                    >
+                      Manage Categories →
+                    </Link>
+                  </span>
+                }
+              >
                 <select
                   value={draft.group}
                   onChange={(event) => {
@@ -852,17 +908,12 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                   }}
                   className={adminInput}
                 >
-                  {dbCategories.length > 0
-                    ? dbCategories.map((cat) => (
-                        <option key={cat.slug} value={cat.name}>
-                          {cat.name}
-                        </option>
-                      ))
-                    : CATEGORY_GROUPS.map((group) => (
-                        <option key={group} value={group}>
-                          {group}
-                        </option>
-                      ))}
+                  <option value="">— Select Category from Database —</option>
+                  {dbCategories.map((cat) => (
+                    <option key={cat.slug || cat.name} value={cat.name}>
+                      {cat.name}
+                    </option>
+                  ))}
                 </select>
               </FormField>
 

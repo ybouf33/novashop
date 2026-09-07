@@ -11,7 +11,7 @@
 import { getDb, toBool, toInt } from './index';
 import { hashPassword, newSessionToken, verifyPassword } from './password';
 import { BLOG_POSTS, type BlogPost } from '@/lib/content';
-import { filterProducts, type CatalogProduct, type CategoryGroup, type ProductStatus } from '@/lib/products';
+import { PRODUCTS, CATEGORY_GROUPS, filterProducts, type CatalogProduct, type CategoryGroup, type ProductStatus } from '@/lib/products';
 import type { Order, OrderItem, OrderStatus, TimelineEvent } from '@/lib/orders';
 
 type Row = Record<string, unknown>;
@@ -105,7 +105,15 @@ export interface ListProductsOptions {
   includeTranslations?: boolean;
 }
 
+function ensureProductsSeeded(_db: any) {
+  // Disabled: do not auto-seed default products
+  return;
+}
+
 export function listProducts(options: ListProductsOptions = {}) {
+  const db = getDb();
+  ensureProductsSeeded(db);
+
   const where: string[] = [];
   const params: (string | number)[] = [];
 
@@ -149,7 +157,6 @@ export function listProducts(options: ListProductsOptions = {}) {
   }
 
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  const db = getDb();
   const rows = db.prepare(`SELECT * FROM products ${clause} ORDER BY id`).all(...params) as Row[];
 
   let tMap = new Map<number, DbTranslation[]>();
@@ -598,6 +605,7 @@ export function getProductBy(
   const clause = includeDeleted ? '1 = 1' : LIVE;
   const numeric = Number(idOrSlug);
   const db = getDb();
+  ensureProductsSeeded(db);
 
   const row = Number.isFinite(numeric)
     ? db.prepare(`SELECT * FROM products WHERE id = ? AND ${clause}`).get(numeric)
@@ -629,13 +637,13 @@ export function listRelatedProducts(product: CatalogProduct, count = 6, options:
   const db = getDb();
   const rows = db.prepare(`
     SELECT *,
-      ((CASE WHEN category_group = ? THEN 2 ELSE 0 END) +
-       (CASE WHEN brand = ? THEN 1 ELSE 0 END)) as score
+      ((CASE WHEN LOWER(category_group) = LOWER(?) OR LOWER(category) = LOWER(?) THEN 2 ELSE 0 END) +
+       (CASE WHEN LOWER(brand) = LOWER(?) THEN 1 ELSE 0 END)) as score
     FROM products
     WHERE id != ? AND deleted_at IS NULL AND status = 'active'
-    ORDER BY score DESC, rating DESC
+    ORDER BY score DESC, rating DESC, id DESC
     LIMIT ?
-  `).all(product.group, product.brand, product.id, count) as Row[];
+  `).all(product.group, product.category, product.brand, product.id, count) as Row[];
 
   if (options.locale && options.locale !== 'en') {
     const ids = rows.map(r => N(r.id));
@@ -869,25 +877,89 @@ export interface DbCategory {
   displayName?: string;
   /** Live products in this group — computed, never stored, so it cannot drift. */
   productCount: number;
+  /** Active live products in this group. */
+  liveCount: number;
   /** Sum of `stock` across the group's live products. */
   stock: number;
+  /** Sum of `units_sold` across the group's products. */
+  unitsSold: number;
+  /** Total calculated revenue (price * units_sold) for this category. */
+  revenue: number;
+  /** List of distinct subcategory labels under this group. */
+  subcategories: string[];
   /** All database translations for this category, if requested. */
   translations?: DbTranslation[];
 }
 
+function ensureCategoriesSeeded(db: any) {
+  try {
+    const insert = db.prepare(
+      `INSERT OR IGNORE INTO categories (slug, name, description, image, icon, sort_order, active)
+       VALUES (?, ?, ?, ?, ?, ?, 1)`
+    );
+
+    const SEED_CATEGORIES = [
+      { slug: 'mouse', name: 'MOUSE', icon: 'Mouse', image: '/uploads/categories/mouse.jpg', description: 'Ultralight wireless & wired gaming mice with competitive optical sensors.' },
+      { slug: 'keyboard', name: 'KEYBOARD', icon: 'Keyboard', image: '/uploads/categories/keyboard.jpg', description: 'Custom mechanical and magnetic switch keyboards with hot-swappable switches and RGB.' },
+      { slug: 'mousepad', name: 'MOUSEPAD', icon: 'Layers', image: '/uploads/categories/mousepad.jpg', description: 'Control and speed hybrid esports gaming mousepads and desk mats.' },
+      { slug: 'microphone', name: 'MICROPHONE', icon: 'Mic', image: '/uploads/categories/microphone.jpg', description: 'Broadcast-grade studio cardioid microphones for streaming and gaming.' },
+      { slug: 'iems', name: 'iEMS', icon: 'Headphones', image: '/uploads/categories/iems.jpg', description: 'High-fidelity in-ear monitors with planar drivers for competitive spatial audio.' },
+      { slug: 'arm-sleeve', name: 'ARM SLEEVE', icon: 'Activity', image: '/uploads/categories/arm-sleeve.jpg', description: 'Esports compression gaming arm sleeves for reduced friction and consistent gliding.' },
+      { slug: 'controller', name: 'CONTROLLER', icon: 'Gamepad2', image: '/uploads/categories/controller.jpg', description: 'Pro wireless gamepads with hall effect joysticks and mechanical triggers.' },
+      { slug: 'headset', name: 'HEADSET', icon: 'Headset', image: '/uploads/categories/headset.jpg', description: 'Immersive 7.1 surround sound gaming headsets with noise-cancelling mics.' },
+    ];
+
+    SEED_CATEGORIES.forEach((cat, index) => {
+      insert.run(
+        cat.slug,
+        cat.name,
+        cat.description,
+        cat.image || '',
+        cat.icon,
+        index
+      );
+    });
+  } catch (err) {
+    console.error('Error ensuring categories seeded:', err);
+  }
+}
+
 export function listCategories(options: { locale?: string; includeTranslations?: boolean } = {}): DbCategory[] {
   const db = getDb();
+  ensureProductsSeeded(db);
+  ensureCategoriesSeeded(db);
+
   const rows = db
     .prepare(
       `SELECT c.*,
               (SELECT COUNT(*) FROM products p
-                WHERE p.category_group = c.name AND p.deleted_at IS NULL) AS product_count,
+                WHERE (LOWER(p.category_group) = LOWER(c.name) OR LOWER(p.category_group) = LOWER(c.slug)) AND p.deleted_at IS NULL) AS product_count,
+              (SELECT COUNT(*) FROM products p
+                WHERE (LOWER(p.category_group) = LOWER(c.name) OR LOWER(p.category_group) = LOWER(c.slug)) AND p.status = 'active' AND p.deleted_at IS NULL) AS live_count,
               (SELECT COALESCE(SUM(p.stock), 0) FROM products p
-                WHERE p.category_group = c.name AND p.deleted_at IS NULL) AS stock
+                WHERE (LOWER(p.category_group) = LOWER(c.name) OR LOWER(p.category_group) = LOWER(c.slug)) AND p.deleted_at IS NULL) AS stock,
+              (SELECT COALESCE(SUM(p.units_sold), 0) FROM products p
+                WHERE (LOWER(p.category_group) = LOWER(c.name) OR LOWER(p.category_group) = LOWER(c.slug)) AND p.deleted_at IS NULL) AS units_sold,
+              (SELECT COALESCE(SUM(p.price * p.units_sold), 0) FROM products p
+                WHERE (LOWER(p.category_group) = LOWER(c.name) OR LOWER(p.category_group) = LOWER(c.slug)) AND p.deleted_at IS NULL) AS revenue
          FROM categories c
         ORDER BY c.sort_order, c.name`
     )
     .all() as Row[];
+
+  // Fetch distinct subcategories per category_group from the products table
+  let subMap = new Map<string, string[]>();
+  try {
+    const subRows = db.prepare(`
+      SELECT DISTINCT category_group, category FROM products WHERE deleted_at IS NULL AND category != ''
+    `).all() as { category_group: string; category: string }[];
+
+    subRows.forEach(sr => {
+      const g = S(sr.category_group).toLowerCase();
+      if (!subMap.has(g)) subMap.set(g, []);
+      subMap.get(g)!.push(S(sr.category));
+    });
+  } catch {}
 
   let tMap = new Map<string, DbTranslation[]>();
   if (options.locale && options.locale !== 'en') {
@@ -934,16 +1006,23 @@ export function listCategories(options: { locale?: string; includeTranslations?:
 
   return rows.map((row) => {
     const slug = S(row.slug);
+    const name = S(row.name);
+    const subList = subMap.get(name.toLowerCase()) || subMap.get(slug.toLowerCase()) || [];
+
     const category: DbCategory = {
       slug,
-      name: S(row.name),
+      name,
       description: S(row.description),
       image: S(row.image),
       icon: S(row.icon),
       sortOrder: N(row.sort_order),
       active: toBool(row.active),
       productCount: N(row.product_count),
+      liveCount: N(row.live_count),
       stock: N(row.stock),
+      unitsSold: N(row.units_sold),
+      revenue: Number(N(row.revenue).toFixed(2)),
+      subcategories: subList,
     };
 
     const recordTranslations = tMap.get(slug);
@@ -2895,6 +2974,7 @@ export function listBrands(options: {
       `);
 
       const INITIAL_BRANDS = [
+        { name: 'ATTACK SHARK', category: 'Gaming Gear & Esports', accent: 'from-red-500/20 to-neutral-900', featured: 1, logo: '/uploads/brands/attack_shark_logo.jpg', cover: '/uploads/brands/attack_shark_cover.jpg', website: 'https://attackshark.com' },
         { name: 'Nike', category: 'Footwear & Sportswear', accent: 'from-orange-100 to-rose-100', featured: 1 },
         { name: 'Apple', category: 'Electronics', accent: 'from-slate-100 to-slate-200', featured: 1 },
         { name: 'Adidas', category: 'Footwear & Sportswear', accent: 'from-sky-100 to-indigo-100', featured: 1 },
@@ -2910,16 +2990,16 @@ export function listBrands(options: {
       ];
 
       const today = new Date().toISOString().slice(0, 10);
-      INITIAL_BRANDS.forEach((b, index) => {
+      INITIAL_BRANDS.forEach((b: any, index) => {
         const slug = b.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         insertBrand.run(
           slug,
           b.name,
           b.category,
-          `${b.name} authentic products and official collections.`,
-          '',
-          '',
-          '',
+          b.description || `${b.name} authentic products and official collections.`,
+          b.logo || '',
+          b.cover || '',
+          b.website || '',
           b.accent,
           b.featured,
           1,
@@ -3133,6 +3213,21 @@ export function upsertBrand(input: Partial<DbBrand> & { id?: number }) {
       today
     );
     row = db.prepare('SELECT * FROM brands WHERE id = ?').get(Number(result.lastInsertRowid)) as Row;
+  }
+
+  // Handle saving translations if provided
+  if (row && Array.isArray(input.translations) && input.translations.length > 0) {
+    const trInsert = db.prepare(
+      `INSERT INTO translations (table_name, record_id, field_name, locale, text)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(table_name, record_id, field_name, locale) DO UPDATE SET text = excluded.text`
+    );
+    const rowSlug = S(row.slug);
+    input.translations.forEach((tr) => {
+      if (tr && tr.text && tr.text.trim()) {
+        trInsert.run('brands', rowSlug, tr.fieldName, tr.locale, tr.text.trim());
+      }
+    });
   }
 
   return toBrand(row);
@@ -3825,7 +3920,7 @@ export function listProductReviews(productId: number): DbReview[] {
 
 export function createProductReview(input: {
   productId: number;
-  productTitle: string;
+  productTitle?: string;
   authorName: string;
   authorEmail?: string;
   customerId?: number | null;
@@ -3838,47 +3933,59 @@ export function createProductReview(input: {
   const now = new Date().toISOString().slice(0, 10);
   const rating = Math.min(5, Math.max(1, Math.round(input.rating || 5)));
 
+  let productTitle = input.productTitle?.trim() || '';
+  if (!productTitle) {
+    const p = db.prepare('SELECT title FROM products WHERE id = ?').get(input.productId) as Row | undefined;
+    if (p) productTitle = S(p.title);
+  }
+
+  const settings = getStoreSettings();
+  const initialStatus = settings?.reviewsRequireApproval ? 'pending' : 'approved';
+
   const result = db
     .prepare(`
       INSERT INTO product_reviews (
         product_id, product_title, author_name, author_email, customer_id,
         rating, title, body, status, verified_purchase, helpful, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, "approved", ?, 0, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
     `)
     .run(
       input.productId,
-      input.productTitle || '',
+      productTitle,
       input.authorName.trim(),
       input.authorEmail?.trim() || '',
       input.customerId ?? null,
       rating,
       input.title.trim(),
       input.body.trim(),
+      initialStatus,
       input.verifiedPurchase ? 1 : (input.customerId ? 1 : 0),
       now
     );
 
   const newId = Number(result.lastInsertRowid);
 
-  // Recalculate product average rating and reviews count
-  try {
-    const stats = db
-      .prepare(
-        'SELECT COUNT(*) as count, AVG(rating) as avg_rating FROM product_reviews WHERE product_id = ? AND status = "approved"'
-      )
-      .get(input.productId) as { count: number; avg_rating: number } | undefined;
+  // If approved, recalculate product average rating and reviews count
+  if (initialStatus === 'approved') {
+    try {
+      const stats = db
+        .prepare(
+          'SELECT COUNT(*) as count, AVG(rating) as avg_rating FROM product_reviews WHERE product_id = ? AND status = "approved"'
+        )
+        .get(input.productId) as { count: number; avg_rating: number } | undefined;
 
-    if (stats) {
-      const avg = Number((stats.avg_rating || rating).toFixed(1));
-      const count = Number(stats.count || 1);
-      db.prepare('UPDATE products SET rating = ?, reviews = ? WHERE id = ?').run(
-        avg,
-        count,
-        input.productId
-      );
+      if (stats) {
+        const avg = Number((stats.avg_rating || rating).toFixed(1));
+        const count = Number(stats.count || 1);
+        db.prepare('UPDATE products SET rating = ?, reviews = ? WHERE id = ?').run(
+          avg,
+          count,
+          input.productId
+        );
+      }
+    } catch (err) {
+      console.error('Failed to update product aggregate rating:', err);
     }
-  } catch (err) {
-    console.error('Failed to update product aggregate rating:', err);
   }
 
   const row = db

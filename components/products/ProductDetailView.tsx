@@ -38,7 +38,7 @@ import { NewsletterBanner } from '@/components/shared/NewsletterBanner';
 import { DealsProductCard } from '@/components/deals/DealsProductCard';
 import { useToast } from '@/context/ToastContext';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
-import { relatedProducts, type CatalogProduct } from '@/lib/products';
+import type { CatalogProduct } from '@/lib/products';
 import { cn } from '@/lib/utils';
 import { useShop } from '@/context/ShopContext';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
@@ -239,7 +239,7 @@ export function ProductDetailView({
   ];
 
   const images = product.images?.length ? product.images : [product.image];
-  const related = initialRelated.length ? initialRelated : relatedProducts(product, 4);
+  const related = initialRelated ?? [];
 
   const inStock = product.stock > 0;
   const lowStock = product.stock > 0 && product.stock <= 3;

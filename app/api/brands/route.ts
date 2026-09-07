@@ -28,8 +28,11 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as Partial<DbBrand>;
-    if (!body.name?.trim()) {
+    if (!body.id && !body.name?.trim()) {
       return NextResponse.json({ error: 'Brand name is required' }, { status: 400 });
+    }
+    if (body.id && body.name !== undefined && !body.name.trim()) {
+      return NextResponse.json({ error: 'Brand name cannot be empty' }, { status: 400 });
     }
 
     const brand = upsertBrand(body);
