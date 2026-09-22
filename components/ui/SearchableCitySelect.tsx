@@ -14,6 +14,8 @@ interface SearchableCitySelectProps {
   required?: boolean;
   className?: string;
   error?: string;
+  cityRates?: Record<string, number>;
+  formatRate?: (amount: number) => string;
 }
 
 export function SearchableCitySelect({
@@ -25,6 +27,8 @@ export function SearchableCitySelect({
   required = false,
   className,
   error,
+  cityRates,
+  formatRate,
 }: SearchableCitySelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -273,6 +277,22 @@ export function SearchableCitySelect({
                 const isSelected = value.toLowerCase() === city.toLowerCase();
                 const isActive = index === activeIndex;
 
+                let cityRate: number | undefined;
+                if (cityRates) {
+                  if (cityRates[city] !== undefined) {
+                    cityRate = Number(cityRates[city]);
+                  } else if (country && cityRates[`${country}:${city}`] !== undefined) {
+                    cityRate = Number(cityRates[`${country}:${city}`]);
+                  } else {
+                    const matchKey = Object.keys(cityRates).find(
+                      (k) => k.toLowerCase() === city.toLowerCase() || k.toLowerCase().endsWith(`:${city.toLowerCase()}`)
+                    );
+                    if (matchKey && cityRates[matchKey] !== undefined) {
+                      cityRate = Number(cityRates[matchKey]);
+                    }
+                  }
+                }
+
                 return (
                   <li
                     key={city}
@@ -285,7 +305,21 @@ export function SearchableCitySelect({
                     )}
                   >
                     <span className="truncate">{city}</span>
-                    {isSelected && <Check className="w-4 h-4 text-purple-600 shrink-0 ml-2" />}
+                    <div className="flex items-center gap-2 shrink-0 ml-2">
+                      {cityRate !== undefined && (
+                        <span
+                          className={cn(
+                            'text-[10px] font-black px-2 py-0.5 rounded-md leading-tight',
+                            cityRate === 0
+                              ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/70'
+                              : 'bg-purple-50 text-purple-700 border border-purple-200/70'
+                          )}
+                        >
+                          {cityRate === 0 ? 'Free' : (formatRate ? formatRate(cityRate) : `${cityRate}`)}
+                        </span>
+                      )}
+                      {isSelected && <Check className="w-4 h-4 text-purple-600 shrink-0" />}
+                    </div>
                   </li>
                 );
               })

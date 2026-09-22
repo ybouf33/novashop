@@ -275,7 +275,7 @@ export default function AdminContentPagesPage() {
         <div className="space-y-3.5">
           <FormField label="Meta title" hint="Aim for 50–60 characters.">
             <input
-              defaultValue={editing ? `${editing.title} — NovaShop` : ''}
+              defaultValue={editing ? `${editing.title} — VegasTech` : ''}
               className={adminInput}
             />
           </FormField>

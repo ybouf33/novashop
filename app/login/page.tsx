@@ -4,8 +4,8 @@ import { LoginView } from '@/components/auth/LoginView';
 import { currentCustomer } from '@/lib/auth-guard';
 
 export const metadata: Metadata = {
-  title: 'Sign In — NovaShop',
-  description: 'Sign in to your NovaShop account to track orders, manage returns and check out faster.',
+  title: 'Sign In — VegasTech',
+  description: 'Sign in to your VegasTech account to track orders, manage returns and check out faster.',
 };
 
 /** Reads the session cookie, so it cannot be prerendered. */

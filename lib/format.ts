@@ -24,16 +24,39 @@ export function getCurrencySymbol(currency = currencyCode, locale = localeCode) 
   }
 }
 
-/** `1234.5` -> `"$1,234.50"` */
+/** `1234.5` -> `"MAD 1,234.50"` — always has a space between the code and digits. */
 export function formatCurrency(value: number, currency = currencyCode, locale = localeCode) {
   try {
     const l = locale || 'en-US';
-    return new Intl.NumberFormat(l, {
+    const c = currency || 'USD';
+    const formatter = new Intl.NumberFormat(l, {
       style: 'currency',
-      currency: currency || 'USD',
+      currency: c,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    }).format(value);
+    });
+    // Reconstruct from parts so we can insert a space between the currency
+    // symbol/code and the number. Intl sometimes omits it (e.g. MAD50.00).
+    const parts = formatter.formatToParts(value);
+    let result = '';
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      if (part.type === 'currency') {
+        result += part.value;
+        // Insert a space if the next part is not already a literal with a space
+        const next = parts[i + 1];
+        if (next && next.type !== 'literal') {
+          result += ' ';
+        } else if (next && next.type === 'literal' && !next.value.includes(' ')) {
+          // next is a literal but has no space (e.g. just narrow no-break space U+202F)
+          result += ' ';
+          i++; // skip the literal since we replaced it
+        }
+      } else {
+        result += part.value;
+      }
+    }
+    return result.trim();
   } catch (err) {
     console.error('formatCurrency error:', err);
     return `${currency || 'USD'} ${value.toFixed(2)}`;

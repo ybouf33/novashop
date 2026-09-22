@@ -39,7 +39,7 @@ export const SITE_PAGES: SitePage[] = [
   { title: 'Gift Cards', path: '/gift-cards', kind: 'commerce', updatedAt: '2026-08-19', indexable: true, priority: 0.6, note: 'Denominations, buy and redeem' },
   { title: 'Search', path: '/search', kind: 'commerce', updatedAt: '2026-08-26', indexable: false, priority: 0.3, note: 'Query-driven results, nothing stable to index' },
 
-  { title: 'About NovaShop', path: '/about', kind: 'informational', updatedAt: '2026-08-14', indexable: true, priority: 0.6, note: 'Story, numbers and values' },
+  { title: 'About VegasTech', path: '/about', kind: 'informational', updatedAt: '2026-08-14', indexable: true, priority: 0.6, note: 'Story, numbers and values' },
   { title: 'Blog', path: '/blog', kind: 'informational', updatedAt: '2026-08-27', indexable: true, priority: 0.7, note: `${BLOG_POSTS.length} published articles` },
   { title: 'Careers', path: '/careers', kind: 'informational', updatedAt: '2026-08-18', indexable: true, priority: 0.5, note: 'Openings, perks and hiring process' },
   { title: 'Shipping Info', path: '/shipping', kind: 'informational', updatedAt: '2026-08-22', indexable: true, priority: 0.5, note: 'Methods, zones and cut-off times' },

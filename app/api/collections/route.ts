@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       isGlobal,
       isPublic: body.isPublic !== undefined ? Boolean(body.isPublic) : true,
       createdBy: customer ? customer.id : null,
-      authorName: customer ? customer.name : (body.authorName || 'NovaShop Team'),
+      authorName: customer ? customer.name : (body.authorName || 'VegasTech Team'),
       authorAvatar: customer ? (customer.avatar || '') : '',
       productIds: Array.isArray(body.productIds) ? body.productIds.map(Number) : [],
     });

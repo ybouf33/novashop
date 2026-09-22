@@ -44,8 +44,8 @@ const SCHEMA_STATEMENTS = [
   'CREATE TABLE IF NOT EXISTS inventory (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, color TEXT NOT NULL DEFAULT "", size TEXT NOT NULL DEFAULT "", stock INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS hero_slides (id INTEGER PRIMARY KEY AUTOINCREMENT, badge TEXT NOT NULL, badge_icon TEXT NOT NULL, title_line1 TEXT NOT NULL, title_line2 TEXT NOT NULL, sparkle_emoji TEXT NOT NULL, subtitle TEXT NOT NULL, cta_text TEXT NOT NULL, cta_link TEXT NOT NULL, gradient TEXT NOT NULL, blob_color1 TEXT NOT NULL, blob_color2 TEXT NOT NULL, model_image TEXT NOT NULL, accent_color TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1)',
   'CREATE TABLE IF NOT EXISTS admin_notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, href TEXT, at TEXT NOT NULL, read INTEGER NOT NULL DEFAULT 0)',
-  'CREATE TABLE IF NOT EXISTS smtp_settings (id INTEGER PRIMARY KEY CHECK (id = 1), host TEXT NOT NULL DEFAULT "", port INTEGER NOT NULL DEFAULT 587, user TEXT NOT NULL DEFAULT "", pass TEXT NOT NULL DEFAULT "", from_name TEXT NOT NULL DEFAULT "NovaShop Support", from_email TEXT NOT NULL DEFAULT "", secure INTEGER NOT NULL DEFAULT 0)',
-  'CREATE TABLE IF NOT EXISTS store_settings (id INTEGER PRIMARY KEY CHECK (id = 1), store_name TEXT NOT NULL DEFAULT "NovaShop", tagline TEXT NOT NULL DEFAULT "Everything you need, delivered fast", support_email TEXT NOT NULL DEFAULT "help@novashop.com", support_phone TEXT NOT NULL DEFAULT "+62 812 3456 7890", currency TEXT NOT NULL DEFAULT "USD", locale TEXT NOT NULL DEFAULT "en-US", timezone TEXT NOT NULL DEFAULT "Asia/Jakarta", weight_unit TEXT NOT NULL DEFAULT "kg", address TEXT NOT NULL DEFAULT "", maintenance INTEGER NOT NULL DEFAULT 0, guest_checkout INTEGER NOT NULL DEFAULT 1, reviews_require_approval INTEGER NOT NULL DEFAULT 1, stock_threshold INTEGER NOT NULL DEFAULT 20, out_of_stock_behaviour TEXT NOT NULL DEFAULT "hide-buy-button", free_shipping_threshold REAL NOT NULL DEFAULT 50, standard_rate REAL NOT NULL DEFAULT 4.99, express_rate REAL NOT NULL DEFAULT 9.99, local_pickup INTEGER NOT NULL DEFAULT 1, international_shipping INTEGER NOT NULL DEFAULT 1, cards INTEGER NOT NULL DEFAULT 1, wallets INTEGER NOT NULL DEFAULT 1, bank_transfer INTEGER NOT NULL DEFAULT 1, cash_on_delivery INTEGER NOT NULL DEFAULT 0, paypal INTEGER NOT NULL DEFAULT 0, capture_mode TEXT NOT NULL DEFAULT "immediate", prices_include_tax INTEGER NOT NULL DEFAULT 0, tax_rate REAL NOT NULL DEFAULT 11, tax_label TEXT NOT NULL DEFAULT "VAT", tax_by_destination INTEGER NOT NULL DEFAULT 1, email_order_confirmation INTEGER NOT NULL DEFAULT 1, email_shipping INTEGER NOT NULL DEFAULT 1, email_review_request INTEGER NOT NULL DEFAULT 1, email_abandoned_bag INTEGER NOT NULL DEFAULT 1, push_low_stock INTEGER NOT NULL DEFAULT 1, push_new_order INTEGER NOT NULL DEFAULT 1, daily_digest INTEGER NOT NULL DEFAULT 0, digest_email TEXT NOT NULL DEFAULT "ops@novashop.com", two_factor_required INTEGER NOT NULL DEFAULT 0, password_min_length INTEGER NOT NULL DEFAULT 12, ai_provider TEXT NOT NULL DEFAULT "openai", openai_key TEXT NOT NULL DEFAULT "", openai_model TEXT NOT NULL DEFAULT "gpt-4o", google_ai_key TEXT NOT NULL DEFAULT "", google_ai_model TEXT NOT NULL DEFAULT "gemini-1.5-flash", openrouter_key TEXT NOT NULL DEFAULT "", openrouter_model TEXT NOT NULL DEFAULT "google/gemini-flash-1.5-8b:free", ga4 TEXT NOT NULL DEFAULT "", gtm TEXT NOT NULL DEFAULT "", gsc_token TEXT NOT NULL DEFAULT "", adsense TEXT NOT NULL DEFAULT "", adsense_auto_ads INTEGER NOT NULL DEFAULT 0, merchant_center_id TEXT NOT NULL DEFAULT "", recaptcha_site_key TEXT NOT NULL DEFAULT "", meta_pixel TEXT NOT NULL DEFAULT "", facebook_domain_verify TEXT NOT NULL DEFAULT "", tiktok_pixel TEXT NOT NULL DEFAULT "", pinterest_tag TEXT NOT NULL DEFAULT "", snap_pixel TEXT NOT NULL DEFAULT "", clarity TEXT NOT NULL DEFAULT "", hotjar TEXT NOT NULL DEFAULT "", bing_verify TEXT NOT NULL DEFAULT "", plausible_domain TEXT NOT NULL DEFAULT "", mailchimp_key TEXT NOT NULL DEFAULT "", mailchimp_list_id TEXT NOT NULL DEFAULT "", chat_provider TEXT NOT NULL DEFAULT "none", chat_app_id TEXT NOT NULL DEFAULT "", whatsapp TEXT NOT NULL DEFAULT "", verification_tags TEXT NOT NULL DEFAULT "[]", custom_head TEXT NOT NULL DEFAULT "", custom_body_end TEXT NOT NULL DEFAULT "", email_new_order_admin INTEGER NOT NULL DEFAULT 0, new_order_admin_recipients TEXT NOT NULL DEFAULT "[]", base_url TEXT NOT NULL DEFAULT "")',
+  'CREATE TABLE IF NOT EXISTS smtp_settings (id INTEGER PRIMARY KEY CHECK (id = 1), host TEXT NOT NULL DEFAULT "", port INTEGER NOT NULL DEFAULT 587, user TEXT NOT NULL DEFAULT "", pass TEXT NOT NULL DEFAULT "", from_name TEXT NOT NULL DEFAULT "VegasTech Support", from_email TEXT NOT NULL DEFAULT "", secure INTEGER NOT NULL DEFAULT 0)',
+  'CREATE TABLE IF NOT EXISTS store_settings (id INTEGER PRIMARY KEY CHECK (id = 1), store_name TEXT NOT NULL DEFAULT "VegasTech", tagline TEXT NOT NULL DEFAULT "Everything you need, delivered fast", support_email TEXT NOT NULL DEFAULT "help@novashop.com", support_phone TEXT NOT NULL DEFAULT "+62 812 3456 7890", currency TEXT NOT NULL DEFAULT "USD", locale TEXT NOT NULL DEFAULT "en-US", timezone TEXT NOT NULL DEFAULT "Asia/Jakarta", weight_unit TEXT NOT NULL DEFAULT "kg", address TEXT NOT NULL DEFAULT "", maintenance INTEGER NOT NULL DEFAULT 0, guest_checkout INTEGER NOT NULL DEFAULT 1, reviews_require_approval INTEGER NOT NULL DEFAULT 1, stock_threshold INTEGER NOT NULL DEFAULT 20, out_of_stock_behaviour TEXT NOT NULL DEFAULT "hide-buy-button", free_shipping_threshold REAL NOT NULL DEFAULT 50, standard_rate REAL NOT NULL DEFAULT 4.99, express_rate REAL NOT NULL DEFAULT 9.99, local_pickup INTEGER NOT NULL DEFAULT 1, international_shipping INTEGER NOT NULL DEFAULT 1, cards INTEGER NOT NULL DEFAULT 1, wallets INTEGER NOT NULL DEFAULT 1, bank_transfer INTEGER NOT NULL DEFAULT 1, cash_on_delivery INTEGER NOT NULL DEFAULT 0, paypal INTEGER NOT NULL DEFAULT 0, capture_mode TEXT NOT NULL DEFAULT "immediate", prices_include_tax INTEGER NOT NULL DEFAULT 0, tax_rate REAL NOT NULL DEFAULT 11, tax_label TEXT NOT NULL DEFAULT "VAT", tax_by_destination INTEGER NOT NULL DEFAULT 1, email_order_confirmation INTEGER NOT NULL DEFAULT 1, email_shipping INTEGER NOT NULL DEFAULT 1, email_review_request INTEGER NOT NULL DEFAULT 1, email_abandoned_bag INTEGER NOT NULL DEFAULT 1, push_low_stock INTEGER NOT NULL DEFAULT 1, push_new_order INTEGER NOT NULL DEFAULT 1, daily_digest INTEGER NOT NULL DEFAULT 0, digest_email TEXT NOT NULL DEFAULT "ops@novashop.com", two_factor_required INTEGER NOT NULL DEFAULT 0, password_min_length INTEGER NOT NULL DEFAULT 12, ai_provider TEXT NOT NULL DEFAULT "openai", openai_key TEXT NOT NULL DEFAULT "", openai_model TEXT NOT NULL DEFAULT "gpt-4o", google_ai_key TEXT NOT NULL DEFAULT "", google_ai_model TEXT NOT NULL DEFAULT "gemini-1.5-flash", openrouter_key TEXT NOT NULL DEFAULT "", openrouter_model TEXT NOT NULL DEFAULT "google/gemini-flash-1.5-8b:free", ga4 TEXT NOT NULL DEFAULT "", gtm TEXT NOT NULL DEFAULT "", gsc_token TEXT NOT NULL DEFAULT "", adsense TEXT NOT NULL DEFAULT "", adsense_auto_ads INTEGER NOT NULL DEFAULT 0, merchant_center_id TEXT NOT NULL DEFAULT "", recaptcha_site_key TEXT NOT NULL DEFAULT "", meta_pixel TEXT NOT NULL DEFAULT "", facebook_domain_verify TEXT NOT NULL DEFAULT "", tiktok_pixel TEXT NOT NULL DEFAULT "", pinterest_tag TEXT NOT NULL DEFAULT "", snap_pixel TEXT NOT NULL DEFAULT "", clarity TEXT NOT NULL DEFAULT "", hotjar TEXT NOT NULL DEFAULT "", bing_verify TEXT NOT NULL DEFAULT "", plausible_domain TEXT NOT NULL DEFAULT "", mailchimp_key TEXT NOT NULL DEFAULT "", mailchimp_list_id TEXT NOT NULL DEFAULT "", chat_provider TEXT NOT NULL DEFAULT "none", chat_app_id TEXT NOT NULL DEFAULT "", whatsapp TEXT NOT NULL DEFAULT "", verification_tags TEXT NOT NULL DEFAULT "[]", custom_head TEXT NOT NULL DEFAULT "", custom_body_end TEXT NOT NULL DEFAULT "", email_new_order_admin INTEGER NOT NULL DEFAULT 0, new_order_admin_recipients TEXT NOT NULL DEFAULT "[]", base_url TEXT NOT NULL DEFAULT "")',
   'CREATE TABLE IF NOT EXISTS languages (code TEXT PRIMARY KEY, name TEXT NOT NULL, native_name TEXT NOT NULL, dir TEXT NOT NULL DEFAULT "ltr", currency TEXT NOT NULL DEFAULT "USD", active INTEGER NOT NULL DEFAULT 1)',
   'CREATE TABLE IF NOT EXISTS translations (id INTEGER PRIMARY KEY AUTOINCREMENT, table_name TEXT NOT NULL, record_id TEXT NOT NULL, field_name TEXT NOT NULL, locale TEXT NOT NULL, text TEXT NOT NULL, UNIQUE(table_name, record_id, field_name, locale))',
   'CREATE TABLE IF NOT EXISTS blog_posts (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL, excerpt TEXT NOT NULL, category TEXT NOT NULL, author TEXT NOT NULL, author_role TEXT NOT NULL, published_at TEXT NOT NULL, read_minutes INTEGER NOT NULL DEFAULT 0, cover TEXT NOT NULL, body TEXT NOT NULL DEFAULT "[]", featured INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)',
@@ -57,7 +57,7 @@ const SCHEMA_STATEMENTS = [
   'CREATE TABLE IF NOT EXISTS top_deals_cards (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, subtitle TEXT NOT NULL DEFAULT "", discount_text TEXT NOT NULL DEFAULT "", cta_text TEXT NOT NULL DEFAULT "Shop Now", cta_link TEXT NOT NULL DEFAULT "/products?category=Fashion", image TEXT NOT NULL, bg_gradient TEXT NOT NULL DEFAULT "rose", accent_color TEXT NOT NULL DEFAULT "text-rose-500", sort_order INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1)',
   'CREATE TABLE IF NOT EXISTS brands (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, category TEXT NOT NULL DEFAULT "", description TEXT NOT NULL DEFAULT "", logo TEXT NOT NULL DEFAULT "", cover TEXT NOT NULL DEFAULT "", website TEXT NOT NULL DEFAULT "", accent TEXT NOT NULL DEFAULT "from-orange-100 to-rose-100", featured INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, sort_order INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS idx_brands_slug ON brands(slug)',
-  'CREATE TABLE IF NOT EXISTS collections (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, tagline TEXT NOT NULL DEFAULT "", description TEXT NOT NULL DEFAULT "", cover TEXT NOT NULL DEFAULT "", gradient TEXT NOT NULL DEFAULT "from-purple-600/85 to-purple-900/40", is_global INTEGER NOT NULL DEFAULT 1, is_public INTEGER NOT NULL DEFAULT 1, created_by INTEGER REFERENCES customers(id) ON DELETE CASCADE, author_name TEXT NOT NULL DEFAULT "NovaShop Team", author_avatar TEXT NOT NULL DEFAULT "", filter_json TEXT NOT NULL DEFAULT "{}", sort_order INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS collections (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, tagline TEXT NOT NULL DEFAULT "", description TEXT NOT NULL DEFAULT "", cover TEXT NOT NULL DEFAULT "", gradient TEXT NOT NULL DEFAULT "from-purple-600/85 to-purple-900/40", is_global INTEGER NOT NULL DEFAULT 1, is_public INTEGER NOT NULL DEFAULT 1, created_by INTEGER REFERENCES customers(id) ON DELETE CASCADE, author_name TEXT NOT NULL DEFAULT "VegasTech Team", author_avatar TEXT NOT NULL DEFAULT "", filter_json TEXT NOT NULL DEFAULT "{}", sort_order INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS idx_collections_slug ON collections(slug)',
   'CREATE INDEX IF NOT EXISTS idx_collections_created_by ON collections(created_by)',
   'CREATE TABLE IF NOT EXISTS collection_items (id INTEGER PRIMARY KEY AUTOINCREMENT, collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE, product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, created_at TEXT NOT NULL, UNIQUE(collection_id, product_id))',
@@ -95,11 +95,11 @@ function open() {
     const db = new DatabaseSync(DB_PATH);
 
     // Set pragmas for multi-threaded/concurrent safety during Next.js builds & requests
-    try { db.exec('PRAGMA busy_timeout = 30000'); } catch {}
-    try { db.exec('PRAGMA journal_mode = WAL'); } catch {}
-    try { db.exec('PRAGMA synchronous = NORMAL'); } catch {}
-    try { db.exec('PRAGMA cache_size = 10000'); } catch {}
-    try { db.exec('PRAGMA foreign_keys = ON'); } catch {}
+    try { db.exec('PRAGMA busy_timeout = 30000'); } catch { }
+    try { db.exec('PRAGMA journal_mode = WAL'); } catch { }
+    try { db.exec('PRAGMA synchronous = NORMAL'); } catch { }
+    try { db.exec('PRAGMA cache_size = 10000'); } catch { }
+    try { db.exec('PRAGMA foreign_keys = ON'); } catch { }
 
     // Execute schema statements
     SCHEMA_STATEMENTS.forEach(stmt => {
@@ -111,76 +111,82 @@ function open() {
     });
 
     // Migrations
-    try { db.exec('ALTER TABLE categories ADD COLUMN icon TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE customers ADD COLUMN avatar TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE customers ADD COLUMN is_verified INTEGER NOT NULL DEFAULT 0'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN ai_provider TEXT NOT NULL DEFAULT "openai"'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN openai_key TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN openai_model TEXT NOT NULL DEFAULT "gpt-4o"'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN google_ai_key TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN google_ai_model TEXT NOT NULL DEFAULT "gemini-1.5-flash"'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN openrouter_key TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN openrouter_model TEXT NOT NULL DEFAULT "google/gemini-flash-1.5-8b:free"'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN ga4 TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN gtm TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN gsc_token TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN adsense TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN adsense_auto_ads INTEGER NOT NULL DEFAULT 0'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN merchant_center_id TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN recaptcha_site_key TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN meta_pixel TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN facebook_domain_verify TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN tiktok_pixel TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN pinterest_tag TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN snap_pixel TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN clarity TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN hotjar TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN bing_verify TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN plausible_domain TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN mailchimp_key TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN mailchimp_list_id TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN chat_provider TEXT NOT NULL DEFAULT "none"'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN chat_app_id TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN whatsapp TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN verification_tags TEXT NOT NULL DEFAULT "[]"'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN custom_head TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN custom_body_end TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_hero_banner INTEGER NOT NULL DEFAULT 1'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_trust_badges INTEGER NOT NULL DEFAULT 1'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_categories INTEGER NOT NULL DEFAULT 1'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_promo_cards INTEGER NOT NULL DEFAULT 1'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_best_deals INTEGER NOT NULL DEFAULT 1'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_recommended INTEGER NOT NULL DEFAULT 1'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_app_download INTEGER NOT NULL DEFAULT 1'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_testimonials INTEGER NOT NULL DEFAULT 1'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_newsletter INTEGER NOT NULL DEFAULT 1'); } catch {}
-    try { db.exec('ALTER TABLE blog_posts ADD COLUMN status TEXT NOT NULL DEFAULT "published"'); } catch {}
-    try { db.exec('ALTER TABLE blog_posts ADD COLUMN author_id INTEGER NULL'); } catch {}
-    try { db.exec('ALTER TABLE blog_posts ADD COLUMN author_avatar TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE blog_posts ADD COLUMN author_email TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE blog_posts ADD COLUMN rejection_reason TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN email_new_order_admin INTEGER NOT NULL DEFAULT 0'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN new_order_admin_recipients TEXT NOT NULL DEFAULT "[]"'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN base_url TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN enable_tax INTEGER NOT NULL DEFAULT 1'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN stripe_publishable_key TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN stripe_secret_key TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN card_gateway_mode TEXT NOT NULL DEFAULT "test"'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN paypal_client_id TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN paypal_secret TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN paypal_mode TEXT NOT NULL DEFAULT "sandbox"'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_name TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_account_name TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_account_number TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_swift_code TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_instructions TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN cod_fee REAL NOT NULL DEFAULT 0'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN cod_max_limit REAL NOT NULL DEFAULT 5000'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN cod_instructions TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE store_settings ADD COLUMN wallet_merchant_id TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE products ADD COLUMN is_affiliate INTEGER NOT NULL DEFAULT 0'); } catch {}
-    try { db.exec('ALTER TABLE products ADD COLUMN affiliate_url TEXT NOT NULL DEFAULT ""'); } catch {}
-    try { db.exec('ALTER TABLE products ADD COLUMN affiliate_button_text TEXT NOT NULL DEFAULT "Buy on Partner Site"'); } catch {}
+    try { db.exec('ALTER TABLE categories ADD COLUMN icon TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE customers ADD COLUMN avatar TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE customers ADD COLUMN is_verified INTEGER NOT NULL DEFAULT 0'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN ai_provider TEXT NOT NULL DEFAULT "openai"'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN openai_key TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN openai_model TEXT NOT NULL DEFAULT "gpt-4o"'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN google_ai_key TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN google_ai_model TEXT NOT NULL DEFAULT "gemini-1.5-flash"'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN openrouter_key TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN openrouter_model TEXT NOT NULL DEFAULT "google/gemini-flash-1.5-8b:free"'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN ga4 TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN gtm TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN gsc_token TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN adsense TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN adsense_auto_ads INTEGER NOT NULL DEFAULT 0'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN merchant_center_id TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN recaptcha_site_key TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN meta_pixel TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN facebook_domain_verify TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN tiktok_pixel TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN pinterest_tag TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN snap_pixel TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN clarity TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN hotjar TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN bing_verify TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN plausible_domain TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN mailchimp_key TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN mailchimp_list_id TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN chat_provider TEXT NOT NULL DEFAULT "none"'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN chat_app_id TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN whatsapp TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN verification_tags TEXT NOT NULL DEFAULT "[]"'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN custom_head TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN custom_body_end TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_hero_banner INTEGER NOT NULL DEFAULT 1'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_trust_badges INTEGER NOT NULL DEFAULT 1'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_categories INTEGER NOT NULL DEFAULT 1'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_promo_cards INTEGER NOT NULL DEFAULT 1'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_best_deals INTEGER NOT NULL DEFAULT 1'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_recommended INTEGER NOT NULL DEFAULT 1'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_app_download INTEGER NOT NULL DEFAULT 1'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_testimonials INTEGER NOT NULL DEFAULT 1'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN show_newsletter INTEGER NOT NULL DEFAULT 1'); } catch { }
+    try { db.exec('ALTER TABLE blog_posts ADD COLUMN status TEXT NOT NULL DEFAULT "published"'); } catch { }
+    try { db.exec('ALTER TABLE blog_posts ADD COLUMN author_id INTEGER NULL'); } catch { }
+    try { db.exec('ALTER TABLE blog_posts ADD COLUMN author_avatar TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE blog_posts ADD COLUMN author_email TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE blog_posts ADD COLUMN rejection_reason TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN email_new_order_admin INTEGER NOT NULL DEFAULT 0'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN new_order_admin_recipients TEXT NOT NULL DEFAULT "[]"'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN base_url TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN enable_tax INTEGER NOT NULL DEFAULT 1'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN stripe_publishable_key TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN stripe_secret_key TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN card_gateway_mode TEXT NOT NULL DEFAULT "test"'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN paypal_client_id TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN paypal_secret TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN paypal_mode TEXT NOT NULL DEFAULT "sandbox"'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_name TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_account_name TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_account_number TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_swift_code TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN bank_instructions TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN cod_fee REAL NOT NULL DEFAULT 0'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN cod_max_limit REAL NOT NULL DEFAULT 5000'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN cod_instructions TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN wallet_merchant_id TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN checkout_countries TEXT NOT NULL DEFAULT \'["Morocco"]\''); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN city_delivery_rates TEXT NOT NULL DEFAULT "{}"'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN social_links TEXT NOT NULL DEFAULT \'[]\''); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN logo_url TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN seo_title TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE store_settings ADD COLUMN seo_description TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE products ADD COLUMN is_affiliate INTEGER NOT NULL DEFAULT 0'); } catch { }
+    try { db.exec('ALTER TABLE products ADD COLUMN affiliate_url TEXT NOT NULL DEFAULT ""'); } catch { }
+    try { db.exec('ALTER TABLE products ADD COLUMN affiliate_button_text TEXT NOT NULL DEFAULT "Buy on Partner Site"'); } catch { }
     try {
       db.exec(`
         CREATE TABLE IF NOT EXISTS gift_cards (
@@ -201,7 +207,7 @@ function open() {
         );
         CREATE INDEX IF NOT EXISTS idx_gift_cards_code ON gift_cards(code);
       `);
-    } catch {}
+    } catch { }
 
     try { seed(db); } catch (e) { console.warn('Seed skipped or already applied:', e); }
 
@@ -225,7 +231,7 @@ export function getDb() {
         all: () => [],
         run: () => ({ lastInsertRowid: 0, changes: 0 }),
       }),
-      exec: () => {}
+      exec: () => { }
     } as any;
   }
 
@@ -241,7 +247,7 @@ const J = (value: unknown) => JSON.stringify(value ?? []);
  * deleting a product does not get it resurrected on the next server restart.
  */
 function seed(db: any) {
-  try { db.exec('PRAGMA foreign_keys = OFF'); } catch {}
+  try { db.exec('PRAGMA foreign_keys = OFF'); } catch { }
 
   const count = (table: string) => {
     try {
@@ -856,7 +862,7 @@ function seed(db: any) {
         gradient: 'from-purple-600/85 to-purple-900/40',
         isGlobal: 1,
         isPublic: 1,
-        authorName: 'NovaShop Team',
+        authorName: 'VegasTech Team',
         authorAvatar: '',
         filterJson: JSON.stringify({ sort: 'newest' }),
       },
@@ -869,7 +875,7 @@ function seed(db: any) {
         gradient: 'from-rose-500/85 to-rose-900/40',
         isGlobal: 1,
         isPublic: 1,
-        authorName: 'NovaShop Deals',
+        authorName: 'VegasTech Deals',
         authorAvatar: '',
         filterJson: JSON.stringify({ onSaleOnly: true, sort: 'price-asc' }),
       },
@@ -882,7 +888,7 @@ function seed(db: any) {
         gradient: 'from-indigo-600/85 to-indigo-900/40',
         isGlobal: 1,
         isPublic: 1,
-        authorName: 'NovaShop Footwear',
+        authorName: 'VegasTech Footwear',
         authorAvatar: '',
         filterJson: JSON.stringify({ groups: ['Shoes'], sort: 'popular' }),
       },
@@ -895,7 +901,7 @@ function seed(db: any) {
         gradient: 'from-sky-600/85 to-sky-900/40',
         isGlobal: 1,
         isPublic: 1,
-        authorName: 'NovaShop Tech',
+        authorName: 'VegasTech Tech',
         authorAvatar: '',
         filterJson: JSON.stringify({ groups: ['Electronics'], sort: 'rating' }),
       },
@@ -908,7 +914,7 @@ function seed(db: any) {
         gradient: 'from-amber-600/85 to-amber-900/40',
         isGlobal: 1,
         isPublic: 1,
-        authorName: 'NovaShop Luxury',
+        authorName: 'VegasTech Luxury',
         authorAvatar: '',
         filterJson: JSON.stringify({ groups: ['Bags'], sort: 'featured' }),
       },
@@ -921,7 +927,7 @@ function seed(db: any) {
         gradient: 'from-emerald-600/85 to-emerald-900/40',
         isGlobal: 1,
         isPublic: 1,
-        authorName: 'NovaShop Home',
+        authorName: 'VegasTech Home',
         authorAvatar: '',
         filterJson: JSON.stringify({ groups: ['Home'], sort: 'featured' }),
       },
@@ -976,19 +982,19 @@ function seed(db: any) {
     const coll1 = db.prepare("SELECT id FROM collections WHERE slug = 'minimalist-wardrobe-2026'").get() as any;
     const coll2 = db.prepare("SELECT id FROM collections WHERE slug = 'aesthetic-desk-setup'").get() as any;
     const insertItem = db.prepare('INSERT OR IGNORE INTO collection_items (collection_id, product_id, created_at) VALUES (?, ?, ?)');
-    
+
     if (coll1) {
       [1, 2, 4, 7, 9].forEach(pid => {
-        try { insertItem.run(coll1.id, pid, new Date().toISOString()); } catch {}
+        try { insertItem.run(coll1.id, pid, new Date().toISOString()); } catch { }
       });
     }
 
     if (coll2) {
       [3, 5, 8, 10, 12].forEach(pid => {
-        try { insertItem.run(coll2.id, pid, new Date().toISOString()); } catch {}
+        try { insertItem.run(coll2.id, pid, new Date().toISOString()); } catch { }
       });
     }
   }
 
-  try { db.exec('PRAGMA foreign_keys = ON'); } catch {}
+  try { db.exec('PRAGMA foreign_keys = ON'); } catch { }
 }

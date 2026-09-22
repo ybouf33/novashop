@@ -4,8 +4,8 @@ import { OrderConfirmationView } from '@/components/checkout/OrderConfirmationVi
 import { getOrder } from '@/lib/db/queries';
 
 export const metadata: Metadata = {
-  title: 'Order Confirmed — NovaShop',
-  description: 'Your NovaShop order is confirmed. Track the parcel, review the items and see when it arrives.',
+  title: 'Order Confirmed — VegasTech',
+  description: 'Your VegasTech order is confirmed. Track the parcel, review the items and see when it arrives.',
   robots: { index: false, follow: false },
 };
 

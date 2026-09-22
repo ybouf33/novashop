@@ -339,11 +339,24 @@ export const INTEGRATIONS: IntegrationDef[] = [
         label: 'Primary Provider',
         kind: 'select',
         options: [
+          { value: 'puter', label: 'Puter.com AI (Free · Zero Config · Recommended)' },
           { value: 'openai', label: 'OpenAI (ChatGPT)' },
           { value: 'google', label: 'Google AI (Gemini)' },
           { value: 'openrouter', label: 'OpenRouter' },
         ],
-        help: 'The first service the system will try to use.',
+        help: 'Choose your translation AI provider. Puter.com works out-of-the-box without API keys.',
+      },
+      {
+        key: 'puterModel',
+        label: 'Puter AI Model',
+        kind: 'select',
+        options: [
+          { value: 'gpt-4o-mini', label: 'GPT-4o mini (Fast & Recommended)' },
+          { value: 'gpt-4o', label: 'GPT-4o (High Accuracy)' },
+          { value: 'gemini-1.5-flash', label: 'Gemini 1.5 Flash' },
+          { value: 'claude-3-5-sonnet', label: 'Claude 3.5 Sonnet' },
+        ],
+        help: 'Unified model served via Puter.com AI.',
       },
       {
         key: 'openaiKey',
@@ -410,7 +423,8 @@ export function isConnected(settings: SiteSettings, integration: IntegrationDef)
     return settings.chatProvider !== 'none' && settings.chatAppId.trim().length > 0;
   }
   if (integration.id === 'ai_helper') {
-    const keyMap = {
+    if (settings.aiProvider === 'puter') return true;
+    const keyMap: Record<string, string> = {
       openai: settings.openaiKey,
       google: settings.googleAiKey,
       openrouter: settings.openrouterKey,

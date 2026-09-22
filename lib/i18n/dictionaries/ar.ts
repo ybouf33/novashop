@@ -745,7 +745,7 @@ export const ar: Dictionary = {
   'blog.category.Beauty': 'الجمال',
   'blog.category.Home': 'المنزل',
   'blog.category.Behind the scenes': 'خلف الكواليس',
-  'blog.heroBody': 'قصص، أدلة تنسيق، مقالات تقنية متعمقة، ومراجعات من المجتمع. يتم تدقيق ونشر المشاركات بواسطة محرري NovaShop.',
+  'blog.heroBody': 'قصص، أدلة تنسيق، مقالات تقنية متعمقة، ومراجعات من المجتمع. يتم تدقيق ونشر المشاركات بواسطة محرري VegasTech.',
   'blog.writeArticle': 'كتابة مقال',
   'blog.publishedArticles': 'المقالات المنشورة ({count})',
   'blog.mySubmissions': 'مشاركاتي ({count})',

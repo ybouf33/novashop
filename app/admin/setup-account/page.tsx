@@ -3,7 +3,7 @@ import { AdminSetupAccountView } from '@/components/admin/auth/AdminSetupAccount
 import { Suspense } from 'react';
 
 export const metadata: Metadata = {
-  title: 'Setup Staff Account — NovaShop',
+  title: 'Setup Staff Account — VegasTech',
   robots: { index: false, follow: false },
 };
 

@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     console.log('Step 2: Sending test email to:', to);
     const info = await sendEmail({
       to,
-      subject: 'NovaShop Test Email',
+      subject: 'VegasTech Test Email',
       body: 'If you are reading this, your SMTP settings are correct! 🎉',
     });
 

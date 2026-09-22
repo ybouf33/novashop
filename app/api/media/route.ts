@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 import { BASE_UPLOAD_DIR, ensureUploadDir } from '@/lib/uploads';
 
-const ALLOWED_FOLDERS = new Set(['products', 'categories', 'blog', 'promos', 'avatars', 'general']);
+const ALLOWED_FOLDERS = new Set(['products', 'categories', 'blog', 'promos', 'avatars', 'general', 'branding', 'store']);
 
 const IMAGE_TYPES: Record<string, string> = {
   'image/jpeg': 'jpg',

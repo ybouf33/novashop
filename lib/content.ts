@@ -95,7 +95,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         question: 'Which payment methods do you accept?',
         answer:
-          'Visa, Mastercard, American Express, PayPal, Apple Pay, Google Pay and NovaShop gift cards. Card details are handled by our payment processor — they never reach our servers.',
+          'Visa, Mastercard, American Express, PayPal, Apple Pay, Google Pay and VegasTech gift cards. Card details are handled by our payment processor — they never reach our servers.',
       },
       {
         question: 'Why is there a pending charge for an order I cancelled?',
@@ -249,9 +249,9 @@ export interface JobOpening {
 export const JOB_OPENINGS: JobOpening[] = [
   { id: 'senior-frontend', title: 'Senior Frontend Engineer', team: 'Engineering', location: 'Jakarta', type: 'Full-time', remote: true, summary: 'Own the storefront experience end to end — performance, accessibility and the design system that every page is built from.' },
   { id: 'platform-engineer', title: 'Platform Engineer', team: 'Engineering', location: 'Jakarta', type: 'Full-time', remote: true, summary: 'Keep checkout fast and available on peak sale days, and make deploys boring.' },
-  { id: 'mobile-engineer', title: 'Mobile Engineer (React Native)', team: 'Engineering', location: 'Bandung', type: 'Full-time', remote: false, summary: 'Take the NovaShop app from a good web wrapper to something that feels genuinely native.' },
+  { id: 'mobile-engineer', title: 'Mobile Engineer (React Native)', team: 'Engineering', location: 'Bandung', type: 'Full-time', remote: false, summary: 'Take the VegasTech app from a good web wrapper to something that feels genuinely native.' },
   { id: 'product-designer', title: 'Product Designer', team: 'Design', location: 'Jakarta', type: 'Full-time', remote: true, summary: 'Shape flows that shoppers move through thousands of times a day, and prove the improvement with data.' },
-  { id: 'brand-designer', title: 'Brand & Motion Designer', team: 'Design', location: 'Remote', type: 'Contract', remote: true, summary: 'Give campaigns a look that still feels like NovaShop six months later.' },
+  { id: 'brand-designer', title: 'Brand & Motion Designer', team: 'Design', location: 'Remote', type: 'Contract', remote: true, summary: 'Give campaigns a look that still feels like VegasTech six months later.' },
   { id: 'warehouse-lead', title: 'Warehouse Operations Lead', team: 'Operations', location: 'Surabaya', type: 'Full-time', remote: false, summary: 'Run a shift of 30 people and hold same-day dispatch above 98%.' },
   { id: 'supply-analyst', title: 'Supply Chain Analyst', team: 'Operations', location: 'Jakarta', type: 'Full-time', remote: false, summary: 'Forecast demand well enough that we stop selling out of the things people actually want.' },
   { id: 'lifecycle-marketer', title: 'Lifecycle Marketing Manager', team: 'Marketing', location: 'Jakarta', type: 'Full-time', remote: true, summary: 'Own email and push from welcome series to win-back, and be honest about what is not working.' },
@@ -265,7 +265,7 @@ export const CAREER_PERKS = [
   { title: 'Real learning budget', body: '$1,500 a year for courses, books and conferences, plus five paid days to use it.' },
   { title: 'Health cover for family', body: 'Private medical, dental and optical from day one, extended to partners and children.' },
   { title: '20 days plus your birthday', body: 'Paid leave that we actively nag you to take, and the office closes between Christmas and New Year.' },
-  { title: 'Staff discount', body: '40% off everything on NovaShop, with no cap and no blackout dates.' },
+  { title: 'Staff discount', body: '40% off everything on VegasTech, with no cap and no blackout dates.' },
   { title: 'Equipment you choose', body: 'Pick your laptop and desk setup. We replace it every three years, no questions.' },
 ];
 
@@ -428,7 +428,7 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: 'how-we-pick-what-we-sell',
-    title: 'How we decide what makes it onto NovaShop',
+    title: 'How we decide what makes it onto VegasTech',
     excerpt:
       'We turn down roughly seven in ten products we are offered. Here is the checklist, including the parts that cost us money.',
     category: 'Behind the scenes',
@@ -524,7 +524,7 @@ export const PRIVACY_CLAUSES: { heading: string; body: (string | string[])[] }[]
   {
     heading: 'What this policy covers',
     body: [
-      'This policy explains what personal data NovaShop collects, why we collect it, how long we keep it and what you can ask us to do with it. It applies to novashop.example, the NovaShop mobile apps and any email or message we send you.',
+      'This policy explains what personal data VegasTech collects, why we collect it, how long we keep it and what you can ask us to do with it. It applies to novashop.example, the VegasTech mobile apps and any email or message we send you.',
       'It does not cover third-party sites we link to. Where we embed a third-party service, we say so and name the provider.',
     ],
   },
@@ -582,14 +582,14 @@ export const PRIVACY_CLAUSES: { heading: string; body: (string | string[])[] }[]
   {
     heading: "Children's data",
     body: [
-      'NovaShop is not intended for children under 16 and we do not knowingly collect their data. If you believe a child has given us personal data, contact us and we will delete it.',
+      'VegasTech is not intended for children under 16 and we do not knowingly collect their data. If you believe a child has given us personal data, contact us and we will delete it.',
     ],
   },
   {
     heading: 'Changes and contact',
     body: [
       'We will post any change on this page and update the date at the top. Material changes are emailed to account holders at least 14 days before they take effect.',
-      'Data controller: NovaShop Retail. Write to privacy@novashop.example or use the contact page.',
+      'Data controller: VegasTech Retail. Write to privacy@novashop.example or use the contact page.',
     ],
   },
 ];
@@ -598,7 +598,7 @@ export const TERMS_CLAUSES: { heading: string; body: (string | string[])[] }[] =
   {
     heading: 'Agreement to these terms',
     body: [
-      'By using NovaShop you agree to these terms. If you do not agree, please do not use the site. Where you buy as a business rather than a consumer, the consumer-specific rights below may not apply to you.',
+      'By using VegasTech you agree to these terms. If you do not agree, please do not use the site. Where you buy as a business rather than a consumer, the consumer-specific rights below may not apply to you.',
     ],
   },
   {

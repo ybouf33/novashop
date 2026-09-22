@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { SearchResults } from '@/components/search/SearchResults';
 
 export const metadata: Metadata = {
-  title: 'Search — NovaShop',
-  description: 'Search the NovaShop catalog by product, brand or category.',
+  title: 'Search — VegasTech',
+  description: 'Search the VegasTech catalog by product, brand or category.',
 };
 
 /**

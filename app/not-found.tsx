@@ -16,7 +16,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 
 export const metadata: Metadata = {
-  title: 'Page not found — NovaShop',
+  title: 'Page not found — VegasTech',
   description: 'That page has moved or never existed. Search the catalog or pick up from a popular section.',
 };
 

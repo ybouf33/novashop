@@ -6,7 +6,7 @@ import { getCustomerById, listOrders, listAllReviews } from '@/lib/db/queries';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Customer — NovaShop Admin',
+  title: 'Customer — VegasTech Admin',
   robots: { index: false, follow: false },
 };
 

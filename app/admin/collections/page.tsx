@@ -303,7 +303,7 @@ export default function AdminCollectionsPage() {
                 gradient: GRADIENTS[0].val,
                 isGlobal: true,
                 isPublic: true,
-                authorName: 'NovaShop Team',
+                authorName: 'VegasTech Team',
               });
               setSelectedProductIds([]);
             }}
@@ -419,7 +419,7 @@ export default function AdminCollectionsPage() {
                   value={editingColl.authorName || ''}
                   onChange={(e) => setEditingColl({ ...editingColl, authorName: e.target.value })}
                   className={adminInput}
-                  placeholder="NovaShop Team"
+                  placeholder="VegasTech Team"
                 />
               </FormField>
             </div>
@@ -483,7 +483,7 @@ export default function AdminCollectionsPage() {
                         <input
                           type="checkbox"
                           checked={selected}
-                          onChange={() => {}}
+                          onChange={() => { }}
                           className="rounded text-purple-600"
                         />
                         <img src={p.image} alt="" className="w-6 h-6 object-cover rounded-md" />

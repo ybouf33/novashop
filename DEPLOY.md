@@ -1,6 +1,6 @@
-# Deployment Guide: NovaShop on aaPanel
+# Deployment Guide: VegasTech on aaPanel
 
-This guide provides step-by-step instructions to deploy your NovaShop (Next.js) project to a VPS running **aaPanel**.
+This guide provides step-by-step instructions to deploy your VegasTech (Next.js) project to a VPS running **aaPanel**.
 
 ## 1. Prerequisites
 
@@ -44,7 +44,7 @@ This guide provides step-by-step instructions to deploy your NovaShop (Next.js) 
 
 ## 4. Database & Uploads Persistence (Permissions)
 
-NovaShop stores SQLite data in `data/` and user-uploaded media (product images, category covers, banners) in `public/uploads/`.
+VegasTech stores SQLite data in `data/` and user-uploaded media (product images, category covers, banners) in `public/uploads/`.
 - Ensure the `www` user has read/write permissions to both directories:
   ```bash
   # Permissions for SQLite database
@@ -74,7 +74,7 @@ NovaShop stores SQLite data in `data/` and user-uploaded media (product images, 
          add_header Cache-Control "public, max-age=2592000, immutable";
      }
      ```
-   - *Note: NovaShop also includes a built-in Next.js `/uploads/[...path]` dynamic route handler, so uploads will also work automatically even if Nginx proxy passes everything directly.*
+   - *Note: VegasTech also includes a built-in Next.js `/uploads/[...path]` dynamic route handler, so uploads will also work automatically even if Nginx proxy passes everything directly.*
 3. **SSL**:
    - Go to **Website** > **Configuration** > **SSL**.
    - Use Let's Encrypt to generate a free certificate.

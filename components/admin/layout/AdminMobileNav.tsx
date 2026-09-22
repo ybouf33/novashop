@@ -48,7 +48,7 @@ export function AdminMobileNav({ open, onClose }: { open: boolean; onClose: () =
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-600 text-[13px] font-black text-white">
             N
           </span>
-          <span className="text-[15px] font-black tracking-tight text-white">NovaShop</span>
+          <span className="text-[15px] font-black tracking-tight text-white">VegasTech</span>
           <button
             type="button"
             onClick={onClose}

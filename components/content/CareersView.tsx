@@ -23,7 +23,7 @@ const TYPES = ['All', ...new Set(JOB_OPENINGS.map((job) => job.type))] as const;
 const HERO_STATS = [
   { value: `${JOB_OPENINGS.length}`, label: 'Open roles' },
   { value: '5', label: 'Teams hiring' },
-  { value: '180+', label: 'People at NovaShop' },
+  { value: '180+', label: 'People at VegasTech' },
 ];
 
 const PROCESS = [
@@ -69,7 +69,7 @@ export function CareersView() {
     <ContentPage
       title="Build the shop you would want to buy from"
       subtitle="We are 180 people across four cities, hiring in engineering, design, operations, marketing and support."
-      eyebrow="About NovaShop"
+      eyebrow="About VegasTech"
       icon={Briefcase}
       breadcrumb="Careers"
       sections={SECTIONS}

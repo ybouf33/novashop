@@ -14,6 +14,8 @@ interface SearchableCountrySelectProps {
   required?: boolean;
   className?: string;
   error?: string;
+  /** If provided, only these country names (English canonical) will appear in the list. */
+  allowedCountries?: string[];
 }
 
 export function SearchableCountrySelect({
@@ -25,6 +27,7 @@ export function SearchableCountrySelect({
   required = false,
   className,
   error,
+  allowedCountries,
 }: SearchableCountrySelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,7 +36,18 @@ export function SearchableCountrySelect({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const countries = useMemo(() => getCountries(locale), [locale]);
+  const countries = useMemo(() => {
+    const all = getCountries(locale);
+    if (!allowedCountries || allowedCountries.length === 0) return all;
+    // Keep only the explicitly allowed countries, in the order specified
+    return allowedCountries
+      .map((name) =>
+        all.find(
+          (c) => c.name.toLowerCase() === name.toLowerCase()
+        )
+      )
+      .filter((c): c is CountryItem => c !== undefined);
+  }, [locale, allowedCountries]);
 
   // Find currently selected country item
   const selectedCountry = useMemo(() => {

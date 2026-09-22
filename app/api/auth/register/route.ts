@@ -73,13 +73,13 @@ export async function POST(request: Request) {
   try {
     await sendEmail({
       to: email,
-      subject: 'Verify your NovaShop account',
-      body: `Welcome to NovaShop, ${name}!\n\nPlease click the link below to verify your email address and activate your account:\n\n${verifyUrl}\n\nThis link will expire in 24 hours.`,
+      subject: 'Verify your VegasTech account',
+      body: `Welcome to VegasTech, ${name}!\n\nPlease click the link below to verify your email address and activate your account:\n\n${verifyUrl}\n\nThis link will expire in 24 hours.`,
       html: `
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #334155;">
-          <h2 style="color: #7c3aed; margin-top: 0;">Welcome to NovaShop!</h2>
+          <h2 style="color: #7c3aed; margin-top: 0;">Welcome to VegasTech!</h2>
           <p>Hi ${name},</p>
-          <p>Thanks for joining NovaShop. Please click the button below to verify your email address and activate your account:</p>
+          <p>Thanks for joining VegasTech. Please click the button below to verify your email address and activate your account:</p>
           <div style="margin: 30px 0;">
             <a href="${verifyUrl}" style="background-color: #7c3aed; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold; display: inline-block;">Verify Email Address</a>
           </div>

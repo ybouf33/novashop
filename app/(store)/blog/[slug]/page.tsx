@@ -12,10 +12,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const locale = await getServerLocale();
   const post = getBlogPostBySlug(slug, locale);
-  if (!post) return { title: 'Article not found — NovaShop' };
+  if (!post) return { title: 'Article not found — VegasTech' };
 
   return {
-    title: `${post.title} — NovaShop`,
+    title: `${post.title} — VegasTech`,
     description: post.excerpt,
     openGraph: {
       title: post.title,

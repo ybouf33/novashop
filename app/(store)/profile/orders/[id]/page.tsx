@@ -5,7 +5,7 @@ import { requireCustomer } from '@/lib/auth-guard';
 import { getOrder } from '@/lib/db/queries';
 
 export const metadata: Metadata = {
-  title: 'Order — NovaShop',
+  title: 'Order — VegasTech',
   robots: { index: false, follow: false },
 };
 

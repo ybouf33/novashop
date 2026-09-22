@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (settings) {
     setFormatSettings(settings.currency, settings.locale);
   }
-  const storeName = settings?.storeName || 'NovaShop';
+  const storeName = settings?.storeName || 'VegasTech';
 
   return {
     title: `Gift Cards — ${storeName}`,

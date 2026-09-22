@@ -62,15 +62,15 @@ export function VerifyEmailView() {
         status === 'verifying'
           ? 'Verifying email...'
           : status === 'success'
-          ? 'Email verified!'
-          : 'Verification failed'
+            ? 'Email verified!'
+            : 'Verification failed'
       }
       subtitle={
         status === 'verifying'
           ? 'Please wait while we confirm your email address.'
           : status === 'success'
-          ? 'Your account has been activated. Redirecting you to sign in...'
-          : 'We couldn\'t verify your email address.'
+            ? 'Your account has been activated. Redirecting you to sign in...'
+            : 'We couldn\'t verify your email address.'
       }
       highlights={highlights}
       footer={
@@ -94,7 +94,7 @@ export function VerifyEmailView() {
             </div>
             <p className="text-[15px] font-bold text-slate-900">Successfully verified!</p>
             <p className="mt-2 text-[13px] text-slate-500">
-              Welcome to the NovaShop community. You can now access your profile and start shopping.
+              Welcome to the VegasTech community. You can now access your profile and start shopping.
             </p>
             <Link
               href="/login"

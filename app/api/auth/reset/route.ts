@@ -35,12 +35,12 @@ export async function POST(request: Request) {
     try {
       await sendEmail({
         to: email,
-        subject: 'Reset your NovaShop password',
-        body: `You requested a password reset for your NovaShop account.\n\nClick the link below to set a new password. This link will expire in 30 minutes.\n\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
+        subject: 'Reset your VegasTech password',
+        body: `You requested a password reset for your VegasTech account.\n\nClick the link below to set a new password. This link will expire in 30 minutes.\n\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
         html: `
           <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #334155;">
             <h2 style="color: #7c3aed; margin-top: 0;">Reset your password</h2>
-            <p>You requested a password reset for your NovaShop account.</p>
+            <p>You requested a password reset for your VegasTech account.</p>
             <p>Click the button below to set a new password. This link will expire in 30 minutes.</p>
             <div style="margin: 30px 0;">
               <a href="${resetUrl}" style="background-color: #7c3aed; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold; display: inline-block;">Reset Password</a>

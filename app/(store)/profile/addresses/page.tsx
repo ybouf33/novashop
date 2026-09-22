@@ -3,7 +3,7 @@ import { AddressesView } from '@/components/account/AddressesView';
 import { requireCustomer } from '@/lib/auth-guard';
 
 export const metadata: Metadata = {
-  title: 'My Addresses — NovaShop',
+  title: 'My Addresses — VegasTech',
   robots: { index: false, follow: false },
 };
 

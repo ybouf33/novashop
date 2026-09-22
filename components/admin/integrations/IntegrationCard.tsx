@@ -9,7 +9,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ExternalLink, RotateCcw, Save, Unplug } from 'lucide-react';
+import { Check, ExternalLink, RotateCcw, Save, Sparkles, Unplug } from 'lucide-react';
 import {
   FormField,
   StatusBadge,
@@ -129,7 +129,44 @@ export function IntegrationCard({
       </div>
 
       <div className="flex-1 space-y-3.5 px-4 pb-4 sm:px-5">
-        {integration.fields.map((field) => {
+        {integration.id === 'ai_helper' && draft.aiProvider === 'puter' && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-emerald-950">
+            <div className="flex items-center gap-2 mb-1">
+              <Sparkles className="h-4 w-4 text-emerald-600" />
+              <span className="text-[12px] font-black text-emerald-800">
+                Puter.js AI Active (Zero Config)
+              </span>
+            </div>
+            <p className="text-[11.5px] font-medium leading-relaxed text-emerald-700">
+              Multi-language translations will be processed via{' '}
+              <a
+                href="https://docs.puter.com/getting-started/"
+                target="_blank"
+                rel="noreferrer"
+                className="font-bold underline decoration-emerald-300 underline-offset-2 hover:text-emerald-900"
+              >
+                docs.puter.com
+              </a>
+              . Third-party API keys (OpenAI, Google Gemini, OpenRouter) are bypassed and hidden.
+            </p>
+          </div>
+        )}
+
+        {integration.fields
+          .filter((field) => {
+            if (integration.id === 'ai_helper') {
+              const isPuter = draft.aiProvider === 'puter';
+              if (isPuter) {
+                // When Puter is active, hide all other APIs
+                return field.key === 'aiProvider' || field.key === 'puterModel';
+              } else {
+                // When Puter is not active, hide puterModel
+                return field.key !== 'puterModel';
+              }
+            }
+            return true;
+          })
+          .map((field) => {
           const value = draft[field.key];
 
           if (field.kind === 'toggle') {

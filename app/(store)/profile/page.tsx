@@ -5,7 +5,7 @@ import { publicCustomer } from '@/lib/db/session';
 import { listOrders, listAddresses } from '@/lib/db/queries';
 
 export const metadata: Metadata = {
-  title: 'Account Settings — NovaShop',
+  title: 'Account Settings — VegasTech',
   robots: { index: false, follow: false },
 };
 

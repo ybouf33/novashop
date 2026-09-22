@@ -6,28 +6,42 @@ import {
   Bell,
   Building2,
   Check,
+  ChevronDown,
+  ChevronUp,
   CreditCard,
   Eye,
+  Facebook,
+  Ghost,
   Globe,
+  Image,
+  Instagram,
   KeyRound,
   Landmark,
   Layers,
   LayoutGrid,
+  Linkedin,
   Loader2,
   Mail,
+  MapPin,
+  Music2,
+  Pin,
   Plug,
   Plus,
   Receipt,
   RotateCw,
   Save,
+  Search,
   Send,
   ShieldCheck,
   Sparkles,
   Store,
   Trash2,
   Truck,
+  Twitter,
+  Upload,
   UserCog,
   Users,
+  Youtube,
 } from 'lucide-react';
 import {
   AdminCard,
@@ -41,9 +55,10 @@ import {
   type BadgeTone,
 } from '@/components/admin/ui/AdminUI';
 import { ADMIN_USERS, type AdminRole, type AdminUser } from '@/lib/admin/data';
-import { SHIPPING_METHODS, SHIPPING_ZONES } from '@/lib/content';
+import { COUNTRIES_ISO_LIST, PRESET_CITIES_BY_COUNTRY } from '@/lib/countries';
 import { formatCurrency, formatDate, getCurrencySymbol } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { generateStoreSeoWithPuter } from '@/lib/puter';
 
 type TabKey =
   | 'general'
@@ -104,7 +119,7 @@ export default function AdminSettingsPage() {
     port: 587,
     user: '',
     pass: '',
-    fromName: 'NovaShop Support',
+    fromName: 'VegasTech Support',
     fromEmail: '',
     secure: false,
   });
@@ -174,7 +189,7 @@ export default function AdminSettingsPage() {
   }, []);
 
   const [form, setForm] = useState({
-    storeName: 'NovaShop',
+    storeName: 'VegasTech',
     tagline: 'Everything you need, delivered fast',
     supportEmail: 'help@novashop.com',
     supportPhone: '+62 812 3456 7890',
@@ -249,7 +264,18 @@ export default function AdminSettingsPage() {
     emailNewOrderAdmin: false,
     newOrderAdminRecipients: [] as string[],
     baseUrl: '',
+    socialLinks: [] as { platform: string; url: string }[],
+    logoUrl: '',
+    seoTitle: '',
+    seoDescription: '',
+    checkoutCountries: ['Morocco'] as string[],
+    cityDeliveryRates: {} as Record<string, number>,
   });
+
+  const [expandedCountries, setExpandedCountries] = useState<Record<string, boolean>>({ Morocco: true });
+  const [citySearchByCountry, setCitySearchByCountry] = useState<Record<string, string>>({});
+  const [bulkRateByCountry, setBulkRateByCountry] = useState<Record<string, string>>({});
+  const [customCityByCountry, setCustomCityByCountry] = useState<Record<string, string>>({});
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -268,6 +294,62 @@ export default function AdminSettingsPage() {
   const [removing, setRemoving] = useState<any | null>(null);
   const [invitations, setInvitations] = useState<any[]>([]);
   const [invitationsLoading, setInvitationsLoading] = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [logoError, setLogoError] = useState<string | null>(null);
+
+  // Puter AI SEO State
+  const [seoAiModalOpen, setSeoAiModalOpen] = useState(false);
+  const [seoAiIdea, setSeoAiIdea] = useState('');
+  const [seoAiGenerating, setSeoAiGenerating] = useState(false);
+  const [seoAiError, setSeoAiError] = useState<string | null>(null);
+
+  const handleGenerateSeoWithAi = async () => {
+    if (!seoAiIdea.trim()) return;
+    setSeoAiGenerating(true);
+    setSeoAiError(null);
+    try {
+      const result = await generateStoreSeoWithPuter(
+        seoAiIdea.trim(),
+        form.storeName || 'VegasTech',
+        form.tagline
+      );
+      if (result.title) set('seoTitle', result.title);
+      if (result.description) set('seoDescription', result.description);
+      if (result.tagline && (!form.tagline || form.tagline === 'Everything you need, delivered fast')) {
+        set('tagline', result.tagline);
+      }
+      setSeoAiModalOpen(false);
+      setSeoAiIdea('');
+    } catch (err: any) {
+      console.error('Failed to generate SEO with Puter:', err);
+      setSeoAiError(err?.message || 'Failed to generate SEO content with Puter AI.');
+    } finally {
+      setSeoAiGenerating(false);
+    }
+  };
+
+  const handleLogoUpload = async (file: File) => {
+    if (!file) return;
+    setLogoUploading(true);
+    setLogoError(null);
+    try {
+      const fd = new FormData();
+      fd.append('files', file);
+      fd.append('folder', 'branding');
+      fd.append('itemName', 'store-logo');
+      const res = await fetch('/api/media', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (res.ok && data.media?.[0]?.url) {
+        set('logoUrl', data.media[0].url);
+      } else {
+        setLogoError(data.error || data.rejected?.[0]?.reason || 'Failed to upload logo.');
+      }
+    } catch {
+      setLogoError('Upload failed. The file may be too large.');
+    } finally {
+      setLogoUploading(false);
+    }
+  };
 
   const isOwner = currentUser?.role === 'Owner';
 
@@ -380,12 +462,12 @@ export default function AdminSettingsPage() {
   const handleRemoveUser = async (id: number) => {
     if (!confirm('Are you sure you want to remove this user?')) return;
     try {
-        const res = await fetch(`/api/admin/users?id=${id}`, { method: 'DELETE' });
-        if (res.ok) {
-            void loadUsers();
-        }
+      const res = await fetch(`/api/admin/users?id=${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        void loadUsers();
+      }
     } catch (err) {
-        console.error(err);
+      console.error(err);
     }
   };
 
@@ -396,16 +478,23 @@ export default function AdminSettingsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      if (!res.ok) throw new Error('Failed to save general settings');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to save general settings');
+      }
       const data = await res.json();
       if (data.settings) {
         setForm(data.settings);
         setSaved(true);
         setDirty(false);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('store-settings-updated'));
+          localStorage.setItem('store-settings-updated', String(Date.now()));
+        }
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert('Failed to save settings.');
+      alert(err.message || 'Failed to save settings.');
     }
   };
 
@@ -559,7 +648,7 @@ export default function AdminSettingsPage() {
                       className={adminInput}
                     />
                   </FormField>
-                  <FormField label="Support email" required>
+                  <FormField label="Support email">
                     <input
                       type="email"
                       value={form.supportEmail}
@@ -653,6 +742,308 @@ export default function AdminSettingsPage() {
                     </select>
                   </FormField>
                 </div>
+              </AdminCard>
+
+              <AdminCard
+                title="Store Logo"
+                subtitle="Upload an image file or paste a URL. Automatically used across the storefront header, footer, browser tab icon (favicon), and social share cards."
+              >
+                <div className="space-y-4">
+                  <div className="flex flex-col sm:flex-row items-start gap-4">
+                    {/* Preview */}
+                    <div className="shrink-0 w-28 h-28 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden relative group">
+                      {form.logoUrl ? (
+                        <>
+                          <img
+                            src={form.logoUrl}
+                            alt="Logo preview"
+                            className="w-full h-full object-contain p-2"
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => set('logoUrl', '')}
+                            className="absolute top-1.5 right-1.5 p-1 rounded-lg bg-white/90 text-slate-500 hover:text-rose-600 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                            title="Remove logo"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <div className="text-center p-2">
+                          <Image className="w-8 h-8 text-slate-300 mx-auto mb-1" />
+                          <span className="text-[10px] font-bold text-slate-400">No logo</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 w-full space-y-3">
+                      {/* Upload Box */}
+                      <div
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          const file = e.dataTransfer.files?.[0];
+                          if (file) void handleLogoUpload(file);
+                        }}
+                        className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-3.5 flex flex-wrap items-center justify-between gap-2.5"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-purple-600 shadow-xs border border-slate-100">
+                            {logoUploading ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Upload className="h-4 w-4" />
+                            )}
+                          </span>
+                          <div>
+                            <p className="text-[12px] font-bold text-slate-800">
+                              {logoUploading ? 'Uploading logo…' : 'Upload logo file'}
+                            </p>
+                            <p className="text-[10.5px] text-slate-400 font-medium">
+                              PNG, SVG, WebP or JPG up to 15 MB
+                            </p>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-[11.5px] font-bold text-white transition-colors hover:bg-slate-800 active:scale-95">
+                            <Upload className="h-3 w-3" />
+                            <span>Choose file</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+                              className="hidden"
+                              disabled={logoUploading}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) void handleLogoUpload(file);
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      {logoError && (
+                        <p className="text-[11.5px] font-bold text-rose-600">
+                          {logoError}
+                        </p>
+                      )}
+
+                      {/* URL input fallback */}
+                      <FormField label="Or paste logo URL" hint="Direct link to hosted logo image">
+                        <input
+                          type="url"
+                          value={form.logoUrl}
+                          onChange={(e) => set('logoUrl', e.target.value)}
+                          placeholder="https://yourstore.com/logo.png"
+                          className={adminInput}
+                        />
+                      </FormField>
+
+                      {form.logoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => set('logoUrl', '')}
+                          className="text-[11.5px] font-bold text-rose-500 hover:text-rose-700 transition-colors inline-block"
+                        >
+                          Remove logo
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {!form.logoUrl && (
+                    <p className="text-[11.5px] font-medium text-slate-400">
+                      When no logo is set, the storefront displays the shopping bag icon and store name.
+                    </p>
+                  )}
+                </div>
+              </AdminCard>
+
+              <AdminCard
+                title="SEO & Browser Tab Metadata"
+                subtitle="Specify how your store appears in browser tabs, Google search results, and social media share cards."
+                actions={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSeoAiError(null);
+                      setSeoAiModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold shadow-xs shadow-purple-500/20 active:scale-95 transition-all"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>AI SEO Generator</span>
+                  </button>
+                }
+              >
+                <div className="space-y-4">
+                  {/* Live Previews */}
+                  <div className="grid gap-3 lg:grid-cols-2">
+                    {/* Browser Tab Live Preview */}
+                    <div className="rounded-xl border border-slate-200 bg-slate-100/70 p-3 flex flex-col justify-between">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                          <Globe className="w-3 h-3 text-purple-600" />
+                          Browser Tab Preview
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-mono">Live Preview</span>
+                      </div>
+                      <div className="flex items-center gap-2 bg-white rounded-t-lg border-t border-x border-slate-200 px-3 py-2 max-w-[280px] shadow-2xs">
+                        {form.logoUrl ? (
+                          <img
+                            src={form.logoUrl}
+                            alt="Favicon"
+                            className="w-4 h-4 object-contain rounded-xs shrink-0"
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                          />
+                        ) : (
+                          <Store className="w-4 h-4 text-purple-600 shrink-0" />
+                        )}
+                        <span className="text-xs font-semibold text-slate-700 truncate">
+                          {form.seoTitle?.trim() || `${form.storeName || 'VegasTech'} - ${form.tagline || 'Everything you need'}`}
+                        </span>
+                      </div>
+                      <div className="h-1 bg-white rounded-b-lg border border-slate-200" />
+                    </div>
+
+                    {/* Google Search Snippet Preview */}
+                    <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="w-4 h-4 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden shrink-0">
+                            {form.logoUrl ? (
+                              <img src={form.logoUrl} alt="" className="w-full h-full object-contain" />
+                            ) : (
+                              <Globe className="w-2.5 h-2.5 text-slate-500" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-medium text-slate-700 truncate">{form.storeName || 'VegasTech'}</p>
+                            <p className="text-[10px] text-slate-400 truncate">{form.baseUrl || 'https://vegas-tech.com'}</p>
+                          </div>
+                        </div>
+                        <span className="text-[10px] text-slate-400 font-mono">Google Snippet</span>
+                      </div>
+                      <h4 className="text-sm font-semibold text-blue-700 hover:underline truncate pt-0.5">
+                        {form.seoTitle?.trim() || `${form.storeName || 'VegasTech'} - ${form.tagline || 'Everything you need'}`}
+                      </h4>
+                      <p className="text-[11.5px] text-slate-600 line-clamp-2 leading-relaxed">
+                        {form.seoDescription?.trim() || `VegasTech shipping from ${form.storeName || 'VegasTech'}.`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Form Inputs */}
+                  <div className="space-y-3">
+                    <FormField
+                      label="Browser Tab & Page Title (SEO Title)"
+                      hint={`${(form.seoTitle || '').length}/60 recommended chars. Fallback: "${form.storeName} - ${form.tagline}"`}
+                    >
+                      <input
+                        type="text"
+                        value={form.seoTitle}
+                        onChange={(e) => set('seoTitle', e.target.value)}
+                        placeholder={`${form.storeName || 'VegasTech'} - ${form.tagline || 'Fast shipping'}`}
+                        className={adminInput}
+                      />
+                    </FormField>
+
+                    <FormField
+                      label="Meta Description (Search & Social Sharing)"
+                      hint={`${(form.seoDescription || '').length}/160 recommended chars. Fallback: "VegasTech shipping from ${form.storeName}."`}
+                    >
+                      <textarea
+                        rows={3}
+                        value={form.seoDescription}
+                        onChange={(e) => set('seoDescription', e.target.value)}
+                        placeholder={`VegasTech shipping from ${form.storeName || 'VegasTech'}.`}
+                        className={cn(adminInput, 'min-h-[75px] resize-y py-2.5 leading-relaxed')}
+                      />
+                    </FormField>
+                  </div>
+                </div>
+              </AdminCard>
+
+              <AdminCard
+                title="Social Media Links"
+                subtitle="These appear in the footer. Add, edit or remove any platform."
+                actions={
+                  <button
+                    type="button"
+                    onClick={() =>
+                      set('socialLinks', [
+                        ...(form.socialLinks || []),
+                        { platform: 'Instagram', url: '' },
+                      ])
+                    }
+                    className={adminButton.ghost}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add link
+                  </button>
+                }
+              >
+                {(!form.socialLinks || form.socialLinks.length === 0) ? (
+                  <div className="flex flex-col items-center gap-3 py-8 text-slate-400">
+                    <div className="flex items-center gap-3">
+                      <Facebook className="w-5 h-5 text-slate-300" />
+                      <Instagram className="w-5 h-5 text-slate-300" />
+                      <Twitter className="w-5 h-5 text-slate-300" />
+                      <Youtube className="w-5 h-5 text-slate-300" />
+                    </div>
+                    <p className="text-[12.5px] font-semibold text-slate-400">No social links yet. Click &quot;Add link&quot; to get started.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {form.socialLinks.map((link, idx) => {
+                      const PLATFORMS = ['Facebook', 'Twitter', 'X', 'Instagram', 'YouTube', 'TikTok', 'LinkedIn', 'Pinterest', 'Snapchat'];
+                      const PlatformIcon: Record<string, React.ComponentType<{ className?: string }>> = {
+                        Facebook, Twitter, X: Twitter, Instagram, YouTube: Youtube, TikTok: Music2, LinkedIn: Linkedin, Pinterest: Pin, Snapchat: Ghost,
+                      };
+                      const Icon = PlatformIcon[link.platform] || Globe;
+                      return (
+                        <div key={idx} className="flex items-center gap-3">
+                          <div className="shrink-0 w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center">
+                            <Icon className="w-4 h-4 text-slate-500" />
+                          </div>
+                          <select
+                            value={link.platform}
+                            onChange={(e) => {
+                              const updated = [...form.socialLinks];
+                              updated[idx] = { ...updated[idx], platform: e.target.value };
+                              set('socialLinks', updated);
+                            }}
+                            className={cn(adminInput, 'w-36 shrink-0')}
+                          >
+                            {PLATFORMS.map((p) => <option key={p} value={p}>{p}</option>)}
+                          </select>
+                          <input
+                            type="url"
+                            value={link.url}
+                            onChange={(e) => {
+                              const updated = [...form.socialLinks];
+                              updated[idx] = { ...updated[idx], url: e.target.value };
+                              set('socialLinks', updated);
+                            }}
+                            placeholder={`https://${link.platform.toLowerCase()}.com/yourpage`}
+                            className={cn(adminInput, 'flex-1 min-w-0')}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = form.socialLinks.filter((_, i) => i !== idx);
+                              set('socialLinks', updated);
+                            }}
+                            className="shrink-0 p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </AdminCard>
 
               <AdminCard title="Availability">
@@ -953,7 +1344,7 @@ export default function AdminSettingsPage() {
                     AI Translation ready
                   </span>
                   <span className="block text-[11.5px] font-medium text-slate-400">
-                    Connect OpenAI in the Integrations page to enable automatic localization.
+                    Enable Puter.com AI (Free · Zero Config) or connect an API key in Integrations.
                   </span>
                 </span>
                 <Link href="/admin/integrations" className={adminButton.ghost}>
@@ -1187,43 +1578,310 @@ export default function AdminSettingsPage() {
               </AdminCard>
 
               <AdminCard
-                title="Methods on the storefront"
-                subtitle="Published on /shipping"
-                bodyClassName="p-0"
+                title="Checkout Countries & City Delivery Rates"
+                subtitle="Specify active checkout countries and customize the exact delivery fee for every city."
+                actions={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const current = form.checkoutCountries || [];
+                      const next = COUNTRIES_ISO_LIST.find(
+                        (c) => !current.includes(c.name)
+                      );
+                      if (next) {
+                        set('checkoutCountries', [...current, next.name]);
+                        setExpandedCountries(prev => ({ ...prev, [next.name]: true }));
+                      }
+                    }}
+                    className={adminButton.ghost}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add country
+                  </button>
+                }
               >
-                <ul className="divide-y divide-slate-100">
-                  {SHIPPING_METHODS.map((method) => (
-                    <li key={method.name} className="px-4 py-3.5 sm:px-5">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <span className="text-[12.5px] font-black text-slate-900">
-                          {method.name}
-                        </span>
-                        <span className="text-[12px] font-bold text-purple-600">{method.cost}</span>
-                      </div>
-                      <p className="mt-0.5 text-[11.5px] font-bold text-slate-500">{method.speed}</p>
-                      <p className="mt-1 text-[11.5px] font-medium leading-relaxed text-slate-400">
-                        {method.note}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </AdminCard>
+                <div className="space-y-6">
+                  {(form.checkoutCountries || []).length === 0 && (
+                    <p className="text-[12.5px] font-semibold text-slate-400 py-4 text-center">
+                      No countries set — all countries will be shown.
+                    </p>
+                  )}
+                  {(form.checkoutCountries || []).map((countryName, idx) => {
+                    const item = COUNTRIES_ISO_LIST.find((c) => c.name === countryName);
+                    const isExpanded = expandedCountries[countryName] !== false;
+                    const presetList = PRESET_CITIES_BY_COUNTRY[countryName] || [];
 
-              <AdminCard title="Zones" subtitle={`${SHIPPING_ZONES.length} zones served`} bodyClassName="p-0">
-                <ul className="divide-y divide-slate-100">
-                  {SHIPPING_ZONES.map((zone) => (
-                    <li key={zone.zone} className="px-4 py-3 sm:px-5">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <span className="text-[12.5px] font-black text-slate-900">{zone.zone}</span>
-                        <span className="text-[12px] font-bold text-slate-700">{zone.from}</span>
+                    const allRates = form.cityDeliveryRates || {};
+                    const customCitiesForCountry = Object.keys(allRates).filter(k => {
+                      if (k.startsWith(`${countryName}:`)) return true;
+                      return !presetList.includes(k) && !Object.values(PRESET_CITIES_BY_COUNTRY).some(arr => arr.includes(k) && arr !== presetList);
+                    }).map(k => k.startsWith(`${countryName}:`) ? k.replace(`${countryName}:`, '') : k);
+
+                    const combinedCities = Array.from(new Set([...presetList, ...customCitiesForCountry]));
+                    const searchTerm = (citySearchByCountry[countryName] || '').toLowerCase().trim();
+                    const filteredCities = combinedCities.filter(c => c.toLowerCase().includes(searchTerm));
+
+                    const configuredCount = combinedCities.filter(c => {
+                      const rate = allRates[c] ?? allRates[`${countryName}:${c}`];
+                      return rate !== undefined && rate !== null;
+                    }).length;
+
+                    return (
+                      <div key={idx} className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 sm:p-5 space-y-4">
+                        {/* Country Header */}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 flex-1 min-w-[240px]">
+                            <span className="text-2xl shrink-0 w-9 text-center">
+                              {item?.flag || '🌍'}
+                            </span>
+                            <select
+                              value={countryName}
+                              onChange={(e) => {
+                                const newCountry = e.target.value;
+                                const updated = [...(form.checkoutCountries || [])];
+                                updated[idx] = newCountry;
+                                set('checkoutCountries', updated);
+                                setExpandedCountries(prev => ({ ...prev, [newCountry]: true }));
+                              }}
+                              className={cn(adminInput, 'flex-1 font-bold text-slate-800')}
+                            >
+                              {COUNTRIES_ISO_LIST.map((c) => (
+                                <option key={c.code} value={c.name}>
+                                  {c.flag} {c.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExpandedCountries(prev => ({
+                                  ...prev,
+                                  [countryName]: !isExpanded
+                                }));
+                              }}
+                              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition-colors shadow-2xs"
+                            >
+                              <MapPin className="w-3.5 h-3.5 text-purple-600" />
+                              <span>Cities & Delivery Rates ({configuredCount}/{combinedCities.length})</span>
+                              {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const updated = (form.checkoutCountries || []).filter((_, i) => i !== idx);
+                                set('checkoutCountries', updated);
+                              }}
+                              className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-colors"
+                              title="Remove country"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Collapsible Cities and Delivery Rates Area */}
+                        {isExpanded && (
+                          <div className="pt-3 border-t border-slate-200/70 space-y-3.5 animate-in fade-in duration-150">
+                            {/* Filter and Bulk Setting Toolbar */}
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white p-3 rounded-xl border border-slate-200/60 shadow-2xs">
+                              {/* Search */}
+                              <div className="relative flex-1">
+                                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                  type="text"
+                                  value={citySearchByCountry[countryName] || ''}
+                                  onChange={(e) => setCitySearchByCountry(prev => ({ ...prev, [countryName]: e.target.value }))}
+                                  placeholder={`Search ${combinedCities.length} cities in ${countryName}...`}
+                                  className={cn(adminInput, 'pl-8 py-1.5 text-xs')}
+                                />
+                              </div>
+
+                              {/* Bulk Set All Cities */}
+                              <div className="flex items-center gap-1.5">
+                                <div className="relative w-24">
+                                  <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
+                                    {getCurrencySymbol()}
+                                  </span>
+                                  <input
+                                    type="text"
+                                    value={bulkRateByCountry[countryName] || ''}
+                                    onChange={(e) => {
+                                      const val = e.target.value.replace(/[^0-9.]/g, '');
+                                      setBulkRateByCountry(prev => ({ ...prev, [countryName]: val }));
+                                    }}
+                                    placeholder="Rate"
+                                    className={cn(adminInput, 'pl-6 py-1.5 text-xs')}
+                                  />
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const rateVal = parseFloat(bulkRateByCountry[countryName] || '0') || 0;
+                                    const updated = { ...form.cityDeliveryRates };
+                                    for (const city of combinedCities) {
+                                      updated[city] = rateVal;
+                                    }
+                                    set('cityDeliveryRates', updated);
+                                  }}
+                                  className="px-2.5 py-1.5 bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-xl text-xs font-bold transition-colors whitespace-nowrap"
+                                >
+                                  Set all cities
+                                </button>
+                              </div>
+
+                              {/* Add Custom City */}
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="text"
+                                  value={customCityByCountry[countryName] || ''}
+                                  onChange={(e) => setCustomCityByCountry(prev => ({ ...prev, [countryName]: e.target.value }))}
+                                  placeholder="Add city..."
+                                  className={cn(adminInput, 'py-1.5 text-xs w-28 sm:w-32')}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      const newCity = (customCityByCountry[countryName] || '').trim();
+                                      if (newCity && !combinedCities.includes(newCity)) {
+                                        const defaultRate = form.standardRate ? Number(form.standardRate) : 0;
+                                        set('cityDeliveryRates', { ...form.cityDeliveryRates, [newCity]: defaultRate });
+                                        setCustomCityByCountry(prev => ({ ...prev, [countryName]: '' }));
+                                      }
+                                    }
+                                  }}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const newCity = (customCityByCountry[countryName] || '').trim();
+                                    if (newCity && !combinedCities.includes(newCity)) {
+                                      const defaultRate = form.standardRate ? Number(form.standardRate) : 0;
+                                      set('cityDeliveryRates', { ...form.cityDeliveryRates, [newCity]: defaultRate });
+                                      setCustomCityByCountry(prev => ({ ...prev, [countryName]: '' }));
+                                    }
+                                  }}
+                                  className="px-2.5 py-1.5 bg-slate-900 text-white hover:bg-slate-800 rounded-xl text-xs font-bold transition-colors"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* City Rates Grid */}
+                            <div className="max-h-[380px] overflow-y-auto pr-1 space-y-1 rounded-xl">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                {filteredCities.map((city) => {
+                                  const currentRate = allRates[city] ?? allRates[`${countryName}:${city}`];
+                                  const isCustom = !presetList.includes(city);
+
+                                  return (
+                                    <div
+                                      key={city}
+                                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200/80 bg-white hover:border-purple-200 hover:shadow-2xs transition-all"
+                                    >
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5">
+                                          <p className="text-xs font-bold text-slate-800 truncate" title={city}>
+                                            {city}
+                                          </p>
+                                          {isCustom && (
+                                            <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-600">
+                                              Custom
+                                            </span>
+                                          )}
+                                        </div>
+                                        <p className="text-[10px] text-slate-400">
+                                          {currentRate === 0
+                                            ? 'Free delivery'
+                                            : currentRate != null
+                                            ? `${getCurrencySymbol()} ${currentRate}`
+                                            : `Standard (${getCurrencySymbol()} ${form.standardRate || 0})`}
+                                        </p>
+                                      </div>
+
+                                      <div className="flex items-center gap-1.5 shrink-0">
+                                        <div className="relative w-20">
+                                          <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
+                                            {getCurrencySymbol()}
+                                          </span>
+                                          <input
+                                            type="text"
+                                            value={currentRate !== undefined && currentRate !== null ? currentRate : ''}
+                                            onChange={(e) => {
+                                              const raw = e.target.value.replace(/[^0-9.]/g, '');
+                                              const updated = { ...form.cityDeliveryRates };
+                                              if (raw === '') {
+                                                delete updated[city];
+                                                delete updated[`${countryName}:${city}`];
+                                              } else {
+                                                updated[city] = parseFloat(raw) || 0;
+                                              }
+                                              set('cityDeliveryRates', updated);
+                                            }}
+                                            placeholder={String(form.standardRate || '0')}
+                                            className={cn(adminInput, 'pl-6 py-1 text-xs text-right font-bold')}
+                                          />
+                                        </div>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const updated = { ...form.cityDeliveryRates };
+                                            updated[city] = 0;
+                                            set('cityDeliveryRates', updated);
+                                          }}
+                                          className={cn(
+                                            'px-1.5 py-1 text-[10px] font-extrabold rounded-lg transition-colors',
+                                            currentRate === 0
+                                              ? 'bg-emerald-100 text-emerald-700'
+                                              : 'bg-slate-100 text-slate-500 hover:bg-emerald-50 hover:text-emerald-600'
+                                          )}
+                                          title="Set as Free Delivery"
+                                        >
+                                          FREE
+                                        </button>
+
+                                        {isCustom && (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              const updated = { ...form.cityDeliveryRates };
+                                              delete updated[city];
+                                              delete updated[`${countryName}:${city}`];
+                                              set('cityDeliveryRates', updated);
+                                            }}
+                                            className="p-1 text-slate-300 hover:text-rose-500 rounded-lg"
+                                            title="Delete custom city"
+                                          >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+
+                              {filteredCities.length === 0 && (
+                                <p className="text-center py-6 text-xs text-slate-400 font-medium">
+                                  No cities found matching &quot;{citySearchByCountry[countryName]}&quot;.
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
-                      <p className="mt-0.5 truncate text-[11.5px] font-medium text-slate-400">
-                        {zone.countries}
-                      </p>
-                      <p className="mt-0.5 text-[11px] font-bold text-slate-400">{zone.time}</p>
-                    </li>
-                  ))}
-                </ul>
+                    );
+                  })}
+                  {(form.checkoutCountries || []).length === 1 && (
+                    <p className="text-[11.5px] font-medium text-slate-400">
+                      Single country mode — this country will be auto-selected at checkout.
+                    </p>
+                  )}
+                </div>
               </AdminCard>
             </>
           )}
@@ -1328,7 +1986,7 @@ export default function AdminSettingsPage() {
                             <input
                               value={form.bankAccountName}
                               onChange={(e) => set('bankAccountName', e.target.value)}
-                              placeholder="NovaShop SARL"
+                              placeholder="VegasTech SARL"
                               className={adminInput}
                             />
                           </FormField>
@@ -1604,49 +2262,49 @@ export default function AdminSettingsPage() {
                     description="A browser notification for every order placed."
                   />
                   <div className="pt-2 pb-4 border-b border-slate-50 space-y-4">
-                      <Toggle
-                        checked={form.emailNewOrderAdmin}
-                        onChange={(next) => set('emailNewOrderAdmin', next)}
-                        label="New order (Email)"
-                        description="Send an email to selected staff for every new order."
-                      />
+                    <Toggle
+                      checked={form.emailNewOrderAdmin}
+                      onChange={(next) => set('emailNewOrderAdmin', next)}
+                      label="New order (Email)"
+                      description="Send an email to selected staff for every new order."
+                    />
 
-                      {form.emailNewOrderAdmin && (
-                        <div className="ml-10 space-y-3 animate-in fade-in slide-in-from-top-1 duration-200">
-                          <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-                            Email recipients
-                          </p>
-                          <div className="grid gap-2 sm:grid-cols-2">
-                            {users.map((u) => (
-                              <label
-                                key={u.email}
-                                className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-colors cursor-pointer"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={form.newOrderAdminRecipients.includes(u.email)}
-                                  onChange={(e) => {
-                                    const next = e.target.checked
-                                      ? [...form.newOrderAdminRecipients, u.email]
-                                      : form.newOrderAdminRecipients.filter((email) => email !== u.email);
-                                    set('newOrderAdminRecipients', next);
-                                  }}
-                                  className="h-4 w-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
-                                />
-                                <div className="min-w-0">
-                                  <p className="text-[12px] font-bold text-slate-900 truncate">{u.name}</p>
-                                  <p className="text-[10px] text-slate-400 truncate">{u.email}</p>
-                                </div>
-                              </label>
-                            ))}
-                          </div>
-                          {users.length === 0 && !usersLoading && (
-                              <p className="text-[11px] text-amber-600 font-medium italic">
-                                No admin users found to receive emails.
-                              </p>
-                          )}
+                    {form.emailNewOrderAdmin && (
+                      <div className="ml-10 space-y-3 animate-in fade-in slide-in-from-top-1 duration-200">
+                        <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                          Email recipients
+                        </p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {users.map((u) => (
+                            <label
+                              key={u.email}
+                              className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-colors cursor-pointer"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={form.newOrderAdminRecipients.includes(u.email)}
+                                onChange={(e) => {
+                                  const next = e.target.checked
+                                    ? [...form.newOrderAdminRecipients, u.email]
+                                    : form.newOrderAdminRecipients.filter((email) => email !== u.email);
+                                  set('newOrderAdminRecipients', next);
+                                }}
+                                className="h-4 w-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-[12px] font-bold text-slate-900 truncate">{u.name}</p>
+                                <p className="text-[10px] text-slate-400 truncate">{u.email}</p>
+                              </div>
+                            </label>
+                          ))}
                         </div>
-                      )}
+                        {users.length === 0 && !usersLoading && (
+                          <p className="text-[11px] text-amber-600 font-medium italic">
+                            No admin users found to receive emails.
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <Toggle
@@ -2085,6 +2743,80 @@ export default function AdminSettingsPage() {
           {removing?.name} loses access to the admin panel. This affects the current session
           only — the team list comes from a static module.
         </p>
+      </Modal>
+
+      {/* Puter AI SEO Generator Modal */}
+      <Modal
+        open={seoAiModalOpen}
+        onClose={() => !seoAiGenerating && setSeoAiModalOpen(false)}
+        title="AI SEO & Branding Generator"
+        subtitle="Type your idea or store focus. Puter AI will craft a high-converting browser title, tagline, and meta description."
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setSeoAiModalOpen(false)}
+              disabled={seoAiGenerating}
+              className={adminButton.secondary}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleGenerateSeoWithAi}
+              disabled={seoAiGenerating || !seoAiIdea.trim()}
+              className={cn(
+                adminButton.primary,
+                'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white'
+              )}
+            >
+              {seoAiGenerating ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Generating…</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  <span>Generate Content</span>
+                </>
+              )}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <FormField
+            label="Your Store Idea or Niche"
+            required
+            hint="Describe what you sell, target audience, delivery benefits, or your unique style."
+          >
+            <textarea
+              rows={4}
+              value={seoAiIdea}
+              onChange={(e) => setSeoAiIdea(e.target.value)}
+              placeholder="e.g. Premium gaming gear, keyboards and tech electronics in Morocco with 24h express delivery and cash on delivery."
+              className={cn(adminInput, 'min-h-[100px] resize-y py-2.5 leading-relaxed')}
+              disabled={seoAiGenerating}
+            />
+          </FormField>
+
+          {seoAiError && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+              {seoAiError}
+            </div>
+          )}
+
+          <div className="rounded-xl bg-purple-50/70 border border-purple-100 p-3.5 text-xs text-purple-900 space-y-1.5">
+            <p className="font-bold flex items-center gap-1.5 text-purple-700">
+              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+              Powered by Puter AI
+            </p>
+            <p className="text-purple-600 leading-relaxed font-normal">
+              No API keys needed. Generates a click-worthy browser title, punchy tagline, and high-converting meta description customized for {form.storeName || 'your store'}.
+            </p>
+          </div>
+        </div>
       </Modal>
     </>
   );

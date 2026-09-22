@@ -96,7 +96,7 @@ export function AdminTopbar({ onOpenNav }: { onOpenNav: () => void }) {
 
         <div className="min-w-0 flex-1">
           <p className="hidden text-[10px] font-black uppercase tracking-[0.14em] text-slate-400 sm:block">
-            NovaShop Admin
+            VegasTech Admin
           </p>
           <h1 className="truncate text-[14.5px] font-black tracking-tight text-slate-900">
             {adminRouteLabel(pathname)}
@@ -165,7 +165,7 @@ export function AdminTopbar({ onOpenNav }: { onOpenNav: () => void }) {
                           "mt-1 h-8 w-8 rounded-lg flex items-center justify-center shrink-0",
                           n.kind === 'order' ? "bg-emerald-50 text-emerald-600" : "bg-purple-50 text-purple-600"
                         )}>
-                           <ShoppingBag className="h-4 w-4" />
+                          <ShoppingBag className="h-4 w-4" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-[12.5px] font-bold text-slate-900 leading-tight mb-0.5">

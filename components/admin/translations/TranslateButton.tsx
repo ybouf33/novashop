@@ -6,6 +6,7 @@ import { Languages, Loader2, Sparkles, Check, AlertCircle, X } from 'lucide-reac
 import { Modal, adminButton, adminInput } from '@/components/admin/ui/AdminUI';
 import { useAdminSettings } from '@/context/AdminSettingsContext';
 import { type DbLanguage } from '@/lib/db/queries';
+import { translateWithPuter } from '@/lib/puter';
 import { cn } from '@/lib/utils';
 
 interface TranslateButtonProps {
@@ -59,6 +60,29 @@ export function TranslateButton({
   }, [open]);
 
   const translate = async () => {
+    if (settings.aiProvider === 'puter') {
+      setTranslating(true);
+      setError(null);
+      try {
+        const targetLangName = languages.find((l) => l.code === targetLocale)?.name || targetLocale;
+        const translated = await translateWithPuter(
+          fields,
+          targetLangName,
+          settings.puterModel || 'gpt-4o-mini'
+        );
+        if (translated && Object.keys(translated).length > 0) {
+          setResults(translated);
+        } else {
+          setError('Translation returned empty results.');
+        }
+      } catch (err: any) {
+        setError(err.message || 'Puter AI translation failed.');
+      } finally {
+        setTranslating(false);
+      }
+      return;
+    }
+
     const providers: { id: 'openai' | 'google' | 'openrouter'; key: string; model: string; name: string }[] = [
       { id: 'openai', key: settings.openaiKey, model: settings.openaiModel, name: 'OpenAI' },
       { id: 'google', key: settings.googleAiKey, model: settings.googleAiModel, name: 'Google AI' },
@@ -145,12 +169,13 @@ export function TranslateButton({
     }
   };
 
+  const isPuter = settings.aiProvider === 'puter';
   const configMap = {
     openai: { key: settings.openaiKey, name: 'OpenAI' },
     google: { key: settings.googleAiKey, name: 'Google AI' },
     openrouter: { key: settings.openrouterKey, name: 'OpenRouter' },
   };
-  const hasAnyKey = Object.values(configMap).some(p => p.key.trim().length > 0);
+  const hasAnyKey = isPuter || Object.values(configMap).some(p => p.key.trim().length > 0);
 
   return (
     <>
@@ -170,7 +195,11 @@ export function TranslateButton({
         open={open}
         onClose={() => !translating && !saving && setOpen(false)}
         title="AI Content Translation"
-        subtitle="Powered by OpenAI. Automatically localize your titles, descriptions and features."
+        subtitle={
+          isPuter
+            ? "Powered by Puter.js AI (Zero-config). Automatically localize your titles and descriptions."
+            : "Automatically localize your titles, descriptions and features."
+        }
         footer={
           <>
             <button
@@ -296,7 +325,7 @@ export function TranslateButton({
               <Link href="/admin/integrations" className="font-bold underline">
                 Integrations
               </Link>{' '}
-              to add an API key for OpenAI, Google AI, or OpenRouter.
+              to activate Puter AI (Free) or add an API key for OpenAI, Google AI, or OpenRouter.
             </p>
           )}
 

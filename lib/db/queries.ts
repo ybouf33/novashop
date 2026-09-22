@@ -959,7 +959,7 @@ export function listCategories(options: { locale?: string; includeTranslations?:
       if (!subMap.has(g)) subMap.set(g, []);
       subMap.get(g)!.push(S(sr.category));
     });
-  } catch {}
+  } catch { }
 
   let tMap = new Map<string, DbTranslation[]>();
   if (options.locale && options.locale !== 'en') {
@@ -3069,7 +3069,7 @@ export function listBrands(options: {
         existing.groups.push(S(g.category_group));
       }
     });
-  } catch {}
+  } catch { }
 
   let tMap = new Map<string, DbTranslation[]>();
   const slugs = rows.map(r => S(r.slug));
@@ -3412,7 +3412,7 @@ export interface StoreSettings {
   twoFactorRequired: boolean;
   sessionTimeout: number;
   passwordMinLength: number;
-  aiProvider: 'openai' | 'google' | 'openrouter';
+  aiProvider: 'openai' | 'google' | 'openrouter' | 'puter';
   openaiKey: string;
   openaiModel: string;
   googleAiKey: string;
@@ -3463,6 +3463,20 @@ export interface StoreSettings {
 
   /* Base URL */
   baseUrl: string;
+
+  /* Checkout Countries & City Rates */
+  checkoutCountries: string[];
+  cityDeliveryRates: Record<string, number>;
+
+  /* Social Media Links */
+  socialLinks: { platform: string; url: string }[];
+
+  /* Store Logo */
+  logoUrl: string;
+
+  /* SEO & Metadata */
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export function getStoreSettings(): StoreSettings | null {
@@ -3572,6 +3586,12 @@ export function getStoreSettings(): StoreSettings | null {
     emailNewOrderAdmin: toBool(row.email_new_order_admin),
     newOrderAdminRecipients: JSON.parse(S(row.new_order_admin_recipients) || '[]'),
     baseUrl: S(row.base_url),
+    checkoutCountries: JSON.parse(S(row.checkout_countries) || '["Morocco"]'),
+    cityDeliveryRates: JSON.parse(S(row.city_delivery_rates) || '{}'),
+    socialLinks: JSON.parse(S(row.social_links) || '[]'),
+    logoUrl: S(row.logo_url),
+    seoTitle: S(row.seo_title),
+    seoDescription: S(row.seo_description),
   };
 }
 
@@ -3601,14 +3621,16 @@ export function upsertStoreSettings(input: StoreSettings) {
       stripe_publishable_key, stripe_secret_key, card_gateway_mode,
       paypal_client_id, paypal_secret, paypal_mode,
       bank_name, bank_account_name, bank_account_number, bank_swift_code, bank_instructions,
-      cod_fee, cod_max_limit, cod_instructions, wallet_merchant_id
+      cod_fee, cod_max_limit, cod_instructions, wallet_merchant_id, checkout_countries,
+      city_delivery_rates, social_links, logo_url, seo_title, seo_description
     )
     VALUES (
       1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+      ?, ?, ?, ?, ?
     )
     ON CONFLICT(id) DO UPDATE SET
       store_name = excluded.store_name,
@@ -3709,14 +3731,22 @@ export function upsertStoreSettings(input: StoreSettings) {
       cod_fee = excluded.cod_fee,
       cod_max_limit = excluded.cod_max_limit,
       cod_instructions = excluded.cod_instructions,
-      wallet_merchant_id = excluded.wallet_merchant_id
+      wallet_merchant_id = excluded.wallet_merchant_id,
+      checkout_countries = excluded.checkout_countries,
+      city_delivery_rates = excluded.city_delivery_rates,
+      social_links = excluded.social_links,
+      logo_url = excluded.logo_url,
+      seo_title = excluded.seo_title,
+      seo_description = excluded.seo_description
   `).run(
     S(input.storeName), S(input.tagline), S(input.supportEmail), S(input.supportPhone), S(input.currency), S(input.locale), S(input.timezone), S(input.weightUnit), S(input.address), toInt(input.maintenance), toInt(input.guestCheckout), toInt(input.reviewsRequireApproval), N(input.stockThreshold), S(input.outOfStockBehaviour), N(input.freeShippingThreshold), N(input.standardRate), N(input.expressRate), toInt(input.localPickup), toInt(input.internationalShipping), toInt(input.cards), toInt(input.wallets), toInt(input.bankTransfer), toInt(input.cashOnDelivery), toInt(input.paypal), S(input.captureMode), toInt(input.pricesIncludeTax), N(input.taxRate), S(input.taxLabel), toInt(input.taxByDestination), toInt(input.emailOrderConfirmation), toInt(input.emailShipping), toInt(input.emailReviewRequest), toInt(input.emailAbandonedBag), toInt(input.pushLowStock), toInt(input.pushNewOrder), toInt(input.dailyDigest), S(input.digestEmail), toInt(input.twoFactorRequired), N(input.sessionTimeout), N(input.passwordMinLength), S(input.aiProvider), S(input.openaiKey), S(input.openaiModel), S(input.googleAiKey), S(input.googleAiModel), S(input.openrouterKey), S(input.openrouterModel), S(input.ga4), S(input.gtm), S(input.gscToken), S(input.adsense), toInt(input.adsenseAutoAds), S(input.merchantCenterId), S(input.recaptchaSiteKey), S(input.metaPixel), S(input.facebookDomainVerify), S(input.tiktokPixel), S(input.pinterestTag), S(input.snapPixel), S(input.clarity), S(input.hotjar), S(input.bingVerify), S(input.plausibleDomain), S(input.mailchimpKey), S(input.mailchimpListId), S(input.chatProvider), S(input.chatAppId), S(input.whatsapp), JSON.stringify(input.verificationTags), S(input.customHead), S(input.customBodyEnd), toInt(input.showHeroBanner), toInt(input.showTrustBadges), toInt(input.showCategories), toInt(input.showPromoCards), toInt(input.showBestDeals), toInt(input.showRecommended), toInt(input.showAppDownload), toInt(input.showTestimonials), toInt(input.showNewsletter),
     toInt(input.emailNewOrderAdmin), JSON.stringify(input.newOrderAdminRecipients || []), S(input.baseUrl), toInt(input.enableTax ?? true),
     S(input.stripePublishableKey), S(input.stripeSecretKey), S(input.cardGatewayMode || 'test'),
     S(input.paypalClientId), S(input.paypalSecret), S(input.paypalMode || 'sandbox'),
     S(input.bankName), S(input.bankAccountName), S(input.bankAccountNumber), S(input.bankSwiftCode), S(input.bankInstructions),
-    N(input.codFee) || 0, N(input.codMaxLimit) || 5000, S(input.codInstructions), S(input.walletMerchantId)
+    N(input.codFee) || 0, N(input.codMaxLimit) || 5000, S(input.codInstructions), S(input.walletMerchantId), JSON.stringify(input.checkoutCountries || ['Morocco']),
+    JSON.stringify(input.cityDeliveryRates || {}), JSON.stringify(input.socialLinks || []), S(input.logoUrl || ''),
+    S(input.seoTitle || ''), S(input.seoDescription || '')
   );
   return getStoreSettings()!;
 }
@@ -4274,7 +4304,7 @@ export function toCollection(row: Row): DbCollection {
     isGlobal: toBool(row.is_global),
     isPublic: toBool(row.is_public),
     createdBy: row.created_by != null ? N(row.created_by) : null,
-    authorName: S(row.author_name) || 'NovaShop Team',
+    authorName: S(row.author_name) || 'VegasTech Team',
     authorAvatar: S(row.author_avatar),
     filterJson: S(row.filter_json) || '{}',
     sortOrder: N(row.sort_order),
@@ -4321,7 +4351,7 @@ export function listCollections(options: {
     let filter: any = {};
     try {
       filter = JSON.parse(coll.filterJson || '{}');
-    } catch {}
+    } catch { }
 
     if (coll.isGlobal && Object.keys(filter).length > 0) {
       const filtered = filterProducts(filter);
@@ -4365,7 +4395,7 @@ export function getCollectionBySlug(slug: string, viewerCustomerId?: number | nu
   let filter: any = {};
   try {
     filter = JSON.parse(coll.filterJson || '{}');
-  } catch {}
+  } catch { }
 
   if (coll.isGlobal && Object.keys(filter).length > 0) {
     products = filterProducts(filter);
@@ -4441,7 +4471,7 @@ export function createCollection(input: {
     input.isGlobal ? 1 : 0,
     isPublicVal,
     input.createdBy ?? null,
-    input.authorName?.trim() || 'NovaShop Member',
+    input.authorName?.trim() || 'VegasTech Member',
     input.authorAvatar?.trim() || '',
     input.filterJson || '{}',
     now
@@ -4452,7 +4482,7 @@ export function createCollection(input: {
   if (Array.isArray(input.productIds) && input.productIds.length > 0) {
     const insertItem = db.prepare('INSERT OR IGNORE INTO collection_items (collection_id, product_id, created_at) VALUES (?, ?, ?)');
     input.productIds.forEach((pid) => {
-      try { insertItem.run(collectionId, pid, now); } catch {}
+      try { insertItem.run(collectionId, pid, now); } catch { }
     });
   }
 
@@ -4490,7 +4520,7 @@ export function updateCollection(id: number, input: Partial<DbCollection> & { pr
     const insertItem = db.prepare('INSERT OR IGNORE INTO collection_items (collection_id, product_id, created_at) VALUES (?, ?, ?)');
     const now = new Date().toISOString();
     input.productIds.forEach((pid) => {
-      try { insertItem.run(id, pid, now); } catch {}
+      try { insertItem.run(id, pid, now); } catch { }
     });
   }
 
@@ -4566,15 +4596,15 @@ export function getAdminUserByEmail(email: string) {
   const db = getDb();
   return db.prepare('SELECT * FROM admin_users WHERE email = ?').get(email.trim().toLowerCase()) as
     | {
-        id: number;
-        email: string;
-        name: string;
-        password_hash: string;
-        role: string;
-        joined_at: string;
-        last_active: string | null;
-        initials: string;
-      }
+      id: number;
+      email: string;
+      name: string;
+      password_hash: string;
+      role: string;
+      joined_at: string;
+      last_active: string | null;
+      initials: string;
+    }
     | undefined;
 }
 
@@ -4944,7 +4974,7 @@ export function createGiftCard(data: {
 }): DbGiftCard {
   const db = getDb();
   const now = new Date().toISOString();
-  
+
   // Generate random 16-character code if not provided
   let code = data.code?.toUpperCase().trim();
   if (!code) {

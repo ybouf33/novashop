@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ExternalLink, Heart, ShoppingBag, Star } from 'lucide-react';
+import { ExternalLink, Heart, ShoppingBag, Star, Truck } from 'lucide-react';
 import { productHref } from '@/lib/products';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useWishlist } from '@/context/WishlistContext';
@@ -23,6 +23,7 @@ export interface Product {
   isAffiliate?: boolean;
   affiliateUrl?: string;
   affiliateButtonText?: string;
+  stock?: number;
 }
 
 interface DealsProductCardProps {
@@ -44,8 +45,22 @@ export function DealsProductCard({
   badge,
   href
 }: DealsProductCardProps) {
-  const { formatCurrency } = useStoreSettings();
+  const { formatCurrency, settings } = useStoreSettings();
   const { isWishlisted, toggleWishlist } = useWishlist();
+
+  const isOutOfStock = product.stock !== undefined && product.stock <= 0;
+
+  // Real delivery fee calculation: strictly use configured city rates or standard rate
+  const cityRates = (settings.cityDeliveryRates || {}) as Record<string, number>;
+  const validCityRates = Object.values(cityRates)
+    .map((r) => Number(r))
+    .filter((r) => !isNaN(r) && r >= 0);
+  const hasCityRates = validCityRates.length > 0;
+  const minCityRate = hasCityRates ? Math.min(...validCityRates) : null;
+  const standardRate = Number(settings.standardRate) || 0;
+  const deliveryCost = minCityRate !== null ? minCityRate : standardRate;
+  const isFreeDeliveryForProduct = deliveryCost === 0;
+
   const cornerBadge =
     badge ??
     (product.discount
@@ -92,17 +107,26 @@ export function DealsProductCard({
           aria-label={`View ${product.title}`}
         />
 
-        {/* Discount / custom badge */}
-        {cornerBadge && (
-          <div
-            className={cn(
-              'absolute top-4 left-4 z-10 px-3 py-1 text-white text-[11px] font-black rounded-full shadow-lg pointer-events-none',
-              cornerBadge.className ?? 'bg-rose-500'
-            )}
-          >
-            {cornerBadge.label}
+        {/* Discount / custom badge or Out of Stock */}
+        {isOutOfStock ? (
+          <div className="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 z-10 px-2.5 py-1 text-white text-[10px] sm:text-[11px] font-black rounded-full shadow-lg bg-slate-900/90 backdrop-blur-xs border border-white/20 uppercase tracking-wide pointer-events-none">
+            Out of Stock
           </div>
+        ) : (
+          cornerBadge && (
+            <div
+              className={cn(
+                'absolute top-4 left-4 z-10 px-3 py-1 text-white text-[11px] font-black rounded-full shadow-lg pointer-events-none',
+                cornerBadge.className ?? 'bg-rose-500'
+              )}
+            >
+              {cornerBadge.label}
+            </div>
+          )
         )}
+
+        {/* Out of stock subtle image desaturation overlay */}
+        {isOutOfStock && <div className="absolute inset-0 bg-white/30 pointer-events-none z-[5]" />}
 
         {/* Wishlist Button */}
         <button
@@ -129,12 +153,18 @@ export function DealsProductCard({
         ) : (
           <button
             type="button"
+            disabled={isOutOfStock}
             onClick={(e) => {
               e.stopPropagation();
-              onAddToBag?.(product);
+              if (!isOutOfStock) onAddToBag?.(product);
             }}
-            aria-label={`Add ${product.title} to bag`}
-            className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 w-10 h-10 rounded-2xl bg-[#6e4cf0] text-white shadow-lg shadow-purple-200 flex items-center justify-center transition-all duration-300 hover:bg-purple-700 lg:transform lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
+            aria-label={isOutOfStock ? `${product.title} is out of stock` : `Add ${product.title} to bag`}
+            className={cn(
+              "absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-300 lg:transform lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100",
+              isOutOfStock
+                ? "bg-slate-300/90 text-slate-500 cursor-not-allowed shadow-none"
+                : "bg-[#6e4cf0] text-white shadow-lg shadow-purple-200 hover:bg-purple-700"
+            )}
           >
             <ShoppingBag className="w-4.5 h-4.5" />
           </button>
@@ -157,10 +187,31 @@ export function DealsProductCard({
           )}
         </div>
 
-        <div className="flex items-center gap-1 pt-1">
-          <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-          <span className="text-[11px] font-bold text-slate-700">{product.rating}</span>
-          <span className="text-[10px] font-medium text-slate-300">({product.reviews})</span>
+        <div className="flex items-center justify-between gap-1 pt-1.5">
+          <div className="flex items-center gap-1">
+            <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+            <span className="text-[11px] font-bold text-slate-700">{product.rating}</span>
+            <span className="text-[10px] font-medium text-slate-300">({product.reviews})</span>
+          </div>
+
+          {isOutOfStock ? (
+            <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full border bg-rose-50 text-rose-600 border-rose-200 shrink-0">
+              Out of Stock
+            </span>
+          ) : (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0",
+                isFreeDeliveryForProduct
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-100"
+                  : "bg-purple-50 text-purple-700 border-purple-200/80"
+              )}
+              title={isFreeDeliveryForProduct ? "Free delivery on this product" : `Delivery: ${formatCurrency(deliveryCost)}`}
+            >
+              <Truck className={cn("w-3 h-3", isFreeDeliveryForProduct ? "text-emerald-600" : "text-purple-600")} />
+              {isFreeDeliveryForProduct ? 'Free Delivery' : formatCurrency(deliveryCost)}
+            </span>
+          )}
         </div>
       </div>
     </div>

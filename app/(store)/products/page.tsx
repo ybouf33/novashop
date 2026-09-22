@@ -5,9 +5,9 @@ import { getFilterMetadata, listProducts } from '@/lib/db/queries';
 import { getServerLocale } from '@/lib/i18n/server';
 
 export const metadata: Metadata = {
-  title: 'All Products — NovaShop',
+  title: 'All Products — VegasTech',
   description:
-    'Browse the complete NovaShop catalog. Filter by category, brand, price and rating.',
+    'Browse the complete VegasTech catalog. Filter by category, brand, price and rating.',
 };
 
 /** Accepts a single value or a repeated query param and normalises to one string. */

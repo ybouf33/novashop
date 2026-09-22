@@ -46,7 +46,7 @@ export function HomeMarketing({ promoCards }: { promoCards?: DbPromoCard[] }) {
 
   return (
     <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-purple-500 selection:text-white flex flex-col justify-between antialiased">
-      {/* NovaShop Navbar with dynamic wishlist and bag counts */}
+      {/* VegasTech Navbar with dynamic wishlist and bag counts */}
       <Navbar />
 
       {/* Main Content Area */}
@@ -96,7 +96,7 @@ export function HomeMarketing({ promoCards }: { promoCards?: DbPromoCard[] }) {
         {settings.showNewsletter && <NewsletterBanner />}
       </main>
 
-      {/* NovaShop Footer */}
+      {/* VegasTech Footer */}
       <Footer />
     </div>
   );

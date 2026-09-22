@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { ShippingInfo } from '@/components/content/ShippingInfo';
 
 export const metadata: Metadata = {
-  title: 'Shipping Information — NovaShop',
+  title: 'Shipping Information — VegasTech',
   description:
-    'NovaShop delivery options, costs, cut-off times and international shipping zones, with estimated delivery times for 42 countries.',
+    'VegasTech delivery options, costs, cut-off times and international shipping zones, with estimated delivery times for 42 countries.',
 };
 
 export default function ShippingPage() {

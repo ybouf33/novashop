@@ -31,15 +31,15 @@ export async function POST(request: Request) {
     const { listCustomers, createCustomerNotification } = await import('@/lib/db/queries');
     const customer = listCustomers().find(c => c.email === verificationToken.email);
     if (customer) {
-        createCustomerNotification({
-            customerId: customer.id,
-            kind: 'system',
-            title: 'Welcome to NovaShop!',
-            body: `Hi ${customer.name}, we're excited to have you here. Explore our latest collections and exclusive deals.`,
-            href: '/products',
-            action: 'Start Shopping',
-            at: new Date().toISOString()
-        });
+      createCustomerNotification({
+        customerId: customer.id,
+        kind: 'system',
+        title: 'Welcome to VegasTech!',
+        body: `Hi ${customer.name}, we're excited to have you here. Explore our latest collections and exclusive deals.`,
+        href: '/products',
+        action: 'Start Shopping',
+        at: new Date().toISOString()
+      });
     }
 
     deleteCustomerVerificationToken(verificationToken.email);

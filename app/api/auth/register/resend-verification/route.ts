@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
     await sendEmail({
       to: email,
-      subject: 'Verify your NovaShop account',
+      subject: 'Verify your VegasTech account',
       body: `Hi ${customer.name},\n\nPlease click the link below to verify your email address and activate your account:\n\n${verifyUrl}\n\nThis link will expire in 24 hours.`,
       html: `
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #334155;">

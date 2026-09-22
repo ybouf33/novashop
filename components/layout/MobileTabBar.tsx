@@ -88,26 +88,43 @@ export function MobileTabBar({ cartCount: propCartCount, wishlistCount: propWish
   return (
     <>
       {/* Spacer so footers and page bottoms aren't hidden behind the bar. */}
-      <div className="h-[68px] shrink-0 lg:hidden" aria-hidden="true" />
+      <div className="h-[72px] shrink-0 lg:hidden" aria-hidden="true" />
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-100 bg-white/95 backdrop-blur-lg pb-safe shadow-[0_-4px_20px_-8px_rgba(15,23,42,0.15)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-100/90 bg-white pb-safe shadow-[0_-4px_24px_-6px_rgba(15,23,42,0.08)] lg:hidden"
         aria-label="Primary"
       >
-        <ul className="mx-auto flex max-w-md items-stretch">
+        {/* Subtle curved notch backing under the center floating button */}
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-16 h-4 bg-white rounded-t-full border-t border-slate-100/70 pointer-events-none" />
+
+        <ul className="mx-auto flex max-w-md items-center justify-between h-[64px] px-2">
           {TABS.map((tab) => {
+            const isCenterSearch = tab.name === 'Search';
             const isAccount = tab.name === 'Account';
-            /**
-             * The account tab is the guest's way in: signed out it becomes
-             * "Sign in" and points at the form, which then returns them here.
-             */
             const guestAccount = isAccount && !signedIn;
             const href = guestAccount ? `/login?next=${encodeURIComponent(pathname || '/')}` : tab.href;
-            const Icon = guestAccount ? LogIn : tab.icon;
-            const label = guestAccount ? t('auth.signIn') : t(tab.key);
-            const isActive = guestAccount ? pathname.startsWith('/login') : isTabActive(tab, pathname);
-            // A guest has no wishlist, so no count to show.
+            const Icon = tab.icon;
+            const label = tab.name === 'Bag' ? 'My Bag' : isAccount ? 'Account' : t(tab.key);
+            const isActive = isCenterSearch
+              ? pathname.startsWith('/search')
+              : guestAccount
+              ? pathname.startsWith('/login')
+              : isTabActive(tab, pathname);
             const badge = tab.name === 'Bag' ? cartCount : isAccount && signedIn ? wishlistCount : 0;
+
+            if (isCenterSearch) {
+              return (
+                <li key={tab.name} className="flex-1 flex justify-center">
+                  <Link
+                    href="/search"
+                    aria-label="Search"
+                    className="relative -top-4.5 flex items-center justify-center w-[54px] h-[54px] rounded-full bg-[#6e4cf0] text-white shadow-lg shadow-purple-600/35 border-[3.5px] border-white active:scale-95 hover:bg-purple-700 transition-transform"
+                  >
+                    <Search className="w-6 h-6 text-white stroke-[2.4]" />
+                  </Link>
+                </li>
+              );
+            }
 
             return (
               <li key={tab.name} className="flex-1">
@@ -115,35 +132,40 @@ export function MobileTabBar({ cartCount: propCartCount, wishlistCount: propWish
                   href={href}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'relative flex min-h-14 flex-col items-center justify-center gap-1 px-1 pt-2 pb-1.5 transition-colors',
-                    isActive ? 'text-purple-600' : 'text-slate-400 active:text-slate-600'
+                    'relative flex h-[64px] flex-col items-center justify-center gap-1 px-1 transition-colors select-none',
+                    isActive ? 'text-[#6e4cf0]' : 'text-slate-500 active:text-slate-700'
                   )}
                 >
-                  <span className="relative">
+                  {/* Top active indicator line */}
+                  {isActive && (
+                    <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-1 rounded-full bg-[#6e4cf0]" />
+                  )}
+
+                  <span className="relative flex items-center justify-center">
                     <Icon
                       className={cn(
-                        'h-[22px] w-[22px]',
-                        isActive && 'stroke-[2.4]',
-                        guestAccount && 'rtl:rotate-180'
+                        'h-[23px] w-[23px] transition-transform',
+                        isActive ? 'text-[#6e4cf0] stroke-[2.3]' : 'text-[#64748b] stroke-[1.85]'
                       )}
                     />
                     {badge > 0 && (
-                      <span title={String(badge)} className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-purple-600 px-1 text-[9px] font-bold text-white leading-none">
-                        {badge > 99 ? '...' : badge > 9 ? '9+' : badge}
+                      <span
+                        title={String(badge)}
+                        className="absolute -top-1.5 -right-2.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-[#f43f5e] px-1 text-[10px] font-black text-white leading-none shadow-xs"
+                      >
+                        {badge > 99 ? '99+' : badge}
                       </span>
                     )}
                   </span>
+
                   <span
                     className={cn(
-                      'max-w-full truncate text-[10px] leading-none',
-                      isActive ? 'font-black' : 'font-bold'
+                      'max-w-full truncate text-[11px] leading-none',
+                      isActive ? 'font-black text-[#6e4cf0]' : 'font-semibold text-[#64748b]'
                     )}
                   >
                     {label}
                   </span>
-                  {isActive && (
-                    <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-purple-600" />
-                  )}
                 </Link>
               </li>
             );

@@ -226,13 +226,22 @@ export function ProductDetailView({
     void loadReviews();
   }, [product.id]);
 
+  const cityRates = (settings.cityDeliveryRates || {}) as Record<string, number>;
+  const hasCityRates = Object.values(cityRates).some(r => Number(r) > 0);
+  const hasDeliveryCost = Number(settings.standardRate) > 0 || hasCityRates;
+  const isFreeDelivery = !hasDeliveryCost || (Number(settings.freeShippingThreshold) > 0 && product.price >= Number(settings.freeShippingThreshold));
+
   const TRUST_POINTS = [
     {
       icon: Truck,
-      title: t('product.freeDelivery'),
-      copy: settings.freeShippingThreshold > 0
-        ? t('product.onOrdersOver', { amount: formatCurrency(settings.freeShippingThreshold) })
-        : t('product.onAllOrders'),
+      title: isFreeDelivery ? t('product.freeDelivery') : 'Delivery at checkout',
+      copy: isFreeDelivery
+        ? (settings.freeShippingThreshold > 0
+            ? t('product.onOrdersOver', { amount: formatCurrency(settings.freeShippingThreshold) })
+            : t('product.onAllOrders'))
+        : (settings.freeShippingThreshold > 0
+            ? `Free delivery on orders over ${formatCurrency(settings.freeShippingThreshold)}`
+            : 'Delivery rates calculated by selected city at checkout'),
     },
     { icon: RotateCcw, title: t('product.returns30Days'), copy: t('product.freeReturnShipping') },
     { icon: ShieldCheck, title: t('product.warranty2Year'), copy: t('product.coveredBy', { storeName: settings.storeName }) },

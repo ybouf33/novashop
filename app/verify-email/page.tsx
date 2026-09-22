@@ -3,7 +3,7 @@ import { VerifyEmailView } from '@/components/auth/VerifyEmailView';
 import { Suspense } from 'react';
 
 export const metadata: Metadata = {
-  title: 'Verify Your Email — NovaShop',
+  title: 'Verify Your Email — VegasTech',
   description: 'Confirm your email address to activate your account.',
 };
 

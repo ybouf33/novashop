@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, ArrowLeft, Check, Plus, Save, Trash2, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, ImagePlus, Loader2, Plus, Save, Sparkles, Trash2, Wand2, X } from 'lucide-react';
 import {
   AdminCard,
   AdminPageHeader,
@@ -15,6 +15,7 @@ import {
 } from '@/components/admin/ui/AdminUI';
 import { MediaUploader, type UploadedMedia } from '@/components/admin/ui/MediaUploader';
 import { TranslateButton } from '@/components/admin/translations/TranslateButton';
+import { generateProductDescription, generateProductTags, generateProductImagePuter } from '@/lib/puter';
 import {
   ALL_BRANDS,
   CATEGORY_GROUPS,
@@ -172,6 +173,100 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+
+  /* Puter AI Generation states */
+  const [generatingDesc, setGeneratingDesc] = useState(false);
+  const [generatingTags, setGeneratingTags] = useState(false);
+  const [aiImageModalOpen, setAiImageModalOpen] = useState(false);
+  const [aiImagePrompt, setAiImagePrompt] = useState('');
+  const [generatingImage, setGeneratingImage] = useState(false);
+  const [aiImageError, setAiImageError] = useState<string | null>(null);
+
+  const handleGenerateDescription = async () => {
+    if (!draft.title.trim()) {
+      setErrors((prev) => ({ ...prev, title: 'Enter a product name first to generate a description.' }));
+      return;
+    }
+    setGeneratingDesc(true);
+    try {
+      const desc = await generateProductDescription(
+        draft.title,
+        draft.category || draft.group,
+        draft.brand,
+        draft.features
+      );
+      if (desc) {
+        set('description', desc);
+        setSaved('Generated product description with Puter AI!');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Failed to generate description with Puter AI.');
+    } finally {
+      setGeneratingDesc(false);
+    }
+  };
+
+  const handleGenerateTags = async () => {
+    if (!draft.title.trim()) {
+      setErrors((prev) => ({ ...prev, title: 'Enter a product name first to generate tags.' }));
+      return;
+    }
+    setGeneratingTags(true);
+    try {
+      const tags = await generateProductTags(
+        draft.title,
+        draft.description,
+        draft.category || draft.group
+      );
+      if (tags && tags.length > 0) {
+        const combined = Array.from(new Set([...draft.tags, ...tags]));
+        set('tags', combined);
+        setSaved(`Generated ${tags.length} tags with Puter AI!`);
+      }
+    } catch (err: any) {
+      alert(err.message || 'Failed to generate tags with Puter AI.');
+    } finally {
+      setGeneratingTags(false);
+    }
+  };
+
+  const handleGenerateImage = async () => {
+    const prompt =
+      aiImagePrompt.trim() ||
+      `Professional studio product photo of ${draft.title || 'a product'}, clean white background, commercial lighting, high resolution, 4k`;
+    setGeneratingImage(true);
+    setAiImageError(null);
+    try {
+      const blob = await generateProductImagePuter(prompt);
+      const filename = `${slugify(draft.title || 'product')}-ai-${Date.now().toString(36)}.png`;
+      const file = new File([blob], filename, { type: 'image/png' });
+
+      const form = new FormData();
+      form.append('files', file);
+      form.append('folder', 'products');
+      form.append('itemName', draft.title || 'product');
+      if (product?.id != null) form.append('productId', String(product.id));
+
+      const response = await fetch('/api/media', { method: 'POST', body: form });
+      const data = await response.json();
+      if (response.ok && data.media?.length) {
+        setUploads((prev) => [...prev, ...data.media]);
+        const newUrl = data.media[0].url;
+        setDraft((prev) => ({
+          ...prev,
+          images: prev.images.includes(newUrl) ? prev.images : [...prev.images, newUrl],
+        }));
+        setAiImageModalOpen(false);
+        setSaved('AI image generated and added to product photos!');
+      } else {
+        setAiImageError(data.error || 'Failed to save generated image.');
+      }
+    } catch (err: any) {
+      setAiImageError(err.message || 'Puter AI image generation failed.');
+    } finally {
+      setGeneratingImage(false);
+    }
+  };
 
   useEffect(() => {
     async function loadOrgData() {
@@ -425,7 +520,24 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                 />
               </FormField>
 
-              <FormField label="Description" hint="Shown on the product page, above the specs.">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label className="text-[12.5px] font-bold text-slate-700">Description</label>
+                  <button
+                    type="button"
+                    onClick={handleGenerateDescription}
+                    disabled={generatingDesc}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-2.5 py-1 rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-2xs"
+                    title="Generate professional description using Puter AI"
+                  >
+                    {generatingDesc ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                    )}
+                    <span>{generatingDesc ? 'Generating...' : 'AI Generate Description'}</span>
+                  </button>
+                </div>
                 <textarea
                   value={draft.description}
                   onChange={(event) => set('description', event.target.value)}
@@ -433,7 +545,8 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                   placeholder="What is it, what is it made of, and who is it for?"
                   className={cn(adminInput, 'min-h-32 resize-y py-2.5 leading-relaxed')}
                 />
-              </FormField>
+                <p className="text-[11.5px] text-slate-400">Shown on the product page, above the specs.</p>
+              </div>
             </div>
           </AdminCard>
 
@@ -926,19 +1039,53 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                 />
               </FormField>
 
-              <FormField label="Tags" hint="Used by collections and search.">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label className="text-[12.5px] font-bold text-slate-700">Tags</label>
+                  <button
+                    type="button"
+                    onClick={handleGenerateTags}
+                    disabled={generatingTags}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-2.5 py-1 rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-2xs"
+                    title="Generate relevant product tags using Puter AI"
+                  >
+                    {generatingTags ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                    )}
+                    <span>{generatingTags ? 'Generating...' : 'AI Generate Tags'}</span>
+                  </button>
+                </div>
                 <ChipInput
                   values={draft.tags}
                   onChange={(values) => set('tags', values)}
                   placeholder="new, sale, trending…"
                 />
-              </FormField>
+                <p className="text-[11.5px] text-slate-400">Used by collections and search.</p>
+              </div>
             </div>
           </AdminCard>
 
           <AdminCard
             title="Media"
             subtitle="Upload photos and videos — the first image is the card thumbnail"
+            actions={
+              <button
+                type="button"
+                onClick={() => {
+                  setAiImagePrompt(
+                    `Professional commercial studio product photography of ${draft.title || 'a product'}, bright studio lighting, white clean background, high resolution 4k`
+                  );
+                  setAiImageModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-xl transition-all shadow-2xs cursor-pointer"
+                title="Generate product photo with Puter AI"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                <span>Generate with Puter AI</span>
+              </button>
+            }
           >
             <MediaUploader
               media={uploads}
@@ -1074,6 +1221,51 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
           database row is kept and marked deleted so past orders still show the right
           name and image — you can restore it from the products list.
         </p>
+      </Modal>
+
+      {/* Puter AI Image Generator Modal */}
+      <Modal
+        open={aiImageModalOpen}
+        onClose={() => setAiImageModalOpen(false)}
+        title="Generate Product Photo with Puter AI"
+        subtitle="Zero-config text-to-image generator powered by Puter.com AI"
+      >
+        <div className="space-y-4">
+          <FormField label="Image Prompt" hint="Describe the product appearance, angle, and background">
+            <textarea
+              value={aiImagePrompt}
+              onChange={(e) => setAiImagePrompt(e.target.value)}
+              rows={3}
+              placeholder="e.g. Professional high-end photo of gaming mechanical keyboard with RGB backlighting, sleek black background..."
+              className={cn(adminInput, 'min-h-24 resize-y py-2')}
+            />
+          </FormField>
+
+          {aiImageError && (
+            <p className="p-3 bg-rose-50 text-rose-600 rounded-xl text-xs font-bold border border-rose-200">
+              {aiImageError}
+            </p>
+          )}
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setAiImageModalOpen(false)}
+              className={adminButton.ghost}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleGenerateImage}
+              disabled={generatingImage}
+              className={cn(adminButton.primary, 'flex items-center gap-2')}
+            >
+              {generatingImage && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {generatingImage ? 'Generating Image...' : 'Generate Photo'}
+            </button>
+          </div>
+        </div>
       </Modal>
     </form>
   );

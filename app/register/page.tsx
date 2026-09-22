@@ -4,9 +4,9 @@ import { RegisterView } from '@/components/auth/RegisterView';
 import { currentCustomer } from '@/lib/auth-guard';
 
 export const metadata: Metadata = {
-  title: 'Create Account — NovaShop',
+  title: 'Create Account — VegasTech',
   description:
-    'Create a NovaShop account for faster checkout, order tracking, easy returns and member-only prices.',
+    'Create a VegasTech account for faster checkout, order tracking, easy returns and member-only prices.',
 };
 
 /** Reads the session cookie, so it cannot be prerendered. */

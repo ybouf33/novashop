@@ -1,6 +1,8 @@
 {
-  "name": "NovaShop",
+  "name": "VegasTech",
   "description": "A modern, high-converting e-commerce landing page with deals, categories, app promo, customer reviews, and interactive product showcases.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

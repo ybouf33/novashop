@@ -13,9 +13,9 @@ export async function generateMetadata({
   const locale = await getServerLocale();
 
   const product = getProductBy(id, { locale });
-  if (!product) return { title: 'Product not found — NovaShop' };
+  if (!product) return { title: 'Product not found — VegasTech' };
   return {
-    title: `${product.title} — NovaShop`,
+    title: `${product.title} — VegasTech`,
     description: product.description,
     openGraph: { images: [product.image] },
   };

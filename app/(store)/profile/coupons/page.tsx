@@ -3,7 +3,7 @@ import { CouponsView } from '@/components/account/CouponsView';
 import { requireCustomer } from '@/lib/auth-guard';
 
 export const metadata: Metadata = {
-  title: 'My Coupons — NovaShop',
+  title: 'My Coupons — VegasTech',
   robots: { index: false, follow: false },
 };
 

@@ -4,7 +4,7 @@ import { AdminOrderDetail } from '@/components/admin/orders/AdminOrderDetail';
 import { getOrder } from '@/lib/db/queries';
 
 export const metadata: Metadata = {
-  title: 'Order — NovaShop Admin',
+  title: 'Order — VegasTech Admin',
   robots: { index: false, follow: false },
 };
 

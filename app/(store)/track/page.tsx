@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { OrderTracker } from '@/components/content/OrderTracker';
 
 export const metadata: Metadata = {
-  title: 'Track Your Order — NovaShop',
+  title: 'Track Your Order — VegasTech',
   description:
-    'Follow your NovaShop parcel in real time. Enter your order number or the carrier tracking number to see every scan from packing to doorstep.',
+    'Follow your VegasTech parcel in real time. Enter your order number or the carrier tracking number to see every scan from packing to doorstep.',
 };
 
 function first(value: string | string[] | undefined) {

@@ -122,7 +122,7 @@ export function AdminSetupAccountView() {
           <p className="mt-2 text-[14px] font-medium leading-relaxed text-slate-500">
             {success
               ? 'Your account has been created successfully.'
-              : `Join NovaShop Admin as ${role || 'Staff'}.`}
+              : `Join VegasTech Admin as ${role || 'Staff'}.`}
           </p>
         </div>
 

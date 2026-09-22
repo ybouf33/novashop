@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     price,
     group,
     category: String(body.category ?? group),
-    brand: String(body.brand ?? 'NovaShop'),
+    brand: String(body.brand ?? 'VegasTech'),
   });
 
   // Auto-translate if AI is configured

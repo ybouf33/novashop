@@ -17,9 +17,9 @@ export async function generateMetadata({
   const customer = customerForToken(token);
 
   const collection = getCollectionBySlug(slug, customer?.id || null);
-  if (!collection) return { title: 'Collection not found — NovaShop' };
+  if (!collection) return { title: 'Collection not found — VegasTech' };
   return {
-    title: `${collection.name} — NovaShop`,
+    title: `${collection.name} — VegasTech`,
     description: collection.description,
   };
 }

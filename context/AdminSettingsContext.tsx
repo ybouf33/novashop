@@ -57,7 +57,8 @@ export interface SiteSettings {
   customBodyEnd: string;
 
   /* AI & Translation */
-  aiProvider: 'openai' | 'google' | 'openrouter';
+  aiProvider: 'openai' | 'google' | 'openrouter' | 'puter';
+  puterModel: string;
   openaiKey: string;
   openaiModel: string;
   googleAiKey: string;
@@ -97,6 +98,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   customBodyEnd: '',
 
   aiProvider: 'openai',
+  puterModel: 'gpt-4o-mini',
   openaiKey: '',
   openaiModel: 'gpt-4o',
   googleAiKey: '',

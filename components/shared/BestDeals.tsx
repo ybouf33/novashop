@@ -24,6 +24,7 @@ export interface Product {
   rating: number;
   reviews: number;
   image: string;
+  stock?: number;
 }
 
 interface BestDealsProps extends SectionProps {

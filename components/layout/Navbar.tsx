@@ -164,12 +164,22 @@ export function Navbar({ wishlistCount: propWishlistCount, cartCount: propCartCo
           {/* Main Top Header Bar (Logo, Search, Actions, Profile) */}
           <div className="flex items-center justify-between h-16 sm:h-18 gap-2 sm:gap-6 w-full transition-all duration-300">
 
-            {/* Brand Logo: Outlined purple shopping bag + NovaShop */}
+            {/* Brand Logo */}
             <Link href="/" className="flex items-center gap-2 sm:gap-2.5 shrink min-w-0 group">
-              <ShoppingBag className="w-5.5 h-5.5 sm:w-6 sm:h-6 text-purple-600 stroke-[2.2] shrink-0 group-hover:scale-105 transition-transform" />
-              <span className="text-base sm:text-xl font-bold tracking-tight text-slate-900 truncate">
-                {settings.storeName}
-              </span>
+              {settings.logoUrl ? (
+                <img
+                  src={settings.logoUrl}
+                  alt={settings.storeName}
+                  className="h-8 sm:h-9 w-auto max-w-[140px] object-contain group-hover:opacity-90 transition-opacity"
+                />
+              ) : (
+                <>
+                  <ShoppingBag className="w-5.5 h-5.5 sm:w-6 sm:h-6 text-purple-600 stroke-[2.2] shrink-0 group-hover:scale-105 transition-transform" />
+                  <span className="text-base sm:text-xl font-bold tracking-tight text-slate-900 truncate">
+                    {settings.storeName}
+                  </span>
+                </>
+              )}
             </Link>
 
             {/* Center-Right Search Bar: Pill shaped with search icon on the right */}

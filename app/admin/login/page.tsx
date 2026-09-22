@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { AdminLoginView } from '@/components/admin/auth/AdminLoginView';
 
 export const metadata: Metadata = {
-  title: 'Admin Sign In — NovaShop',
-  description: 'Staff sign-in for the NovaShop admin panel.',
+  title: 'Admin Sign In — VegasTech',
+  description: 'Staff sign-in for the VegasTech admin panel.',
   robots: { index: false, follow: false },
 };
 

@@ -23,15 +23,21 @@ import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useLocale, useT } from '@/context/LocaleContext';
 import { SearchableCountrySelect } from '@/components/ui/SearchableCountrySelect';
 import { SearchableCitySelect } from '@/components/ui/SearchableCitySelect';
+import { COUNTRIES_ISO_LIST } from '@/lib/countries';
 import { cn } from '@/lib/utils';
 import type { DbAddress } from '@/lib/db/queries';
 
 export default function CheckoutPage() {
   const { cartLines: items, cartCount, clearCart } = useShop();
   const { user } = useCustomerAuth();
-  const { settings, loading, formatCurrency } = useStoreSettings();
+  const { settings, loading, formatCurrency, refreshSettings } = useStoreSettings();
   const { locale } = useLocale();
   const t = useT();
+
+  // Always sync latest city delivery rates from database when checkout is opened
+  React.useEffect(() => {
+    void refreshSettings();
+  }, [refreshSettings]);
 
   const [activeStep, setActiveStep] = useState<'shipping' | 'payment' | 'review'>('shipping');
   const [placing, setPlacing] = useState(false);
@@ -143,8 +149,7 @@ export default function CheckoutPage() {
     lastName: user?.name.split(' ').slice(1).join(' ') || '',
     address: '',
     city: '',
-    country: 'Morocco',
-    zip: '',
+    country: (settings.checkoutCountries?.[0]) || 'Morocco',
     phone: user?.phone || '',
   });
 
@@ -200,7 +205,6 @@ export default function CheckoutPage() {
       address: addr.address,
       city: addr.city,
       country: addr.country,
-      zip: addr.zip,
       phone: addr.phone || prev.phone,
     }));
   };
@@ -212,8 +216,7 @@ export default function CheckoutPage() {
         ...prev,
         address: '',
         city: '',
-        country: '',
-        zip: '',
+        country: settings.checkoutCountries?.[0] || 'Morocco',
       }));
     } else {
       const addr = addresses.find(a => a.id === id);
@@ -222,7 +225,7 @@ export default function CheckoutPage() {
   };
 
   const validateShipping = () => {
-    const required = ['firstName', 'lastName', 'address', 'city', 'country', 'zip', 'phone'];
+    const required = ['firstName', 'lastName', 'address', 'city', 'country', 'phone'];
     if (!user) required.push('email');
 
     const fieldLabels: Record<string, string> = {
@@ -231,7 +234,6 @@ export default function CheckoutPage() {
       address: t('checkout.shippingAddress'),
       city: t('checkout.city'),
       country: t('checkout.country'),
-      zip: t('checkout.zipCode'),
       phone: t('checkout.phone'),
       email: t('checkout.emailAddress'),
     };
@@ -248,8 +250,40 @@ export default function CheckoutPage() {
   };
 
   const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const isFreeShipping = settings.freeShippingThreshold > 0 && subtotal >= settings.freeShippingThreshold;
-  const shipping = subtotal === 0 ? 0 : (isFreeShipping ? 0 : settings.standardRate);
+  const resolvedCityRate = React.useMemo(() => {
+    const rawCity = (formData.city || '').trim();
+    if (!rawCity) return null;
+    const cityNameLower = rawCity.toLowerCase();
+    const rates = (settings.cityDeliveryRates || {}) as Record<string, number>;
+
+    // 1. Direct key match (e.g. "Rabat")
+    if (rates[rawCity] !== undefined) return Number(rates[rawCity]);
+
+    // 2. Country:City match (e.g. "Morocco:Rabat")
+    if (formData.country && rates[`${formData.country}:${rawCity}`] !== undefined) {
+      return Number(rates[`${formData.country}:${rawCity}`]);
+    }
+
+    // 3. Case-insensitive lookup (exact or prefixed)
+    for (const [key, val] of Object.entries(rates)) {
+      const keyLower = key.trim().toLowerCase();
+      if (
+        keyLower === cityNameLower ||
+        keyLower.endsWith(`:${cityNameLower}`) ||
+        cityNameLower.endsWith(`:${keyLower}`)
+      ) {
+        return Number(val);
+      }
+    }
+
+    return Number(settings.standardRate) || 0;
+  }, [formData.city, formData.country, settings.cityDeliveryRates, settings.standardRate]);
+
+  // When a city is selected, strictly use its rate from database City Delivery Rates
+  const shipping = resolvedCityRate !== null
+    ? resolvedCityRate
+    : (Number(settings.standardRate) || 0);
+
   const isTaxEnabled = settings.enableTax !== false && settings.taxRate > 0;
   const tax = isTaxEnabled && !settings.pricesIncludeTax ? subtotal * (settings.taxRate / 100) : 0;
   const total = subtotal === 0 ? 0 : (subtotal + shipping + tax);
@@ -302,7 +336,7 @@ export default function CheckoutPage() {
       shippingAddress: [
         `${formData.firstName} ${formData.lastName}`.trim() || user?.name || 'Customer',
         formData.address || 'Standard Delivery',
-        `${formData.city || ''}, ${formData.zip || ''}`.trim(),
+        formData.city || '',
         formData.country || 'Morocco',
       ],
       shipping,
@@ -474,13 +508,33 @@ export default function CheckoutPage() {
                     </div>
                     <div className="sm:col-span-2 space-y-2">
                       <label className="text-xs font-bold text-slate-500 uppercase">{t('checkout.country')} <span className="text-rose-500">*</span></label>
-                      <SearchableCountrySelect
-                        value={formData.country}
-                        onChange={(val) => setFormData({ ...formData, country: val, city: '' })}
-                        locale={locale}
-                        placeholder={t('checkout.selectCountry')}
-                        required
-                      />
+                      {settings.checkoutCountries && settings.checkoutCountries.length === 1 ? (
+                        (() => {
+                          const countryName = settings.checkoutCountries[0];
+                          const countryItem = COUNTRIES_ISO_LIST.find(
+                            (c) => c.name.toLowerCase() === countryName.toLowerCase()
+                          );
+                          return (
+                            <div className="w-full px-5 py-3 bg-slate-100 border border-slate-200 rounded-2xl flex items-center gap-3 text-sm font-semibold text-slate-700">
+                              <span className="text-xl leading-none shrink-0">{countryItem?.flag || '🌍'}</span>
+                              <span>{countryName}</span>
+                            </div>
+                          );
+                        })()
+                      ) : (
+                        <SearchableCountrySelect
+                          value={formData.country}
+                          onChange={(val) => setFormData({ ...formData, country: val, city: '' })}
+                          locale={locale}
+                          placeholder={t('checkout.selectCountry')}
+                          allowedCountries={
+                            settings.checkoutCountries && settings.checkoutCountries.length > 0
+                              ? settings.checkoutCountries
+                              : undefined
+                          }
+                          required
+                        />
+                      )}
                     </div>
                     <div className="sm:col-span-2 space-y-2">
                       <label className="text-xs font-bold text-slate-500 uppercase">{t('checkout.shippingAddress')} <span className="text-rose-500">*</span></label>
@@ -493,24 +547,15 @@ export default function CheckoutPage() {
                         required
                       />
                     </div>
-                    <div className="space-y-2">
+                    <div className="sm:col-span-2 space-y-2">
                       <label className="text-xs font-bold text-slate-500 uppercase">{t('checkout.city')} <span className="text-rose-500">*</span></label>
                       <SearchableCitySelect
                         country={formData.country}
                         value={formData.city}
                         onChange={(city) => setFormData({ ...formData, city })}
+                        cityRates={settings.cityDeliveryRates}
+                        formatRate={(rate) => formatCurrency(rate)}
                         placeholder={t('checkout.selectCity')}
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-500 uppercase">{t('checkout.zipCode')} <span className="text-rose-500">*</span></label>
-                      <input
-                        type="text"
-                        value={formData.zip}
-                        onChange={(e) => setFormData({ ...formData, zip: e.target.value })}
-                        placeholder={t('checkout.zipPlaceholder')}
-                        className="w-full px-5 py-3 bg-slate-50 border border-slate-100 rounded-2xl outline-none"
                         required
                       />
                     </div>
@@ -764,6 +809,38 @@ export default function CheckoutPage() {
         <div className="w-full lg:w-[400px] shrink-0">
           <div className="sticky top-28 bg-white p-8 rounded-3xl border border-slate-100 shadow-sm space-y-6">
             <h2 className="text-lg font-bold text-slate-900">{t('checkout.orderSummary')}</h2>
+
+            {/* Product items in checkout bag with delivery status label */}
+            {items.length > 0 && (
+              <div className="space-y-3">
+                <div className="max-h-48 overflow-y-auto space-y-2.5 pr-1 divide-y divide-slate-100/80">
+                  {items.map((item, idx) => (
+                    <div key={`${item.id}-${idx}`} className="flex items-center gap-3 pt-2.5 first:pt-0">
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className="w-12 h-12 rounded-xl object-cover border border-slate-100 shrink-0 bg-slate-50"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-slate-900 truncate">{item.title}</p>
+                        <p className="text-[11px] text-slate-400 font-medium">
+                          Qty: {item.quantity} · {formatCurrency(item.price)}
+                        </p>
+                        <div className="mt-1 flex items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-100/80">
+                            <Truck className="w-3 h-3 text-purple-600" />
+                            {formData.city
+                              ? (shipping === 0 ? 'Free Delivery' : `${formData.city}: ${formatCurrency(shipping)}`)
+                              : 'Delivery at checkout'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="space-y-4 border-t border-slate-50 pt-6">
               <div className="flex justify-between text-sm">
                 <span className="text-slate-500 font-medium">
@@ -771,10 +848,19 @@ export default function CheckoutPage() {
                 </span>
                 <span className="font-bold text-slate-900">{formatCurrency(subtotal)}</span>
               </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-500 font-medium">{t('checkout.delivery')}</span>
-                <span className={cn("font-bold uppercase", shipping === 0 ? "text-emerald-500" : "text-slate-900")}>
-                  {shipping === 0 ? t('checkout.deliveryFree') : formatCurrency(shipping)}
+              <div className="flex justify-between text-sm items-center">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500 font-medium">{t('checkout.delivery')}</span>
+                  {formData.city && (
+                    <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded-md border border-purple-100">
+                      {formData.city}
+                    </span>
+                  )}
+                </div>
+                <span className={cn("font-bold", shipping === 0 ? "text-emerald-500 uppercase" : "text-slate-900")}>
+                  {formData.city
+                    ? (shipping === 0 ? t('checkout.deliveryFree') : formatCurrency(shipping))
+                    : (settings.standardRate > 0 ? `${formatCurrency(settings.standardRate)} (Standard)` : t('checkout.deliveryFree'))}
                 </span>
               </div>
               {isTaxEnabled && (

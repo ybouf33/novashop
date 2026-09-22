@@ -4,7 +4,7 @@
  * Used by the admin panel to automatically localize product and category content.
  */
 
-export type AiProvider = 'openai' | 'google' | 'openrouter';
+export type AiProvider = 'openai' | 'google' | 'openrouter' | 'puter';
 
 export interface AiConfig {
   provider: AiProvider;
@@ -35,7 +35,7 @@ export async function translateText(
       Authorization: `Bearer ${config.apiKey}`,
       ...(config.provider === 'openrouter' && {
         'HTTP-Referer': 'https://novashop.com',
-        'X-Title': 'NovaShop Admin',
+        'X-Title': 'VegasTech Admin',
       }),
     },
     body: JSON.stringify({
@@ -43,7 +43,7 @@ export async function translateText(
       messages: [
         {
           role: 'system',
-          content: `You are a professional translator for an e-commerce storefront called NovaShop.
+          content: `You are a professional translator for an e-commerce storefront called VegasTech.
 Translate the following text to ${targetLanguage}.
 Maintain the original tone and format (e.g., bullet points, technical specs).
 Return only the translated text, nothing else.`,
@@ -83,7 +83,7 @@ async function translateTextGoogle(
     body: JSON.stringify({
       contents: [{
         parts: [{
-          text: `You are a professional translator for an e-commerce storefront called NovaShop.
+          text: `You are a professional translator for an e-commerce storefront called VegasTech.
 Translate the following text to ${targetLanguage}.
 Maintain the original tone and format (e.g., bullet points, technical specs).
 Return only the translated text, nothing else.
@@ -132,7 +132,7 @@ export async function translateObject<T extends Record<string, string>>(
       Authorization: `Bearer ${config.apiKey}`,
       ...(config.provider === 'openrouter' && {
         'HTTP-Referer': 'https://novashop.com',
-        'X-Title': 'NovaShop Admin',
+        'X-Title': 'VegasTech Admin',
       }),
     },
     body: JSON.stringify({
@@ -140,7 +140,7 @@ export async function translateObject<T extends Record<string, string>>(
       messages: [
         {
           role: 'system',
-          content: `You are a professional translator for an e-commerce storefront called NovaShop.
+          content: `You are a professional translator for an e-commerce storefront called VegasTech.
 Translate the following JSON object values to ${targetLanguage}.
 Maintain the original tone and format.
 Return a JSON object with the same keys and translated values.`,
@@ -185,7 +185,7 @@ async function translateObjectGoogle<T extends Record<string, string>>(
     body: JSON.stringify({
       contents: [{
         parts: [{
-          text: `You are a professional translator for an e-commerce storefront called NovaShop.
+          text: `You are a professional translator for an e-commerce storefront called VegasTech.
 Translate the following JSON object values to ${targetLanguage}.
 Maintain the original tone and format.
 Return a JSON object with the same keys and translated values.

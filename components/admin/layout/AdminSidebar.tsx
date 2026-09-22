@@ -16,7 +16,7 @@ import {
   BarChart3,
   Boxes,
   FileText,
-  Image as  ImageIcon,
+  Image as ImageIcon,
   LayoutDashboard,
   Layers,
   type LucideIcon,
@@ -151,7 +151,7 @@ export function AdminSidebar() {
         <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-600 text-[13px] font-black text-white">
           N
         </span>
-        <span className="text-[15px] font-black tracking-tight text-white">NovaShop</span>
+        <span className="text-[15px] font-black tracking-tight text-white">VegasTech</span>
         <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[9.5px] font-black uppercase tracking-wider text-slate-300">
           Admin
         </span>

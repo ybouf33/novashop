@@ -33,7 +33,7 @@ const DOCS = {
   terms: {
     title: 'Terms of service',
     subtitle:
-      'The agreement between you and NovaShop when you browse, order or post a review. Written to be read, not to hide behind.',
+      'The agreement between you and VegasTech when you browse, order or post a review. Written to be read, not to hide behind.',
     icon: FileText,
     breadcrumb: 'Terms of Service',
     updatedAt: TERMS_UPDATED,

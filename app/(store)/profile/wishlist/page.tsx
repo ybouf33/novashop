@@ -3,7 +3,7 @@ import { WishlistView } from '@/components/account/WishlistView';
 import { requireCustomer } from '@/lib/auth-guard';
 
 export const metadata: Metadata = {
-  title: 'Wishlist — NovaShop',
+  title: 'Wishlist — VegasTech',
   robots: { index: false, follow: false },
 };
 

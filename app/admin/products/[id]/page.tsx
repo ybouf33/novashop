@@ -4,7 +4,7 @@ import { ProductForm } from '@/components/admin/products/ProductForm';
 import { getProductBy } from '@/lib/db/queries';
 
 export const metadata: Metadata = {
-  title: 'Edit Product — NovaShop Admin',
+  title: 'Edit Product — VegasTech Admin',
   robots: { index: false, follow: false },
 };
 

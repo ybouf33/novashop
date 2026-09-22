@@ -38,17 +38,17 @@ export async function POST(request: Request) {
     try {
       await sendEmail({
         to: email,
-        subject: `[Reminder] Invitation to join NovaShop Admin (${role})`,
-        body: `You have a pending invitation to join NovaShop Admin as ${role}.\n\nClick the link below to set up your account and password. This link will expire in 24 hours.\n\n${inviteUrl}`,
+        subject: `[Reminder] Invitation to join VegasTech Admin (${role})`,
+        body: `You have a pending invitation to join VegasTech Admin as ${role}.\n\nClick the link below to set up your account and password. This link will expire in 24 hours.\n\n${inviteUrl}`,
         html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #334155; line-height: 1.6;">
             <div style="text-align: center; margin-bottom: 24px;">
-              <h2 style="color: #7c3aed; margin: 0; font-size: 24px; font-weight: 800;">NovaShop Admin</h2>
+              <h2 style="color: #7c3aed; margin: 0; font-size: 24px; font-weight: 800;">VegasTech Admin</h2>
               <p style="color: #64748b; margin-top: 4px; font-size: 14px;">Staff Invitation Reminder</p>
             </div>
             <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 24px; margin-bottom: 24px;">
               <p style="margin-top: 0; font-size: 15px;">Hello,</p>
-              <p style="font-size: 15px;">This is a reminder for your invitation to join NovaShop Admin as an <strong>${role}</strong>.</p>
+              <p style="font-size: 15px;">This is a reminder for your invitation to join VegasTech Admin as an <strong>${role}</strong>.</p>
               <p style="font-size: 15px;">Please click the button below to choose your password and set up your staff account:</p>
               <div style="text-align: center; margin: 30px 0;">
                 <a href="${inviteUrl}" style="background-color: #7c3aed; color: #ffffff; padding: 14px 28px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 15px; display: inline-block; box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);">Set Up Staff Account</a>

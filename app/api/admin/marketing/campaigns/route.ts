@@ -41,7 +41,7 @@ export async function POST(request: Request) {
 
     const allCustomers = listCustomers();
     const settings = getStoreSettings();
-    const storeName = settings?.storeName || 'NovaShop';
+    const storeName = settings?.storeName || 'VegasTech';
 
     // Target customers based on audience
     let targetCustomers = allCustomers;

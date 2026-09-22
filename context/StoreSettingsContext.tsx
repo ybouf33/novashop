@@ -13,7 +13,7 @@ interface StoreSettingsContextType {
 }
 
 const DEFAULT_SETTINGS: StoreSettings = {
-  storeName: 'NovaShop',
+  storeName: 'VegasTech',
   tagline: 'Everything you need, delivered fast',
   supportEmail: 'help@novashop.com',
   supportPhone: '+62 812 3456 7890',
@@ -112,7 +112,22 @@ const DEFAULT_SETTINGS: StoreSettings = {
   showAppDownload: true,
   showTestimonials: true,
   showNewsletter: true,
+  checkoutCountries: ['Morocco'],
+  cityDeliveryRates: {},
+  socialLinks: [],
+  logoUrl: '',
+  seoTitle: '',
+  seoDescription: '',
 };
+
+interface StoreSettingsContextType {
+  settings: StoreSettings;
+  loading: boolean;
+  formatCurrency: (value: number) => string;
+  formatNumber: (value: number) => string;
+  getCurrencySymbol: () => string;
+  refreshSettings: () => Promise<void>;
+}
 
 const StoreSettingsContext = createContext<StoreSettingsContextType | undefined>(undefined);
 
@@ -130,23 +145,43 @@ export function StoreSettingsProvider({
   // This must run on both server (for SSR) and client (for hydration).
   setFormatSettings(settings.currency, settings.locale);
 
-  useEffect(() => {
-    if (initialSettings) return;
-
-    async function load() {
-      try {
-        const res = await fetch('/api/settings');
-        if (!res.ok) throw new Error('Failed to load settings');
-        const data = await res.json();
-        if (data.settings) setSettings(data.settings);
-      } catch (err) {
-        console.error('Error loading store settings:', err);
-      } finally {
-        setLoading(false);
+  const refreshSettings = useCallback(async () => {
+    try {
+      const res = await fetch('/api/settings', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Failed to load settings');
+      const data = await res.json();
+      if (data.settings) {
+        setSettings(data.settings);
+        setFormatSettings(data.settings.currency, data.settings.locale);
       }
+    } catch (err) {
+      console.error('Error loading store settings:', err);
+    } finally {
+      setLoading(false);
     }
-    void load();
-  }, [initialSettings]);
+  }, []);
+
+  useEffect(() => {
+    // Refresh on mount to ensure fresh database values (rates, checkout options, etc.)
+    void refreshSettings();
+
+    const handleUpdate = () => {
+      void refreshSettings();
+    };
+
+    window.addEventListener('store-settings-updated', handleUpdate);
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'store-settings-updated') {
+        void refreshSettings();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      window.removeEventListener('store-settings-updated', handleUpdate);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [refreshSettings]);
 
   const formatCurrency = useCallback((value: number) => {
     return formatCurrencyRaw(value, settings.currency, settings.locale);
@@ -165,8 +200,9 @@ export function StoreSettingsProvider({
     loading,
     formatCurrency,
     formatNumber,
-    getCurrencySymbol
-  }), [settings, loading, formatCurrency, formatNumber, getCurrencySymbol]);
+    getCurrencySymbol,
+    refreshSettings
+  }), [settings, loading, formatCurrency, formatNumber, getCurrencySymbol, refreshSettings]);
 
   return (
     <StoreSettingsContext.Provider value={value}>

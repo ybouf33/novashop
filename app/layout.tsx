@@ -31,25 +31,36 @@ import { getServerLocale } from '@/lib/i18n/server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = getStoreSettings();
-  const storeName = settings?.storeName || 'NovaShop';
+  const storeName = settings?.storeName || 'VegasTech';
   const tagline = settings?.tagline || 'Everything you need, delivered fast';
 
   if (settings) {
     setFormatSettings(settings.currency, settings.locale);
   }
 
+  const title = settings?.seoTitle?.trim() || `${storeName} - ${tagline}`;
+  const description = settings?.seoDescription?.trim() || `${storeName} shipping from ${storeName}.`;
+  const logo = settings?.logoUrl || '/favicon.ico';
+
   return {
-    title: `${storeName} - ${tagline}`,
-    description: `Discover the latest trends in fashion, beauty, electronics, and lifestyle with exclusive deals and fast shipping from ${storeName}.`,
+    title,
+    description,
+    icons: {
+      icon: logo,
+      shortcut: logo,
+      apple: logo,
+    },
     openGraph: {
-      title: `${storeName} - ${tagline}`,
-      description: `Discover the latest trends in fashion, beauty, electronics, and lifestyle with exclusive deals and fast shipping from ${storeName}.`,
+      title,
+      description,
       type: 'website',
+      images: settings?.logoUrl ? [{ url: settings.logoUrl }] : undefined,
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${storeName} - ${tagline}`,
-      description: `Discover the latest trends in fashion, beauty, electronics, and lifestyle with exclusive deals and fast shipping from ${storeName}.`,
+      title,
+      description,
+      images: settings?.logoUrl ? [settings.logoUrl] : undefined,
     },
   };
 }
@@ -83,6 +94,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       className={`h-full scroll-smooth ${inter.variable} ${cairo.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        {settings?.logoUrl ? (
+          <>
+            <link rel="icon" href={settings.logoUrl} key="favicon" />
+            <link rel="shortcut icon" href={settings.logoUrl} key="shortcut-icon" />
+            <link rel="apple-touch-icon" href={settings.logoUrl} key="apple-icon" />
+          </>
+        ) : null}
+      </head>
       <body className="min-h-full bg-white text-slate-900 antialiased flex flex-col font-sans selection:bg-purple-500 selection:text-white" suppressHydrationWarning>
         <StoreSettingsProvider initialSettings={settings || undefined}>
           <AdminSettingsProvider>

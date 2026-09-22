@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Check, ShoppingBag } from 'lucide-react';
 import { useT } from '@/context/LocaleContext';
+import { useStoreSettings } from '@/context/StoreSettingsContext';
 
 interface AuthShellProps {
   title: string;
@@ -30,6 +31,7 @@ export function AuthShell({
   children,
 }: AuthShellProps) {
   const t = useT();
+  const { settings } = useStoreSettings();
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
@@ -40,10 +42,20 @@ export function AuthShell({
 
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
-              <ShoppingBag className="h-4.5 w-4.5 text-white" />
-            </span>
-            <span className="text-lg font-black tracking-tight text-white">NovaShop</span>
+            {settings.logoUrl ? (
+              <img
+                src={settings.logoUrl}
+                alt={settings.storeName}
+                className="h-9 w-auto max-w-[130px] object-contain brightness-0 invert"
+              />
+            ) : (
+              <>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
+                  <ShoppingBag className="h-4.5 w-4.5 text-white" />
+                </span>
+                <span className="text-lg font-black tracking-tight text-white">{settings.storeName}</span>
+              </>
+            )}
           </Link>
           <Link
             href="/"
