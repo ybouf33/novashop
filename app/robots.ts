@@ -6,13 +6,12 @@ export const dynamic = 'force-dynamic';
 
 const FALLBACK_SITE_URL = 'https://novashop.example';
 
-/** Resolve the canonical origin at request time so admin changes reach search feeds. */
 export function getSiteUrl(): string {
   let storeUrl = '';
   try {
     storeUrl = getStoreSettings()?.baseUrl?.trim() ?? '';
   } catch {
-    // Keep search feeds available when the settings database is unavailable.
+    storeUrl = '';
   }
 
   const candidates = [storeUrl, process.env.NEXT_PUBLIC_SITE_URL, process.env.NEXT_PUBLIC_BASE_URL];
@@ -22,7 +21,7 @@ export function getSiteUrl(): string {
       const url = new URL(candidate);
       if (url.protocol === 'http:' || url.protocol === 'https:') return url.origin;
     } catch {
-      // Try the next configured origin.
+      continue;
     }
   }
 
