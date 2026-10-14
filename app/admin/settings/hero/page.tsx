@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -38,6 +40,7 @@ import type { DbHeroSlide, DbLanguage, DbTranslation } from '@/lib/db/queries';
 import { TranslateButton } from '@/components/admin/translations/TranslateButton';
 
 export default function AdminHeroSlidesPage() {
+  const at = useAdminTranslation();
   const [slides, setSlides] = useState<DbHeroSlide[]>([]);
   const [languages, setLanguages] = useState<DbLanguage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -206,7 +209,7 @@ export default function AdminHeroSlidesPage() {
       sortValue: (s) => (s.active ? 1 : 0),
       render: (s) => (
         <StatusBadge
-          label={s.active ? 'Active' : 'Inactive'}
+          label={s.active ? at("Active") : at("Inactive")}
           tone={s.active ? 'emerald' : 'slate'}
           dot
           className="capitalize"
@@ -223,7 +226,7 @@ export default function AdminHeroSlidesPage() {
             onClick={() => {
               setEditingSlide(s);
             }}
-            aria-label={`Edit slide`}
+            aria-label={at("Edit slide")}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-purple-600"
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -231,7 +234,7 @@ export default function AdminHeroSlidesPage() {
           <button
             type="button"
             onClick={() => remove(s.id)}
-            aria-label={`Delete slide`}
+            aria-label={at("Delete slide")}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -244,8 +247,8 @@ export default function AdminHeroSlidesPage() {
   return (
     <>
       <AdminPageHeader
-        title="Hero Slider"
-        subtitle="Manage the rotating slides at the top of the home page."
+        title={at("Hero Slider")}
+        subtitle={at("Manage the rotating slides at the top of the home page.")}
         actions={
           <div className="flex gap-2">
             <button
@@ -259,8 +262,7 @@ export default function AdminHeroSlidesPage() {
               ) : (
                 <Sparkles className="h-4 w-4 text-purple-600" />
               )}
-              Translate All
-            </button>
+              {at("Translate All")}</button>
             <button
               type="button"
               onClick={() => void load()}
@@ -268,8 +270,7 @@ export default function AdminHeroSlidesPage() {
               disabled={loading}
             >
               <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-              Refresh
-            </button>
+              {at("Refresh")}</button>
             <button
               type="button"
               onClick={() => {
@@ -278,8 +279,7 @@ export default function AdminHeroSlidesPage() {
               className={adminButton.primary}
             >
               <Plus className="h-4 w-4" />
-              New slide
-            </button>
+              {at("New slide")}</button>
           </div>
         }
       />
@@ -297,9 +297,9 @@ export default function AdminHeroSlidesPage() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label="Total Slides" value={String(slides.length)} hint="in database" />
-        <StatCard label="Active" value={String(activeCount)} hint="visible to shoppers" tone={activeCount === 0 ? 'amber' : 'emerald'} />
-        <StatCard label="Localized" value={String(translatedCount)} hint="with translations" />
+        <StatCard label={at("Total Slides")} value={String(slides.length)} hint={at("in database")} />
+        <StatCard label={at("Active")} value={String(activeCount)} hint={at("visible to shoppers")} tone={activeCount === 0 ? 'amber' : 'emerald'} />
+        <StatCard label={at("Localized")} value={String(translatedCount)} hint={at("with translations")} />
       </div>
 
       <div className="mt-4">
@@ -308,21 +308,20 @@ export default function AdminHeroSlidesPage() {
           columns={columns}
           rowKey={(s) => s.id}
           searchable={(s) => `${s.titleLine1} ${s.titleLine2} ${s.badge} ${s.subtitle}`}
-          searchPlaceholder="Search slides…"
+          searchPlaceholder={at("Search slides…")}
           initialSort={{ key: 'sortOrder', dir: 'asc' }}
           empty={
             <EmptyState
               icon={Sparkles}
-              title={loading ? 'Reading slides…' : 'No slides found'}
-              body="Add your first promotional slide to greet shoppers."
+              title={loading ? at("Reading slides…") : at("No slides found")}
+              body={at("Add your first promotional slide to greet shoppers.")}
               action={
                 <button
                   onClick={() => setEditingSlide({ active: true, sortOrder: 0 })}
                   className={adminButton.primary}
                 >
                   <Plus className="h-4 w-4" />
-                  New slide
-                </button>
+                  {at("New slide")}</button>
               }
             />
           }
@@ -337,7 +336,7 @@ export default function AdminHeroSlidesPage() {
                     {s.titleLine1}
                   </span>
                   <StatusBadge
-                    label={s.active ? 'active' : 'inactive'}
+                    label={s.active ? at("active") : at("inactive")}
                     tone={s.active ? 'emerald' : 'slate'}
                   />
                 </div>
@@ -352,15 +351,13 @@ export default function AdminHeroSlidesPage() {
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-[12px] font-bold text-slate-600"
                   >
                     <Pencil className="h-3.5 w-3.5" />
-                    Edit
-                  </button>
+                    {at("Edit")}</button>
                   <button
                     onClick={() => remove(s.id)}
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-[12px] font-bold text-rose-700"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Delete
-                  </button>
+                    {at("Delete")}</button>
                 </div>
               </div>
             </div>
@@ -371,7 +368,7 @@ export default function AdminHeroSlidesPage() {
       <Modal
         open={editingSlide != null}
         onClose={() => setEditingSlide(null)}
-        title={editingSlide?.id ? 'Edit Slide' : 'New Slide'}
+        title={editingSlide?.id ? at("Edit Slide") : at("New Slide")}
         footer={
           <div className="flex w-full items-center justify-between gap-2">
             <div>
@@ -401,10 +398,9 @@ export default function AdminHeroSlidesPage() {
             </div>
             <div className="flex gap-2">
               <button onClick={() => setEditingSlide(null)} className={adminButton.secondary}>
-                Cancel
-              </button>
+                {at("Cancel")}</button>
               <button onClick={save} disabled={busy} className={adminButton.primary}>
-                {busy ? 'Saving...' : 'Save Slide'}
+                {busy ? at("Saving...") : at("Save Slide")}
               </button>
             </div>
           </div>
@@ -413,84 +409,84 @@ export default function AdminHeroSlidesPage() {
         {editingSlide && (
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Badge Text">
+              <FormField label={at("Badge Text")}>
                 <input
                   value={editingSlide.badge}
                   onChange={(e) => setEditingSlide({ ...editingSlide, badge: e.target.value })}
                   className={adminInput}
-                  placeholder="e.g. New Collection 2026"
+                  placeholder={at("e.g. New Collection 2026")}
                 />
               </FormField>
-              <FormField label="Badge Icon">
+              <FormField label={at("Badge Icon")}>
                 <select
                   value={editingSlide.badgeIcon}
                   onChange={(e) => setEditingSlide({ ...editingSlide, badgeIcon: e.target.value as any })}
                   className={adminInput}
                 >
-                  <option value="sparkle">Sparkle</option>
-                  <option value="flame">Flame</option>
-                  <option value="tag">Tag</option>
-                  <option value="bag">Bag</option>
+                  <option value="sparkle">{at("Sparkle")}</option>
+                  <option value="flame">{at("Flame")}</option>
+                  <option value="tag">{at("Tag")}</option>
+                  <option value="bag">{at("Bag")}</option>
                 </select>
               </FormField>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Title Line 1">
+              <FormField label={at("Title Line 1")}>
                 <input
                   value={editingSlide.titleLine1}
                   onChange={(e) => setEditingSlide({ ...editingSlide, titleLine1: e.target.value })}
                   className={adminInput}
-                  placeholder="e.g. Find Your Style,"
+                  placeholder={at("e.g. Find Your Style,")}
                 />
               </FormField>
-              <FormField label="Title Line 2">
+              <FormField label={at("Title Line 2")}>
                 <input
                   value={editingSlide.titleLine2}
                   onChange={(e) => setEditingSlide({ ...editingSlide, titleLine2: e.target.value })}
                   className={adminInput}
-                  placeholder="e.g. Love Your Look"
+                  placeholder={at("e.g. Love Your Look")}
                 />
               </FormField>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Emoji">
+              <FormField label={at("Emoji")}>
                 <input
                   value={editingSlide.sparkleEmoji}
                   onChange={(e) => setEditingSlide({ ...editingSlide, sparkleEmoji: e.target.value })}
                   className={adminInput}
-                  placeholder="e.g. ✨"
+                  placeholder={at("e.g. ✨")}
                 />
               </FormField>
-              <FormField label="Accent Color (HEX)">
+              <FormField label={at("Accent Color (HEX)")}>
                 <input
                   value={editingSlide.accentColor}
                   onChange={(e) => setEditingSlide({ ...editingSlide, accentColor: e.target.value })}
                   className={adminInput}
-                  placeholder="e.g. #ffd000"
+                  placeholder={at("e.g. #ffd000")}
                 />
               </FormField>
             </div>
 
-            <FormField label="Subtitle">
+            <FormField label={at("Subtitle")}>
               <textarea
                 value={editingSlide.subtitle}
                 onChange={(e) => setEditingSlide({ ...editingSlide, subtitle: e.target.value })}
                 className={cn(adminInput, "h-20 py-2")}
-                placeholder="Short description..."
+                placeholder={at("Short description...")}
               />
             </FormField>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="CTA Text">
+              <FormField label={at("CTA Text")}>
                 <input
                   value={editingSlide.ctaText}
                   onChange={(e) => setEditingSlide({ ...editingSlide, ctaText: e.target.value })}
                   className={adminInput}
                 />
               </FormField>
-              <FormField label="CTA Link">
+              <FormField label={at("CTA Link")}>
                 <input
                   value={editingSlide.ctaLink}
                   onChange={(e) => setEditingSlide({ ...editingSlide, ctaLink: e.target.value })}
@@ -499,32 +495,32 @@ export default function AdminHeroSlidesPage() {
               </FormField>
             </div>
 
-            <FormField label="Model Image URL">
+            <FormField label={at("Model Image URL")}>
               <input
                 value={editingSlide.modelImage}
                 onChange={(e) => setEditingSlide({ ...editingSlide, modelImage: e.target.value })}
                 className={adminInput}
-                placeholder="https://..."
+                placeholder={at("https://...")}
               />
             </FormField>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <FormField label="Gradient Classes">
+              <FormField label={at("Gradient Classes")}>
                 <input
                   value={editingSlide.gradient}
                   onChange={(e) => setEditingSlide({ ...editingSlide, gradient: e.target.value })}
                   className={adminInput}
-                  placeholder="from-purple-600 to-indigo-600"
+                  placeholder={at("from-purple-600 to-indigo-600")}
                 />
               </FormField>
-              <FormField label="Blob Color 1">
+              <FormField label={at("Blob Color 1")}>
                 <input
                   value={editingSlide.blobColor1}
                   onChange={(e) => setEditingSlide({ ...editingSlide, blobColor1: e.target.value })}
                   className={adminInput}
                 />
               </FormField>
-              <FormField label="Blob Color 2">
+              <FormField label={at("Blob Color 2")}>
                 <input
                   value={editingSlide.blobColor2}
                   onChange={(e) => setEditingSlide({ ...editingSlide, blobColor2: e.target.value })}
@@ -535,8 +531,8 @@ export default function AdminHeroSlidesPage() {
 
             <div className="pt-2">
               <Toggle
-                label="Active"
-                description="Show this slide in the slider."
+                label={at("Active")}
+                description={at("Show this slide in the slider.")}
                 checked={editingSlide.active ?? false}
                 onChange={(val) => setEditingSlide({ ...editingSlide, active: val })}
               />

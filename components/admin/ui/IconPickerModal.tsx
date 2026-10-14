@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useMemo, useState } from 'react';
 import { Search, X, Check, Sparkles } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
@@ -210,6 +212,7 @@ export function IconPickerModal({
   value: string;
   onSelect: (iconName: string) => void;
 }) {
+  const at = useAdminTranslation();
   const [query, setQuery] = useState('');
   const [activeGroup, setActiveGroup] = useState('all');
 
@@ -238,31 +241,30 @@ export function IconPickerModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Choose an Open-Source Icon"
-      subtitle="Search from over 1,000+ open-source vector icons or browse popular store categories."
+      title={at("Choose an Open-Source Icon")}
+      subtitle={at("Search from over 1,000+ open-source vector icons or browse popular store categories.")}
       footer={
         <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
-          Close
-        </button>
+          {at("Close")}</button>
       }
     >
       <div className="space-y-4">
         {/* Search input */}
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
-            placeholder="Search icon (e.g. shirt, shoes, phone, coffee, car, watch, gift, camera)…"
+            placeholder={at("Search icon (e.g. shirt, shoes, phone, coffee, car, watch, gift, camera)…")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className={cn(adminInput, 'pl-10 text-xs')}
+            className={cn(adminInput, 'ps-10 text-xs')}
             autoFocus
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -282,8 +284,7 @@ export function IconPickerModal({
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               )}
             >
-              Popular Icons
-            </button>
+              {at("Popular Icons")}</button>
             {OPEN_SOURCE_ICON_GROUPS.map((g) => (
               <button
                 key={g.id}
@@ -306,8 +307,7 @@ export function IconPickerModal({
         <div className="max-h-72 overflow-y-auto rounded-2xl border border-slate-100 bg-slate-50/50 p-2.5">
           {filteredIcons.length === 0 ? (
             <div className="py-12 text-center text-xs text-slate-400">
-              No matching open-source icons found for &ldquo;{query}&rdquo;.
-            </div>
+              {at("No matching open-source icons found for &ldquo;")}{query}{at("&rdquo;.")}</div>
           ) : (
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
               {filteredIcons.map((name) => {
@@ -342,15 +342,14 @@ export function IconPickerModal({
         {value && (
           <div className="flex items-center justify-between rounded-xl bg-purple-50 px-3.5 py-2.5 text-xs text-purple-700">
             <span className="flex items-center gap-2 font-bold">
-              <Check className="h-4 w-4" /> Selected: <code className="font-mono">{value}</code>
+              <Check className="h-4 w-4" /> {" " + at("Selected:") + " "}<code className="font-mono">{value}</code>
             </span>
             <button
               type="button"
               onClick={() => handlePick(value)}
               className="font-bold text-purple-800 underline hover:text-purple-950"
             >
-              Confirm
-            </button>
+              {at("Confirm")}</button>
           </div>
         )}
       </div>

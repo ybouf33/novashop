@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
@@ -36,6 +38,7 @@ type Category = BlogPost['category'];
 const CATEGORIES: Category[] = ['Style', 'Tech', 'Beauty', 'Home', 'Behind the scenes'];
 
 interface Section {
+  image?: string;
   heading: string;
   text: string;
 }
@@ -59,6 +62,7 @@ function paragraphsOf(section: Section) {
 }
 
 export default function AdminEditBlogPostPage() {
+  const at = useAdminTranslation();
   const router = useRouter();
   const { slug } = useParams() as { slug: string };
 
@@ -87,6 +91,7 @@ export default function AdminEditBlogPostPage() {
         setDraft({
           ...post,
           sections: post.body.map(s => ({
+            image: s.image,
             heading: s.heading,
             text: s.paragraphs.join('\n\n')
           }))
@@ -159,7 +164,7 @@ export default function AdminEditBlogPostPage() {
         body: JSON.stringify({
           ...draft,
           readMinutes,
-          body: draft.sections.map(s => ({ heading: s.heading, paragraphs: paragraphsOf(s) }))
+          body: draft.sections.map(s => ({ heading: s.heading, paragraphs: paragraphsOf(s), image: s.image }))
         }),
       });
       if (response.ok) {
@@ -209,10 +214,9 @@ export default function AdminEditBlogPostPage() {
   if (!draft) {
     return (
       <div className="p-8 text-center">
-        <h2 className="text-xl font-bold text-slate-900">Post not found</h2>
+        <h2 className="text-xl font-bold text-slate-900">{at("Post not found")}</h2>
         <Link href="/admin/content/blog" className="mt-4 inline-block text-purple-600 font-bold">
-          Back to list
-        </Link>
+          {at("Back to list")}</Link>
       </div>
     );
   }
@@ -224,22 +228,19 @@ export default function AdminEditBlogPostPage() {
         className="mb-3 inline-flex items-center gap-1.5 text-[12px] font-bold text-slate-400 transition-colors hover:text-purple-600"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        Back to posts
-      </Link>
+        {at("Back to posts")}</Link>
 
       <AdminPageHeader
-        title="Edit post"
+        title={at("Edit post")}
         subtitle={draft.title}
         actions={
           <>
             <span className="hidden items-center gap-1.5 text-[11.5px] font-bold text-slate-400 sm:flex">
               <Clock className="h-3.5 w-3.5" />
-              {words} words · {readMinutes} min read
-            </span>
+              {words} {" " + at("words ·") + " "}{readMinutes} {at("min read")}</span>
             <button onClick={() => void submit()} className={adminButton.primary} disabled={busy}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Save changes
-            </button>
+              {at("Save changes")}</button>
           </>
         }
       />
@@ -247,8 +248,7 @@ export default function AdminEditBlogPostPage() {
       {saved && (
         <p className="mb-3 flex items-start gap-2 rounded-xl bg-emerald-50 px-3.5 py-3 text-[12px] font-bold leading-relaxed text-emerald-800">
           <Check className="mt-0.5 h-4 w-4 shrink-0" />
-          Post saved successfully!
-        </p>
+          {at("Post saved successfully!")}</p>
       )}
 
       {notice && !error && (
@@ -265,8 +265,7 @@ export default function AdminEditBlogPostPage() {
             tab === 'content' ? "text-purple-600" : "text-slate-400 hover:text-slate-600"
           )}
         >
-          General Content
-          {tab === 'content' && <span className="absolute bottom-0 inset-x-4 h-0.5 bg-purple-600 rounded-full" />}
+          {at("General Content")}{tab === 'content' && <span className="absolute bottom-0 inset-x-4 h-0.5 bg-purple-600 rounded-full" />}
         </button>
         <button
           onClick={() => setTab('translations')}
@@ -275,8 +274,7 @@ export default function AdminEditBlogPostPage() {
             tab === 'translations' ? "text-purple-600" : "text-slate-400 hover:text-slate-600"
           )}
         >
-          Translations
-          {draft.translations && draft.translations.length > 0 && (
+          {at("Translations")}{draft.translations && draft.translations.length > 0 && (
             <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-slate-100 px-1 text-[9px] font-black text-slate-500">
               {new Set(draft.translations.map(t => t.locale)).size}
             </span>
@@ -288,9 +286,9 @@ export default function AdminEditBlogPostPage() {
       {tab === 'content' ? (
         <div className="grid gap-3 lg:grid-cols-3">
           <div className="space-y-3 lg:col-span-2">
-            <AdminCard title="Basics">
+            <AdminCard title={at("Basics")}>
               <div className="space-y-3.5">
-                <FormField label="Title" required error={errors.title}>
+                <FormField label={at("Title")} required error={errors.title}>
                   <input
                     value={draft.title}
                     onChange={(e) => { setDraft({ ...draft, title: e.target.value }); setSaved(false); }}
@@ -298,11 +296,11 @@ export default function AdminEditBlogPostPage() {
                   />
                 </FormField>
 
-                <FormField label="Slug" hint="Unique URL path.">
+                <FormField label={at("Slug")} hint={at("Unique URL path.")}>
                   <input value={draft.slug} readOnly className={cn(adminInput, 'font-mono opacity-60')} />
                 </FormField>
 
-                <FormField label="Excerpt" required error={errors.excerpt}>
+                <FormField label={at("Excerpt")} required error={errors.excerpt}>
                   <textarea
                     value={draft.excerpt}
                     onChange={(e) => { setDraft({ ...draft, excerpt: e.target.value }); setSaved(false); }}
@@ -314,8 +312,8 @@ export default function AdminEditBlogPostPage() {
             </AdminCard>
 
             <AdminCard
-              title="Body"
-              subtitle="Headings and paragraphs"
+              title={at("Body")}
+              subtitle={at("Headings and paragraphs")}
               actions={
                 <button
                   type="button"
@@ -323,8 +321,7 @@ export default function AdminEditBlogPostPage() {
                   className={adminButton.secondary}
                 >
                   <Plus className="h-4 w-4" />
-                  Add section
-                </button>
+                  {at("Add section")}</button>
               }
             >
               <div className="space-y-3">
@@ -337,7 +334,7 @@ export default function AdminEditBlogPostPage() {
                       <input
                         value={section.heading}
                         onChange={(e) => updateSection(index, { heading: e.target.value })}
-                        placeholder="Section heading"
+                        placeholder={at("Section heading")}
                         className={cn(adminInput, 'flex-1 font-bold')}
                       />
                       <span className="flex shrink-0 items-center">
@@ -359,21 +356,21 @@ export default function AdminEditBlogPostPage() {
           </div>
 
           <div className="space-y-3">
-            <AdminCard title="Publishing">
+            <AdminCard title={at("Publishing")}>
               <div className="space-y-3.5">
-                <FormField label="Status / Moderation">
+                <FormField label={at("Status / Moderation")}>
                   <select
                     value={draft.status || 'published'}
                     onChange={(e) => { setDraft({ ...draft, status: e.target.value as any }); setSaved(false); }}
                     className={adminInput}
                   >
-                    <option value="published">🟢 Published</option>
-                    <option value="pending">🟡 Pending Verification</option>
-                    <option value="rejected">🔴 Needs Revision (Rejected)</option>
-                    <option value="draft">⚪ Draft</option>
+                    <option value="published">{at("🟢 Published")}</option>
+                    <option value="pending">{at("🟡 Pending Verification")}</option>
+                    <option value="rejected">{at("🔴 Needs Revision (Rejected)")}</option>
+                    <option value="draft">{at("⚪ Draft")}</option>
                   </select>
                 </FormField>
-                <FormField label="Category">
+                <FormField label={at("Category")}>
                   <select
                     value={draft.category}
                     onChange={(e) => { setDraft({ ...draft, category: e.target.value as any }); setSaved(false); }}
@@ -382,26 +379,26 @@ export default function AdminEditBlogPostPage() {
                     {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </FormField>
-                <FormField label="Publish date">
+                <FormField label={at("Publish date")}>
                   <input type="date" value={draft.publishedAt} onChange={(e) => { setDraft({ ...draft, publishedAt: e.target.value }); setSaved(false); }} className={adminInput} />
                 </FormField>
-                <Toggle checked={draft.featured || false} onChange={(val) => { setDraft({ ...draft, featured: val }); setSaved(false); }} label="Feature on /blog" />
+                <Toggle checked={draft.featured || false} onChange={(val) => { setDraft({ ...draft, featured: val }); setSaved(false); }} label={at("Feature on /blog")} />
               </div>
             </AdminCard>
 
-            <AdminCard title="Author">
+            <AdminCard title={at("Author")}>
               <div className="space-y-3.5">
-                <FormField label="Name" required error={errors.author}>
+                <FormField label={at("Name")} required error={errors.author}>
                   <input value={draft.author} onChange={(e) => { setDraft({ ...draft, author: e.target.value }); setSaved(false); }} className={adminInput} />
                 </FormField>
-                <FormField label="Role">
+                <FormField label={at("Role")}>
                   <input value={draft.authorRole} onChange={(e) => { setDraft({ ...draft, authorRole: e.target.value }); setSaved(false); }} className={adminInput} />
                 </FormField>
               </div>
             </AdminCard>
 
-            <AdminCard title="Cover image">
-              <FormField label="Image URL">
+            <AdminCard title={at("Cover image")}>
+              <FormField label={at("Image URL")}>
                 <input value={draft.cover} onChange={(e) => { setDraft({ ...draft, cover: e.target.value }); setSaved(false); }} className={adminInput} />
               </FormField>
               {draft.cover && <img src={draft.cover} alt="" className="mt-3 h-32 w-full rounded-xl object-cover border border-slate-200" />}
@@ -413,7 +410,7 @@ export default function AdminEditBlogPostPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-purple-600">
               <Languages className="h-5 w-5" />
-              <span className="text-[14px] font-black uppercase tracking-wider">Localization</span>
+              <span className="text-[14px] font-black uppercase tracking-wider">{at("Localization")}</span>
             </div>
             <button
               type="button"
@@ -422,8 +419,7 @@ export default function AdminEditBlogPostPage() {
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-50 text-[13px] font-bold text-purple-600 hover:bg-purple-100 transition-colors disabled:opacity-50"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              Auto-translate All
-            </button>
+              {at("Auto-translate All")}</button>
           </div>
 
           <div className="space-y-4">
@@ -448,7 +444,7 @@ export default function AdminEditBlogPostPage() {
                   <div className="space-y-5">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-1.5">
-                        <label className="text-[11px] font-black uppercase tracking-wider text-slate-400">Title</label>
+                        <label className="text-[11px] font-black uppercase tracking-wider text-slate-400">{at("Title")}</label>
                         <input
                           value={titleT}
                           onChange={(e) => {
@@ -462,7 +458,7 @@ export default function AdminEditBlogPostPage() {
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-[11px] font-black uppercase tracking-wider text-slate-400">Category Name</label>
+                        <label className="text-[11px] font-black uppercase tracking-wider text-slate-400">{at("Category Name")}</label>
                         <input
                           value={categoryT}
                           onChange={(e) => {
@@ -478,7 +474,7 @@ export default function AdminEditBlogPostPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-[11px] font-black uppercase tracking-wider text-slate-400">Excerpt</label>
+                      <label className="text-[11px] font-black uppercase tracking-wider text-slate-400">{at("Excerpt")}</label>
                       <textarea
                         value={excerptT}
                         onChange={(e) => {
@@ -494,7 +490,7 @@ export default function AdminEditBlogPostPage() {
                     </div>
 
                     <div className="space-y-3 pt-2">
-                       <label className="text-[11px] font-black uppercase tracking-wider text-slate-400">Body Content</label>
+                       <label className="text-[11px] font-black uppercase tracking-wider text-slate-400">{at("Body Content")}</label>
                        {parsedBody.map((section, sIdx) => (
                          <div key={sIdx} className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
                            <input
@@ -508,7 +504,7 @@ export default function AdminEditBlogPostPage() {
                                else next.push({ tableName: 'blog_posts', recordId: draft.slug!, fieldName: 'body', locale: lang.code, text: JSON.stringify(nextBody) });
                                setDraft({ ...draft, translations: next });
                              }}
-                             placeholder="Section heading"
+                             placeholder={at("Section heading")}
                              className={cn(adminInput, "bg-white font-bold text-[12.5px]")}
                            />
                            <textarea
@@ -547,8 +543,7 @@ export default function AdminEditBlogPostPage() {
                         }}
                         className="text-[12px] font-bold text-purple-600 hover:text-purple-700"
                       >
-                        Save {lang.name} only
-                      </button>
+                        {at("Save")}{lang.name} {at("only")}</button>
                     </div>
                   </div>
                 </AdminCard>

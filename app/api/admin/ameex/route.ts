@@ -1,0 +1,65 @@
+import { trackingForOrders, trackingForCodes } from '@/lib/ameex/order-tracking';
+import { NextResponse } from 'next/server';
+import { getAdminSessionUser } from '@/lib/db/admin-session';
+import { listOrders } from '@/lib/db/queries';
+import { allowVerifiedRetry, checkConnection, cities, credentials, linkParcel, listParcels, publicSettings, saveParcelDetails, saveAndVerifySettings } from '@/lib/ameex/service';
+import { AmeexError, requestAmeex } from '@/lib/ameex/client';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(request: Request) {
+  if (!(await getAdminSessionUser())?.email) return NextResponse.json({ error: 'Sign in as an admin.' }, { status: 401 });
+  try {
+    const action = new URL(request.url).searchParams.get('action');
+    if (action === 'cities') return NextResponse.json({ cities: await cities() });
+    if (action === 'statuses') return NextResponse.json({ data: await requestAmeex(credentials(), 'Parcels/Statuts') });
+    if (action === 'settings') return NextResponse.json({ settings: publicSettings() });
+    if (action === 'connection') return NextResponse.json({ settings: await checkConnection() });
+    const parcels = listParcels();
+    const orders = listOrders();
+    const tracking = await trackingForOrders(orders);
+    return NextResponse.json({ settings: publicSettings(), parcels, orders: orders.map(order => ({ ...order, ameexTracking: tracking.get(order.id) })) }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) { return failure(error); }
+}
+
+export async function POST(request: Request) {
+  if (!(await getAdminSessionUser())?.email) return NextResponse.json({ error: 'Sign in as an admin.' }, { status: 401 });
+  try {
+    const input = await request.json();
+    if (input.action === 'settings') {
+      if (typeof input.apiId !== 'string' || typeof input.enabled !== 'boolean' || (input.apiKey !== undefined && typeof input.apiKey !== 'string')) throw new AmeexError('Invalid settings.');
+      if (!/^\d{1,30}$/.test(input.apiId.trim()) || (input.apiKey && !/^[\x21-\x7e]{1,500}$/.test(input.apiKey))) throw new AmeexError('Enter a valid API ID and API key.');
+      return NextResponse.json({ settings: await saveAndVerifySettings(input) });
+    }
+    if (input.action === 'details') {
+      if (typeof input.orderId !== 'string' || typeof input.city !== 'string' || typeof input.comment !== 'string' || input.comment.length > 1000) throw new AmeexError('Invalid parcel details.');
+      if (!(await cities()).some(city => city.id === input.city)) throw new AmeexError('Choose a city from Ameex.');
+      saveParcelDetails(input.orderId, input.city, input.comment);
+      return NextResponse.json({ ok: true });
+    }
+    if (input.action === 'link') {
+      if (typeof input.orderId !== 'string' || typeof input.code !== 'string' || !/^[A-Za-z0-9_-]{6,100}$/.test(input.code.trim())) throw new AmeexError('Enter a valid parcel code.');
+      await linkParcel(input.orderId, input.code.trim());
+      return NextResponse.json({ ok: true });
+    }
+    if (input.action === 'verifiedRetry') {
+      if (typeof input.orderId !== 'string' || input.confirmedAbsent !== true) throw new AmeexError('First verify that no parcel exists for this order in Ameex.');
+      allowVerifiedRetry(input.orderId);
+      return NextResponse.json({ ok: true });
+    }
+    if (['tracking', 'massTracking', 'massInfo'].includes(input.action)) {
+      if (typeof input.codes !== 'string') throw new AmeexError('Enter parcel codes.');
+      const codes = [...new Set(input.codes.trim().split(/[\s,;]+/).filter(Boolean))] as string[];
+      if (!codes.length || codes.length > 100 || codes.some(code => !/^[A-Za-z0-9_-]{1,100}$/.test(code))) throw new AmeexError('Enter 1–100 valid parcel codes.');
+      if (input.action === 'tracking' && codes.length !== 1) throw new AmeexError('Single tracking requires one code.');
+      if (input.action !== 'massInfo') return NextResponse.json({ tracking: await trackingForCodes(codes, true) });
+      const data = await requestAmeex(credentials(), 'Parcels/MassInfo', { codes: codes.join(',') });
+      return NextResponse.json({ data });
+    }
+    throw new AmeexError('Unknown Ameex action.');
+  } catch (error) { return failure(error); }
+}
+
+function failure(error: unknown) {
+  return NextResponse.json({ error: error instanceof AmeexError ? error.message : 'Unable to complete the Ameex request.' }, { status: error instanceof AmeexError ? 400 : 500 });
+}

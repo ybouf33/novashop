@@ -37,6 +37,7 @@ export async function POST(request: Request) {
 
     try {
       await sendEmail({
+            purpose: 'auth',
         to: email,
         subject: `[Reminder] Invitation to join VegasTech Admin (${role})`,
         body: `You have a pending invitation to join VegasTech Admin as ${role}.\n\nClick the link below to set up your account and password. This link will expire in 24 hours.\n\n${inviteUrl}`,

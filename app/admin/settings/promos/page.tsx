@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import {
@@ -55,6 +57,7 @@ const PRESET_IMAGES = [
 ];
 
 export default function AdminPromoCardsPage() {
+  const at = useAdminTranslation();
   const [cards, setCards] = useState<DbPromoCard[]>([]);
   const [languages, setLanguages] = useState<DbLanguage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -246,7 +249,7 @@ export default function AdminPromoCardsPage() {
         return (
           <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-600">
             <Globe className="w-3.5 h-3.5 text-slate-400" />
-            <span>{trCount} translated</span>
+            <span>{trCount} {" " + at("translated")}</span>
           </span>
         );
       },
@@ -265,7 +268,7 @@ export default function AdminPromoCardsPage() {
             });
             await load();
           }}
-          label=""
+          label={at("")}
         />
       ),
     },
@@ -278,7 +281,7 @@ export default function AdminPromoCardsPage() {
           <button
             type="button"
             onClick={() => translateOne(c)}
-            title="Auto-translate with AI"
+            title={at("Auto-translate with AI")}
             className="p-1.5 text-slate-400 hover:text-purple-600 rounded-lg hover:bg-slate-100 transition-colors"
           >
             <Sparkles className="w-4 h-4" />
@@ -308,14 +311,13 @@ export default function AdminPromoCardsPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Homepage Promo Cards"
-        subtitle="Customize the 3 special offer promotional cards on the storefront homepage, including images, banners, and multilingual translations."
+        title={at("Homepage Promo Cards")}
+        subtitle={at("Customize the 3 special offer promotional cards on the storefront homepage, including images, banners, and multilingual translations.")}
         actions={
           <div className="flex items-center gap-2">
             <Link href="/admin/settings" className={adminButton.ghost}>
               <ArrowLeft className="w-4 h-4" />
-              Settings
-            </Link>
+              {at("Settings")}</Link>
             <button
               type="button"
               onClick={() => {
@@ -338,8 +340,7 @@ export default function AdminPromoCardsPage() {
               className={adminButton.primary}
             >
               <Plus className="w-4 h-4" />
-              Add Promo Card
-            </button>
+              {at("Add Promo Card")}</button>
           </div>
         }
       />
@@ -363,12 +364,12 @@ export default function AdminPromoCardsPage() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatCard label="Total Promo Cards" value={String(cards.length)} icon={Palette} />
-        <StatCard label="Active on Storefront" value={String(activeCount)} icon={Eye} />
-        <StatCard label="Languages Supported" value={String(languages.length)} icon={Globe} />
+        <StatCard label={at("Total Promo Cards")} value={String(cards.length)} icon={Palette} />
+        <StatCard label={at("Active on Storefront")} value={String(activeCount)} icon={Eye} />
+        <StatCard label={at("Languages Supported")} value={String(languages.length)} icon={Globe} />
       </div>
 
-      <AdminCard title="Promo Cards List" subtitle="Drag or edit the 3 promotional cards shown in the storefront feed.">
+      <AdminCard title={at("Promo Cards List")} subtitle={at("Drag or edit the 3 promotional cards shown in the storefront feed.")}>
         <DataTable<DbPromoCard>
           columns={columns}
           rows={cards}
@@ -377,8 +378,8 @@ export default function AdminPromoCardsPage() {
           empty={
             <EmptyState
               icon={Palette}
-              title="No promo cards"
-              body="Create your first promotional card to feature special offers on the homepage."
+              title={at("No promo cards")}
+              body={at("Create your first promotional card to feature special offers on the homepage.")}
             />
           }
         />
@@ -389,8 +390,8 @@ export default function AdminPromoCardsPage() {
         <Modal
           open={!!editingCard}
           onClose={() => setEditingCard(null)}
-          title={editingCard.id ? 'Edit Promo Card' : 'New Promo Card'}
-          subtitle="Configure the card banner content, visuals, and multilingual localizations."
+          title={editingCard.id ? at("Edit Promo Card") : at("New Promo Card")}
+          subtitle={at("Configure the card banner content, visuals, and multilingual localizations.")}
           width="max-w-2xl"
         >
           <form onSubmit={handleSave} className="space-y-5">
@@ -416,7 +417,7 @@ export default function AdminPromoCardsPage() {
             {/* Live Preview of Current Config */}
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
               <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2.5">
-                Live Card Preview ({selectedLang.toUpperCase()})
+                {at("Live Card Preview (")}{selectedLang.toUpperCase()})
               </p>
               {(() => {
                 const theme =
@@ -455,74 +456,74 @@ export default function AdminPromoCardsPage() {
 
             {/* Content Fields */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField label="Badge Text">
+              <FormField label={at("Badge Text")}>
                 <input
                   type="text"
                   required
                   value={getTranslationVal('badge', selectedLang)}
                   onChange={(e) => setTranslationVal('badge', selectedLang, e.target.value)}
                   className={adminInput}
-                  placeholder="e.g. Flash Sale / Free Shipping"
+                  placeholder={at("e.g. Flash Sale / Free Shipping")}
                 />
               </FormField>
 
-              <FormField label="Card Title / Headline">
+              <FormField label={at("Card Title / Headline")}>
                 <input
                   type="text"
                   required
                   value={getTranslationVal('title', selectedLang)}
                   onChange={(e) => setTranslationVal('title', selectedLang, e.target.value)}
                   className={adminInput}
-                  placeholder="e.g. Limited time deals"
+                  placeholder={at("e.g. Limited time deals")}
                 />
               </FormField>
 
-              <FormField label="Subtitle / Note">
+              <FormField label={at("Subtitle / Note")}>
                 <input
                   type="text"
                   value={getTranslationVal('subtitle', selectedLang)}
                   onChange={(e) => setTranslationVal('subtitle', selectedLang, e.target.value)}
                   className={adminInput}
-                  placeholder="e.g. Up to 50% OFF / On orders over $50"
+                  placeholder={at("e.g. Up to 50% OFF / On orders over $50")}
                 />
               </FormField>
 
-              <FormField label="Discount / Extra Badge">
+              <FormField label={at("Discount / Extra Badge")}>
                 <input
                   type="text"
                   value={getTranslationVal('discountText', selectedLang)}
                   onChange={(e) => setTranslationVal('discountText', selectedLang, e.target.value)}
                   className={adminInput}
-                  placeholder="e.g. 2026 Collection / 02:45:18"
+                  placeholder={at("e.g. 2026 Collection / 02:45:18")}
                 />
               </FormField>
 
-              <FormField label="CTA Button Text">
+              <FormField label={at("CTA Button Text")}>
                 <input
                   type="text"
                   required
                   value={getTranslationVal('ctaText', selectedLang)}
                   onChange={(e) => setTranslationVal('ctaText', selectedLang, e.target.value)}
                   className={adminInput}
-                  placeholder="Shop now"
+                  placeholder={at("Shop now")}
                 />
               </FormField>
 
-              <FormField label="CTA Link Destination">
+              <FormField label={at("CTA Link Destination")}>
                 <input
                   type="text"
                   required
                   value={editingCard.ctaLink || '/deals'}
                   onChange={(e) => setEditingCard((prev) => ({ ...prev, ctaLink: e.target.value }))}
                   className={adminInput}
-                  placeholder="/deals or /products"
+                  placeholder={at("/deals or /products")}
                 />
               </FormField>
             </div>
 
             {/* Gradient Theme & Card Type (English only settings) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-              <FormField label="Background Gradient Theme">
+              <FormField label={at("Background Gradient Theme")}>
                 <select
                   value={editingCard.bgGradient || 'rose'}
                   onChange={(e) => setEditingCard((prev) => ({ ...prev, bgGradient: e.target.value }))}
@@ -536,27 +537,27 @@ export default function AdminPromoCardsPage() {
                 </select>
               </FormField>
 
-              <FormField label="Card Visual Type">
+              <FormField label={at("Card Visual Type")}>
                 <select
                   value={editingCard.cardType || 'badge'}
                   onChange={(e) => setEditingCard((prev) => ({ ...prev, cardType: e.target.value }))}
                   className={adminInput}
                 >
-                  <option value="countdown">Countdown Timer (Flash Sale)</option>
-                  <option value="badge">Standard Badge & CTA</option>
+                  <option value="countdown">{at("Countdown Timer (Flash Sale)")}</option>
+                  <option value="badge">{at("Standard Badge & CTA")}</option>
                 </select>
               </FormField>
             </div>
 
             {/* Image URL & Preset Selection */}
-            <FormField label="Card Image URL">
+            <FormField label={at("Card Image URL")}>
               <input
                 type="url"
                 required
                 value={editingCard.image || ''}
                 onChange={(e) => setEditingCard((prev) => ({ ...prev, image: e.target.value }))}
                 className={adminInput}
-                placeholder="https://images.unsplash.com/..."
+                placeholder={at("https://images.unsplash.com/...")}
               />
               <div className="mt-2 flex flex-wrap gap-2">
                 {PRESET_IMAGES.map((preset) => (
@@ -577,7 +578,7 @@ export default function AdminPromoCardsPage() {
               <Toggle
                 checked={editingCard.active ?? true}
                 onChange={(next) => setEditingCard((prev) => ({ ...prev, active: next }))}
-                label="Active on Storefront"
+                label={at("Active on Storefront")}
               />
 
               <div className="flex items-center gap-2">
@@ -586,12 +587,10 @@ export default function AdminPromoCardsPage() {
                   onClick={() => setEditingCard(null)}
                   className={adminButton.secondary}
                 >
-                  Cancel
-                </button>
+                  {at("Cancel")}</button>
                 <button type="submit" disabled={busy} className={adminButton.primary}>
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  Save Promo Card
-                </button>
+                  {at("Save Promo Card")}</button>
               </div>
             </div>
           </form>

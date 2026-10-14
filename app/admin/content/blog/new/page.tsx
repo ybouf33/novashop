@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -86,6 +88,7 @@ function paragraphsOf(section: Section) {
 }
 
 export default function AdminNewBlogPostPage() {
+  const at = useAdminTranslation();
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [saved, setSaved] = useState(false);
@@ -181,22 +184,20 @@ export default function AdminNewBlogPostPage() {
         className="mb-3 inline-flex items-center gap-1.5 text-[12px] font-bold text-slate-400 transition-colors hover:text-purple-600"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        Back to posts
-      </Link>
+        {at("Back to posts")}</Link>
 
+      <Link href="/admin/content/blog/product" className="mb-4 inline-flex rounded-xl bg-purple-50 px-4 py-3 text-sm font-bold text-purple-700">{at("Generate from a product in all languages →")}</Link>
       <AdminPageHeader
-        title="New post"
-        subtitle="Headings and paragraphs, matching the structure app/blog/[slug] renders."
+        title={at("New post")}
+        subtitle={at("Headings and paragraphs, matching the structure app/blog/[slug] renders.")}
         actions={
           <>
             <span className="hidden items-center gap-1.5 text-[11.5px] font-bold text-slate-400 sm:flex">
               <Clock className="h-3.5 w-3.5" />
-              {words} words · {readMinutes} min read
-            </span>
+              {words} {" " + at("words ·") + " "}{readMinutes} {at("min read")}</span>
             <button type="submit" className={adminButton.primary} disabled={busy}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Publish
-            </button>
+              {at("Publish")}</button>
           </>
         }
       />
@@ -204,8 +205,7 @@ export default function AdminNewBlogPostPage() {
       {saved && (
         <p className="mb-3 flex items-start gap-2 rounded-xl bg-emerald-50 px-3.5 py-3 text-[12px] font-bold leading-relaxed text-emerald-800">
           <Check className="mt-0.5 h-4 w-4 shrink-0" />
-          Post published successfully! Redirecting to the list...
-        </p>
+          {at("Post published successfully! Redirecting to the list...")}</p>
       )}
 
       {error && (
@@ -222,9 +222,9 @@ export default function AdminNewBlogPostPage() {
 
       <div className="grid gap-3 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
-          <AdminCard title="Basics">
+          <AdminCard title={at("Basics")}>
             <div className="space-y-3.5">
-              <FormField label="Title" required error={errors.title}>
+              <FormField label={at("Title")} required error={errors.title}>
                 <input
                   value={draft.title}
                   onChange={(event) => {
@@ -238,29 +238,29 @@ export default function AdminNewBlogPostPage() {
                     }));
                     setSaved(false);
                   }}
-                  placeholder="The 12-piece capsule wardrobe that actually works"
+                  placeholder={at("The 12-piece capsule wardrobe that actually works")}
                   className={adminInput}
                 />
               </FormField>
 
               <FormField
-                label="Slug"
+                label={at("Slug")}
                 error={errors.slug}
-                hint={draft.slug ? `/blog/${draft.slug}` : 'Generated from the title.'}
+                hint={draft.slug ? `/blog/${draft.slug}` : at("Generated from the title.")}
               >
                 <input
                   value={draft.slug}
                   onChange={(event) => set('slug', slugify(event.target.value))}
-                  placeholder="capsule-wardrobe"
+                  placeholder={at("capsule-wardrobe")}
                   className={cn(adminInput, 'font-mono')}
                 />
               </FormField>
 
               <FormField
-                label="Excerpt"
+                label={at("Excerpt")}
                 required
                 error={errors.excerpt}
-                hint="Two sentences. Shown on the blog grid and in search results."
+                hint={at("Two sentences. Shown on the blog grid and in search results.")}
               >
                 <textarea
                   value={draft.excerpt}
@@ -273,7 +273,7 @@ export default function AdminNewBlogPostPage() {
           </AdminCard>
 
           <AdminCard
-            title="Body"
+            title={at("Body")}
             subtitle={`${draft.sections.length} section${draft.sections.length === 1 ? '' : 's'} · blank line starts a new paragraph`}
             actions={
               <button
@@ -284,8 +284,7 @@ export default function AdminNewBlogPostPage() {
                 className={adminButton.secondary}
               >
                 <Plus className="h-4 w-4" />
-                Add section
-              </button>
+                {at("Add section")}</button>
             }
           >
             <div className="space-y-3">
@@ -301,7 +300,7 @@ export default function AdminNewBlogPostPage() {
                     <input
                       value={section.heading}
                       onChange={(event) => updateSection(index, { heading: event.target.value })}
-                      placeholder="Section heading"
+                      placeholder={at("Section heading")}
                       className={cn(adminInput, 'flex-1 font-bold')}
                     />
                     <span className="flex shrink-0 items-center">
@@ -345,7 +344,7 @@ export default function AdminNewBlogPostPage() {
                     onChange={(event) => updateSection(index, { text: event.target.value })}
                     rows={5}
                     placeholder={
-                      'Write the section here.\n\nLeave a blank line between paragraphs.'
+                      at("Write the section here.\n\nLeave a blank line between paragraphs.")
                     }
                     className={cn(
                       adminInput,
@@ -353,15 +352,14 @@ export default function AdminNewBlogPostPage() {
                     )}
                   />
                   <p className="mt-1.5 text-[11px] font-bold text-slate-400">
-                    {paragraphsOf(section).length} paragraph
-                    {paragraphsOf(section).length === 1 ? '' : 's'}
+                    {paragraphsOf(section).length} {at("paragraph")}{paragraphsOf(section).length === 1 ? '' : 's'}
                   </p>
                 </div>
               ))}
             </div>
           </AdminCard>
 
-          <AdminCard title="Preview" subtitle="How app/blog/[slug] will render the article.">
+          <AdminCard title={at("Preview")} subtitle={at("How app/blog/[slug] will render the article.")}>
             <article className="rounded-xl border border-slate-200 p-4">
               <p className="text-[10.5px] font-black uppercase tracking-wider text-purple-600">
                 {draft.category}
@@ -372,8 +370,7 @@ export default function AdminNewBlogPostPage() {
               <p className="mt-1.5 text-[11.5px] font-bold text-slate-400">
                 {draft.author || 'Author name'}
                 {draft.authorRole ? `, ${draft.authorRole}` : ''} · {draft.publishedAt} ·{' '}
-                {readMinutes} min read
-              </p>
+                {readMinutes} {at("min read")}</p>
               {draft.excerpt && (
                 <p className="mt-3 text-[13px] font-semibold leading-relaxed text-slate-600">
                   {draft.excerpt}
@@ -410,8 +407,7 @@ export default function AdminNewBlogPostPage() {
                 })}
                 {words === 0 && (
                   <p className="text-[12px] font-medium italic text-slate-400">
-                    The body preview fills in as you write.
-                  </p>
+                    {at("The body preview fills in as you write.")}</p>
                 )}
               </div>
             </article>
@@ -419,22 +415,22 @@ export default function AdminNewBlogPostPage() {
         </div>
 
         <div className="space-y-3">
-          <AdminCard title="Publishing">
+          <AdminCard title={at("Publishing")}>
             <div className="space-y-3.5">
-              <FormField label="Status / Moderation">
+              <FormField label={at("Status / Moderation")}>
                 <select
                   value={draft.status}
                   onChange={(event) => set('status', event.target.value as any)}
                   className={adminInput}
                 >
-                  <option value="published">🟢 Published</option>
-                  <option value="pending">🟡 Pending Verification</option>
-                  <option value="rejected">🔴 Needs Revision (Rejected)</option>
-                  <option value="draft">⚪ Draft</option>
+                  <option value="published">{at("🟢 Published")}</option>
+                  <option value="pending">{at("🟡 Pending Verification")}</option>
+                  <option value="rejected">{at("🔴 Needs Revision (Rejected)")}</option>
+                  <option value="draft">{at("⚪ Draft")}</option>
                 </select>
               </FormField>
 
-              <FormField label="Category">
+              <FormField label={at("Category")}>
                 <select
                   value={draft.category}
                   onChange={(event) => set('category', event.target.value as Category)}
@@ -448,7 +444,7 @@ export default function AdminNewBlogPostPage() {
                 </select>
               </FormField>
 
-              <FormField label="Publish date" hint="A future date shows as scheduled.">
+              <FormField label={at("Publish date")} hint={at("A future date shows as scheduled.")}>
                 <input
                   type="date"
                   value={draft.publishedAt}
@@ -460,20 +456,20 @@ export default function AdminNewBlogPostPage() {
               <Toggle
                 checked={draft.featured}
                 onChange={(next) => set('featured', next)}
-                label="Feature on /blog"
-                description="Pins the post to the top of the archive."
+                label={at("Feature on /blog")}
+                description={at("Pins the post to the top of the archive.")}
               />
 
               <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5">
-                <span className="text-[11.5px] font-bold text-slate-500">Reading time</span>
+                <span className="text-[11.5px] font-bold text-slate-500">{at("Reading time")}</span>
                 <StatusBadge label={`${readMinutes} min`} tone="purple" />
               </div>
             </div>
           </AdminCard>
 
-          <AdminCard title="Author">
+          <AdminCard title={at("Author")}>
             <div className="space-y-3.5">
-              <FormField label="Name" required error={errors.author}>
+              <FormField label={at("Name")} required error={errors.author}>
                 <input
                   value={draft.author}
                   onChange={(event) => {
@@ -488,7 +484,7 @@ export default function AdminNewBlogPostPage() {
                     setSaved(false);
                   }}
                   list="admin-blog-authors"
-                  placeholder="Amara Sen"
+                  placeholder={at("Amara Sen")}
                   className={adminInput}
                 />
                 <datalist id="admin-blog-authors">
@@ -498,23 +494,23 @@ export default function AdminNewBlogPostPage() {
                 </datalist>
               </FormField>
 
-              <FormField label="Role" hint="Shown under the byline.">
+              <FormField label={at("Role")} hint={at("Shown under the byline.")}>
                 <input
                   value={draft.authorRole}
                   onChange={(event) => set('authorRole', event.target.value)}
-                  placeholder="Style editor"
+                  placeholder={at("Style editor")}
                   className={adminInput}
                 />
               </FormField>
             </div>
           </AdminCard>
 
-          <AdminCard title="Cover image">
-            <FormField label="Image URL" hint="Unsplash delivery URLs work well.">
+          <AdminCard title={at("Cover image")}>
+            <FormField label={at("Image URL")} hint={at("Unsplash delivery URLs work well.")}>
               <input
                 value={draft.cover}
                 onChange={(event) => set('cover', event.target.value)}
-                placeholder="https://images.unsplash.com/…"
+                placeholder={at("https://images.unsplash.com/…")}
                 className={adminInput}
               />
             </FormField>
@@ -524,7 +520,7 @@ export default function AdminNewBlogPostPage() {
               ) : (
                 <div className="flex h-32 flex-col items-center justify-center gap-1.5 text-slate-300">
                   <ImagePlus className="h-6 w-6" />
-                  <span className="text-[11px] font-bold">No cover yet</span>
+                  <span className="text-[11px] font-bold">{at("No cover yet")}</span>
                 </div>
               )}
             </div>
@@ -535,8 +531,7 @@ export default function AdminNewBlogPostPage() {
       <div className="sticky bottom-0 -mx-4 mt-4 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:hidden">
         <button type="submit" className={cn(adminButton.primary, 'w-full justify-center')}>
           <Save className="h-4 w-4" />
-          Publish post
-        </button>
+          {at("Publish post")}</button>
       </div>
     </form>
   );

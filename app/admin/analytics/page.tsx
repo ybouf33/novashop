@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -63,6 +65,7 @@ const DEVICES = [
 ];
 
 export default function AdminAnalyticsPage() {
+  const at = useAdminTranslation();
   const [range, setRange] = useState<Range>('12m');
 
   const series = useMemo(() => seriesFor(range), [range]);
@@ -73,8 +76,8 @@ export default function AdminAnalyticsPage() {
   return (
     <>
       <AdminPageHeader
-        title="Analytics"
-        subtitle="Traffic, conversion and revenue for the storefront."
+        title={at("Analytics")}
+        subtitle={at("Traffic, conversion and revenue for the storefront.")}
         actions={
           <div className="flex rounded-xl border border-slate-200 bg-white p-0.5">
             {RANGES.map((option) => (
@@ -90,7 +93,7 @@ export default function AdminAnalyticsPage() {
                     : 'text-slate-500 hover:text-purple-600'
                 )}
               >
-                {option.label}
+                {at(option.label)}
               </button>
             ))}
           </div>
@@ -117,7 +120,7 @@ export default function AdminAnalyticsPage() {
 
       <div className="mt-3 grid gap-3 xl:grid-cols-3">
         <AdminCard
-          title="Revenue and orders"
+          title={at("Revenue and orders")}
           subtitle={`${formatCurrency(revenue)} from ${formatNumber(orders)} orders`}
           className="xl:col-span-2"
         >
@@ -138,12 +141,10 @@ export default function AdminAnalyticsPage() {
             format={(value) => formatCompact(value)}
           />
           <p className="mt-2 text-[11px] font-medium leading-relaxed text-slate-400">
-            Orders are scaled ×60 so both lines share one axis — the tooltip figures are
-            the scaled values, not raw order counts.
-          </p>
+            {at("Orders are scaled ×60 so both lines share one axis — the tooltip figures are the scaled values, not raw order counts.")}</p>
         </AdminCard>
 
-        <AdminCard title="Traffic sources" subtitle="Share of sessions">
+        <AdminCard title={at("Traffic sources")} subtitle={at("Share of sessions")}>
           <div className="flex flex-col items-center gap-4">
             <DonutChart
               slices={TRAFFIC_SOURCES}
@@ -172,8 +173,8 @@ export default function AdminAnalyticsPage() {
 
       <div className="mt-3 grid gap-3 xl:grid-cols-3">
         <AdminCard
-          title="Sessions"
-          subtitle="Last 14 days, oldest first"
+          title={at("Sessions")}
+          subtitle={at("Last 14 days, oldest first")}
           className="xl:col-span-2"
         >
           <BarChart
@@ -182,7 +183,7 @@ export default function AdminAnalyticsPage() {
             format={(value) => formatCompact(value)}
           />
           <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
-            <span className="text-[11.5px] font-bold text-slate-400">Trend</span>
+            <span className="text-[11.5px] font-bold text-slate-400">{at("Trend")}</span>
             <span className="w-32">
               <Sparkline values={SESSION_SERIES} />
             </span>
@@ -195,7 +196,7 @@ export default function AdminAnalyticsPage() {
           </div>
         </AdminCard>
 
-        <AdminCard title="Devices" subtitle="Share of sessions">
+        <AdminCard title={at("Devices")} subtitle={at("Share of sessions")}>
           <div className="flex flex-col items-center gap-4">
             <DonutChart slices={DEVICES} centerLabel="Mobile" centerValue="68%" />
             <ul className="w-full space-y-2">
@@ -212,15 +213,13 @@ export default function AdminAnalyticsPage() {
               ))}
             </ul>
             <p className="text-[11px] font-medium leading-relaxed text-slate-400">
-              Mobile is more than two thirds of traffic, which is why the storefront is
-              built phone-first.
-            </p>
+              {at("Mobile is more than two thirds of traffic, which is why the storefront is built phone-first.")}</p>
           </div>
         </AdminCard>
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <AdminCard title="Conversion funnel" subtitle="Sessions through to purchase">
+        <AdminCard title={at("Conversion funnel")} subtitle={at("Sessions through to purchase")}>
           <ol className="space-y-3">
             {FUNNEL.map((step, index) => {
               const share = step.value / FUNNEL[0].value;
@@ -232,7 +231,7 @@ export default function AdminAnalyticsPage() {
                     <span className="text-[12.5px] font-bold text-slate-700">{step.label}</span>
                     <span className="shrink-0 text-[12.5px] font-black text-slate-900">
                       {formatNumber(step.value)}
-                      <span className="ml-1.5 font-bold text-slate-400">
+                      <span className="ms-1.5 font-bold text-slate-400">
                         {(share * 100).toFixed(1)}%
                       </span>
                     </span>
@@ -246,7 +245,7 @@ export default function AdminAnalyticsPage() {
                   {previous && (
                     <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-rose-500">
                       <ArrowDownRight className="h-3 w-3" />
-                      {(dropOff * 100).toFixed(1)}% drop from {previous.label.toLowerCase()}
+                      {(dropOff * 100).toFixed(1)}{at("% drop from") + " "}{previous.label.toLowerCase()}
                     </p>
                   )}
                 </li>
@@ -255,7 +254,7 @@ export default function AdminAnalyticsPage() {
           </ol>
         </AdminCard>
 
-        <AdminCard title="Revenue by category" subtitle="Share of the last 30 days">
+        <AdminCard title={at("Revenue by category")} subtitle={at("Share of the last 30 days")}>
           <ul className="space-y-3">
             {CATEGORY_SPLIT.map((slice) => (
               <li key={slice.label}>
@@ -282,8 +281,8 @@ export default function AdminAnalyticsPage() {
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <AdminCard
-          title="Top countries"
-          subtitle="Sessions and revenue"
+          title={at("Top countries")}
+          subtitle={at("Sessions and revenue")}
           bodyClassName="p-0"
         >
           <ul className="divide-y divide-slate-100">
@@ -303,13 +302,12 @@ export default function AdminAnalyticsPage() {
                     />
                   </span>
                 </span>
-                <span className="shrink-0 text-right">
+                <span className="shrink-0 text-end">
                   <span className="block text-[12.5px] font-black text-slate-900">
                     {formatCompact(row.sessions)}
                   </span>
                   <span className="block text-[11px] font-bold text-slate-400">
-                    {formatCompact(row.revenue)} rev
-                  </span>
+                    {formatCompact(row.revenue)} {at("rev")}</span>
                 </span>
               </li>
             ))}
@@ -317,13 +315,12 @@ export default function AdminAnalyticsPage() {
         </AdminCard>
 
         <AdminCard
-          title="Best performing products"
-          subtitle="By units sold"
+          title={at("Best performing products")}
+          subtitle={at("By units sold")}
           bodyClassName="p-0"
           actions={
             <Link href="/admin/products" className={adminButton.secondary}>
-              All products
-            </Link>
+              {at("All products")}</Link>
           }
         >
           <ul className="divide-y divide-slate-100">
@@ -346,7 +343,7 @@ export default function AdminAnalyticsPage() {
                     {product.brand} · {product.group}
                   </span>
                 </span>
-                <span className="shrink-0 text-right">
+                <span className="shrink-0 text-end">
                   <span className="block text-[12.5px] font-black text-slate-900">
                     {formatNumber(product.unitsSold)}
                   </span>
@@ -360,22 +357,22 @@ export default function AdminAnalyticsPage() {
         </AdminCard>
       </div>
 
-      <AdminCard title="Where these numbers come from" className="mt-3">
+      <AdminCard title={at("Where these numbers come from")} className="mt-3">
         <ul className="grid gap-3 sm:grid-cols-3">
           <SourceNote
             icon={Users}
-            title="Demo dataset"
-            body="Every figure on this page is static data in lib/admin/data.ts, so charts stay identical between server and client render."
+            title={at("Demo dataset")}
+            body={at("Every figure on this page is static data in lib/admin/data.ts, so charts stay identical between server and client render.")}
           />
           <SourceNote
             icon={MousePointerClick}
-            title="Real analytics"
-            body="Connect GA4 or Plausible on the Integrations page and the storefront starts sending live events."
+            title={at("Real analytics")}
+            body={at("Connect GA4 or Plausible on the Integrations page and the storefront starts sending live events.")}
           />
           <SourceNote
             icon={Globe2}
-            title="Search performance"
-            body="Search Console needs the verification token from Integrations plus the generated /sitemap.xml."
+            title={at("Search performance")}
+            body={at("Search Console needs the verification token from Integrations plus the generated /sitemap.xml.")}
           />
         </ul>
       </AdminCard>
@@ -392,13 +389,14 @@ function SourceNote({
   title: string;
   body: string;
 }) {
+  const at = useAdminTranslation();
   return (
     <li className="rounded-xl bg-slate-50 p-3.5">
       <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-purple-600">
         <Icon className="h-4 w-4" />
       </span>
-      <p className="mt-2 text-[12.5px] font-black text-slate-900">{title}</p>
-      <p className="mt-1 text-[11.5px] font-medium leading-relaxed text-slate-400">{body}</p>
+      <p className="mt-2 text-[12.5px] font-black text-slate-900">{at(title)}</p>
+      <p className="mt-1 text-[11.5px] font-medium leading-relaxed text-slate-400">{at(body)}</p>
     </li>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import {
@@ -49,6 +51,7 @@ const ACCENT_GRADIENTS = [
 ];
 
 export default function AdminBrandsPage() {
+  const at = useAdminTranslation();
   const [brands, setBrands] = useState<DbBrand[]>([]);
   const [languages, setLanguages] = useState<DbLanguage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -285,7 +288,7 @@ export default function AdminBrandsPage() {
       render: (row) => (
         <span className="whitespace-nowrap">
           <span className="font-bold text-slate-800">{row.productCount}</span>
-          <span className="text-[11px] text-slate-400"> · {row.liveCount} live</span>
+          <span className="text-[11px] text-slate-400"> · {row.liveCount} {" " + at("live")}</span>
         </span>
       ),
     },
@@ -333,7 +336,7 @@ export default function AdminBrandsPage() {
             });
             await load();
           }}
-          label=""
+          label={at("")}
         />
       ),
     },
@@ -351,7 +354,7 @@ export default function AdminBrandsPage() {
             });
             await load();
           }}
-          label=""
+          label={at("")}
         />
       ),
     },
@@ -364,7 +367,7 @@ export default function AdminBrandsPage() {
           <button
             type="button"
             onClick={() => translateOne(row)}
-            title="Auto-translate with AI"
+            title={at("Auto-translate with AI")}
             className="p-1.5 text-slate-400 hover:text-purple-600 rounded-lg hover:bg-slate-100 transition-colors"
           >
             <Sparkles className="w-4 h-4" />
@@ -394,14 +397,13 @@ export default function AdminBrandsPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Brands Management"
-        subtitle="Manage brands and manufacturers in your store, feature top labels in the storefront rail, and track sales revenue."
+        title={at("Brands Management")}
+        subtitle={at("Manage brands and manufacturers in your store, feature top labels in the storefront rail, and track sales revenue.")}
         actions={
           <div className="flex items-center gap-2">
             <Link href="/brands" className={adminButton.ghost} target="_blank">
               <ExternalLink className="w-4 h-4" />
-              View Storefront Rail
-            </Link>
+              {at("View Storefront Rail")}</Link>
             <button
               type="button"
               onClick={() => {
@@ -422,8 +424,7 @@ export default function AdminBrandsPage() {
               className={adminButton.primary}
             >
               <Plus className="h-4 w-4" />
-              New Brand
-            </button>
+              {at("New Brand")}</button>
           </div>
         }
       />
@@ -447,36 +448,36 @@ export default function AdminBrandsPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Total Brands" value={formatNumber(brands.length)} hint="in database" />
+        <StatCard label={at("Total Brands")} value={formatNumber(brands.length)} hint={at("in database")} />
         <StatCard
-          label="Top Brand"
+          label={at("Top Brand")}
           value={bestBrand ? bestBrand.name : '—'}
           hint={bestBrand ? `${formatCurrency(bestBrand.revenue)} revenue` : undefined}
         />
         <StatCard
-          label="Featured in Brand Rail"
+          label={at("Featured in Brand Rail")}
           value={formatNumber(featuredCount)}
-          hint="prominently shown on /brands"
+          hint={at("prominently shown on /brands")}
         />
       </div>
 
       <AdminCard
-        title="Brands Catalog"
-        subtitle="Every product assigned to a brand is automatically indexed for filtering in search and catalog."
+        title={at("Brands Catalog")}
+        subtitle={at("Every product assigned to a brand is automatically indexed for filtering in search and catalog.")}
       >
         <DataTable
           rows={brands}
           columns={columns}
           rowKey={(row) => row.id}
           searchable={(row) => `${row.name} ${row.category} ${row.description}`}
-          searchPlaceholder="Search brands…"
+          searchPlaceholder={at("Search brands…")}
           initialSort={{ key: 'revenue', dir: 'desc' }}
           pageSize={12}
           empty={
             <EmptyState
               icon={Tag}
-              title="No brands found"
-              body="Add your first brand or create products to populate the catalog."
+              title={at("No brands found")}
+              body={at("Add your first brand or create products to populate the catalog.")}
             />
           }
         />
@@ -487,8 +488,8 @@ export default function AdminBrandsPage() {
         <Modal
           open={!!editingBrand}
           onClose={() => setEditingBrand(null)}
-          title={editingBrand.id ? `Edit Brand: ${editingBrand.name}` : 'New Brand'}
-          subtitle="Configure brand profile, storefront visual accents, and translations."
+          title={editingBrand.id ? `Edit Brand: ${editingBrand.name}` : at("New Brand")}
+          subtitle={at("Configure brand profile, storefront visual accents, and translations.")}
           width="max-w-2xl"
         >
           <form onSubmit={handleSave} className="space-y-5">
@@ -514,7 +515,7 @@ export default function AdminBrandsPage() {
             {/* Live Storefront Card Preview */}
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
               <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2.5">
-                Storefront Brand Card Preview ({selectedLang.toUpperCase()})
+                {at("Storefront Brand Card Preview (")}{selectedLang.toUpperCase()})
               </p>
               <div className="relative overflow-hidden rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm max-w-sm mx-auto">
                 <div
@@ -546,39 +547,39 @@ export default function AdminBrandsPage() {
 
             {/* Content Fields */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField label="Brand Name" required>
+              <FormField label={at("Brand Name")} required>
                 <input
                   type="text"
                   required
                   value={getTranslationVal('name', selectedLang)}
                   onChange={(e) => setTranslationVal('name', selectedLang, e.target.value)}
                   className={adminInput}
-                  placeholder="e.g. Nike, Apple, Chanel"
+                  placeholder={at("e.g. Nike, Apple, Chanel")}
                 />
               </FormField>
 
-              <FormField label="Category / Tagline" required>
+              <FormField label={at("Category / Tagline")} required>
                 <input
                   type="text"
                   required
                   value={getTranslationVal('category', selectedLang)}
                   onChange={(e) => setTranslationVal('category', selectedLang, e.target.value)}
                   className={adminInput}
-                  placeholder="e.g. Footwear & Sportswear"
+                  placeholder={at("e.g. Footwear & Sportswear")}
                 />
               </FormField>
 
-              <FormField label="Website URL">
+              <FormField label={at("Website URL")}>
                 <input
                   type="text"
                   value={editingBrand.website || ''}
                   onChange={(e) => setEditingBrand((prev) => ({ ...prev, website: e.target.value }))}
                   className={adminInput}
-                  placeholder="https://brand.com"
+                  placeholder={at("https://brand.com")}
                 />
               </FormField>
 
-              <FormField label="Accent Gradient (Theme)">
+              <FormField label={at("Accent Gradient (Theme)")}>
                 <select
                   value={editingBrand.accent || 'from-orange-100 to-rose-100'}
                   onChange={(e) => setEditingBrand((prev) => ({ ...prev, accent: e.target.value }))}
@@ -593,26 +594,26 @@ export default function AdminBrandsPage() {
               </FormField>
             </div>
 
-            <FormField label="Brand Description">
+            <FormField label={at("Brand Description")}>
               <textarea
                 rows={2}
                 value={getTranslationVal('description', selectedLang)}
                 onChange={(e) => setTranslationVal('description', selectedLang, e.target.value)}
                 className={adminInput}
-                placeholder="Brief summary about the brand..."
+                placeholder={at("Brief summary about the brand...")}
               />
             </FormField>
 
             {/* Logo and Cover Uploads */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-              <FormField label="Brand Logo (Square Image)">
+              <FormField label={at("Brand Logo (Square Image)")}>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={editingBrand.logo || ''}
                     onChange={(e) => setEditingBrand((prev) => ({ ...prev, logo: e.target.value }))}
                     className={adminInput}
-                    placeholder="Logo URL or upload"
+                    placeholder={at("Logo URL or upload")}
                   />
                   <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition-colors hover:bg-purple-50 hover:text-purple-600">
                     {uploadingLogo ? (
@@ -631,14 +632,14 @@ export default function AdminBrandsPage() {
                 </div>
               </FormField>
 
-              <FormField label="Brand Cover / Sample Image">
+              <FormField label={at("Brand Cover / Sample Image")}>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={editingBrand.cover || ''}
                     onChange={(e) => setEditingBrand((prev) => ({ ...prev, cover: e.target.value }))}
                     className={adminInput}
-                    placeholder="Cover URL or upload"
+                    placeholder={at("Cover URL or upload")}
                   />
                   <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition-colors hover:bg-purple-50 hover:text-purple-600">
                     {uploadingCover ? (
@@ -663,14 +664,14 @@ export default function AdminBrandsPage() {
               <Toggle
                 checked={editingBrand.featured ?? false}
                 onChange={(next) => setEditingBrand((prev) => ({ ...prev, featured: next }))}
-                label="Featured Brand"
-                description="Show prominently in the top rail on /brands"
+                label={at("Featured Brand")}
+                description={at("Show prominently in the top rail on /brands")}
               />
               <Toggle
                 checked={editingBrand.active ?? true}
                 onChange={(next) => setEditingBrand((prev) => ({ ...prev, active: next }))}
-                label="Active Status"
-                description="Visible across the storefront"
+                label={at("Active Status")}
+                description={at("Visible across the storefront")}
               />
             </div>
 
@@ -681,12 +682,10 @@ export default function AdminBrandsPage() {
                 onClick={() => setEditingBrand(null)}
                 className={adminButton.secondary}
               >
-                Cancel
-              </button>
+                {at("Cancel")}</button>
               <button type="submit" disabled={busy} className={adminButton.primary}>
                 {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                Save Brand
-              </button>
+                {at("Save Brand")}</button>
             </div>
           </form>
         </Modal>

@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 /**
  * Hand-authored SVG charts. No charting library — the repo intentionally adds no
  * dependencies, and these only need to plot small static demo series.
@@ -83,6 +85,7 @@ export function AreaChart({
   height?: number;
   format?: (value: number) => string;
 }) {
+  const at = useAdminTranslation();
   const gradientId = useId();
   const width = 640;
   const plotHeight = height - 28; // leave room for the x-axis labels
@@ -99,7 +102,7 @@ export function AreaChart({
         preserveAspectRatio="none"
         className="h-[220px] w-full"
         role="img"
-        aria-label={`${series.map((s) => s.label).join(' and ')} by month`}
+        aria-label={`${series.map((s) => s.label).join(' and ')} over the selected period`}
       >
         <defs>
           {series.map((entry, index) => (
@@ -149,9 +152,9 @@ export function AreaChart({
       </svg>
 
       <div className="mt-1 flex justify-between px-0.5">
-        {labels.map((label) => (
+        {labels.filter((_, index) => index % Math.max(1, Math.ceil(labels.length / 7)) === 0 || index === labels.length - 1).map((label) => (
           <span key={label} className="text-[10px] font-bold text-slate-400">
-            {label}
+            {at(label)}
           </span>
         ))}
       </div>
@@ -186,6 +189,7 @@ export function BarChart({
   height?: number;
   format?: (value: number) => string;
 }) {
+  const at = useAdminTranslation();
   const max = Math.max(...values, 1);
 
   return (
@@ -207,9 +211,9 @@ export function BarChart({
         ))}
       </div>
       <div className="mt-2 flex gap-1.5 sm:gap-2">
-        {labels.map((label) => (
+        {labels.filter((_, index) => index % Math.max(1, Math.ceil(labels.length / 7)) === 0 || index === labels.length - 1).map((label) => (
           <span key={label} className="flex-1 text-center text-[9.5px] font-bold text-slate-400">
-            {label}
+            {at(label)}
           </span>
         ))}
       </div>

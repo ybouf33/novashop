@@ -1,5 +1,8 @@
 'use client';
 
+import { useLocale } from '@/context/LocaleContext';
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 /**
  * Mounts `AdminAuthProvider` here rather than in the root layout so the admin
  * session never exists on public pages, and guards every admin route behind it.
@@ -26,6 +29,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 }
 
 function AdminGuard({ children }: { children: React.ReactNode }) {
+  const at = useAdminTranslation();
+  const { locale, setLocale } = useLocale();
   const pathname = usePathname() ?? '';
   const router = useRouter();
   const { user, isLoading } = useAdminAuth();
@@ -51,7 +56,7 @@ function AdminGuard({ children }: { children: React.ReactNode }) {
   }, [user, isLoading, isLoginRoute, isPublicRoute, pathname, router]);
 
   if (isPublicRoute) {
-    return <>{children}</>;
+    return <><div className="fixed end-4 top-4 z-50"><select aria-label="Admin language / لغة لوحة الإدارة" value={locale} onChange={e => setLocale(e.target.value)} className="rounded-lg border border-slate-200 bg-white p-2"><option value="en">English</option><option value="ar">العربية</option></select></div>{children}</>;
   }
 
   // Reading the stored session is a client effect, so there is always one frame
@@ -62,7 +67,7 @@ function AdminGuard({ children }: { children: React.ReactNode }) {
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
           <p className="text-[12.5px] font-bold text-slate-400">
-            {isLoading ? 'Checking your session…' : 'Redirecting to sign in…'}
+            {isLoading ? at("Checking your session…") : at("Redirecting to sign in…")}
           </p>
         </div>
       </div>

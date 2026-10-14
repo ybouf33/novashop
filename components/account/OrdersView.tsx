@@ -1,5 +1,6 @@
 'use client';
 
+import { ameexOrderLabel } from '@/lib/ameex/localize';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -24,6 +25,7 @@ import {
   type Order,
   type OrderStatus,
 } from '@/lib/orders';
+import { orderStatusView } from '@/lib/ameex/order-status';
 import { cn } from '@/lib/utils';
 
 type Tab = OrderStatus | 'all';
@@ -46,13 +48,13 @@ export function OrdersView({ orders: allOrders }: { orders: Order[] }) {
   const counts = useMemo(() => {
     const tally = { all: allOrders.length } as Record<Tab, number>;
     (Object.keys(ORDER_STATUS_META) as OrderStatus[]).forEach((status) => {
-      tally[status] = allOrders.filter((order) => order.status === status).length;
+      tally[status] = allOrders.filter((order) => orderStatusView(order).filterStatus === status).length;
     });
     return tally;
   }, [allOrders]);
 
   const orders = useMemo(
-    () => (tab === 'all' ? allOrders : allOrders.filter((order) => order.status === tab)),
+    () => (tab === 'all' ? allOrders : allOrders.filter((order) => orderStatusView(order).filterStatus === tab)),
     [tab, allOrders]
   );
 
@@ -121,11 +123,11 @@ function OrderCard({ order }: { order: Order }) {
   const t = useT();
   const { addToast } = useToast();
   const { formatCurrency } = useStoreSettings();
-  const meta = ORDER_STATUS_META[order.status];
+  const meta = orderStatusView(order);
   const itemCount = orderItemCount(order);
   const canTrack = order.status === 'processing' || order.status === 'shipped';
 
-  const localizedStatus = t(`order.status.${order.status}` as any) || meta.label;
+  const localizedStatus = order.ameexTracking ? ameexOrderLabel(t, order.ameexTracking) : t(`order.status.${order.status}` as any) || meta.label;
 
   const reorder = () =>
     addToast({

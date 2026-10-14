@@ -74,7 +74,7 @@ export function CategoryGrid({ bare = false }: SectionProps = {}) {
   items.push({
     name: t('home.more'),
     slug: 'more',
-    circleBg: 'bg-[#f1f5f9]',
+    circleBg: 'bg-slate-100',
     hoverGlow: 'group-hover:ring-4 group-hover:ring-slate-200',
     icon: (
       <div className="relative flex items-center justify-center">
@@ -85,17 +85,17 @@ export function CategoryGrid({ bare = false }: SectionProps = {}) {
 
   return (
     <section id="categories" className={cn('my-5 sm:my-6', !bare && 'max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8')}>
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-100/90 py-5 sm:py-6 px-4 sm:px-8 lg:px-12 shadow-xs">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-100 py-5 sm:py-6 px-4 sm:px-8 lg:px-12 shadow-xs">
         <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 gap-y-5 gap-x-3 sm:gap-x-6 items-center justify-items-center">
           {items.map((cat) => (
             <Link
               key={cat.name}
               href={cat.slug === 'more' ? '/categories' : `/categories/${cat.slug}`}
-              className="group flex flex-col items-center justify-center gap-2.5 sm:gap-3 text-center cursor-pointer transition-all w-full max-w-[110px]"
+              className="group flex flex-col items-center justify-center gap-2.5 sm:gap-3 text-center cursor-pointer transition-all w-full max-w-[110px] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-500"
             >
               <div
                 className={cn(
-                  "w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-all duration-300 transform group-hover:scale-108",
+                  "category-icon-circle w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-all duration-300 transform group-hover:scale-108",
                   cat.circleBg,
                   cat.hoverGlow
                 )}

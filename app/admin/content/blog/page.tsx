@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -38,6 +40,7 @@ const CATEGORY_FILTERS = ['All', 'Style', 'Tech', 'Beauty', 'Home', 'Behind the 
 type CategoryFilter = (typeof CATEGORY_FILTERS)[number];
 
 export default function AdminBlogPage() {
+  const at = useAdminTranslation();
   const [posts, setPosts] = useState<DbBlogPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState<CategoryFilter>('All');
@@ -169,11 +172,11 @@ export default function AdminBlogPage() {
               <span className="block truncate font-bold text-slate-900 text-xs">{post.title}</span>
             </div>
             <span className="block truncate font-mono text-[11px] text-slate-400">
-              /blog/{post.slug}
+              {at("/blog/")}{post.slug}
             </span>
             {post.rejectionReason && (
               <span className="block text-[10.5px] font-semibold text-rose-600 truncate max-w-xs">
-                Feedback: {post.rejectionReason}
+                {at("Feedback:")}{post.rejectionReason}
               </span>
             )}
           </div>
@@ -188,18 +191,15 @@ export default function AdminBlogPage() {
           {post.status === 'published' ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[10px] font-bold border border-emerald-200">
               <CheckCircle2 className="w-3 h-3" />
-              Published
-            </span>
+              {at("Published")}</span>
           ) : post.status === 'pending' ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-800 px-2.5 py-0.5 text-[10px] font-bold border border-amber-200 animate-pulse">
               <Clock className="w-3 h-3" />
-              Pending Review
-            </span>
+              {at("Pending Review")}</span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[10px] font-bold border border-rose-200">
               <XCircle className="w-3 h-3" />
-              Needs Revision
-            </span>
+              {at("Needs Revision")}</span>
           )}
         </div>
       ),
@@ -221,12 +221,10 @@ export default function AdminBlogPage() {
             <span className="block truncate font-bold text-xs text-slate-800">{post.author}</span>
             {post.authorId ? (
               <span className="bg-purple-50 text-purple-700 text-[9px] font-black uppercase px-1.5 py-0.2 rounded-sm border border-purple-200">
-                Customer
-              </span>
+                {at("Customer")}</span>
             ) : (
               <span className="bg-slate-100 text-slate-600 text-[9px] font-bold px-1.5 py-0.2 rounded-sm">
-                Team
-              </span>
+                {at("Team")}</span>
             )}
           </div>
           <span className="block truncate text-[11px] text-slate-400">
@@ -252,11 +250,11 @@ export default function AdminBlogPage() {
             <button
               type="button"
               onClick={() => handleUpdateStatus(post.slug, 'published')}
-              title="Confirm & Publish Live"
+              title={at("Confirm & Publish Live")}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Confirm & Publish</span>
+              <span>{at("Confirm & Publish")}</span>
             </button>
           )}
 
@@ -268,18 +266,17 @@ export default function AdminBlogPage() {
                 setRejecting(post);
                 setRejectionReason('');
               }}
-              title="Reject with feedback"
+              title={at("Reject with feedback")}
               className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition-colors"
             >
-              Reject
-            </button>
+              {at("Reject")}</button>
           )}
 
           {post.status === 'published' && (
             <Link
               href={`/blog/${post.slug}`}
               target="_blank"
-              title={`View Live`}
+              title={at("View Live")}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-purple-600"
             >
               <Eye className="h-3.5 w-3.5" />
@@ -288,7 +285,7 @@ export default function AdminBlogPage() {
 
           <Link
             href={`/admin/content/blog/${post.slug}`}
-            title={`Edit`}
+            title={at("Edit")}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-purple-600"
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -297,7 +294,7 @@ export default function AdminBlogPage() {
           <button
             type="button"
             onClick={() => setDeleting(post)}
-            title={`Delete`}
+            title={at("Delete")}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -310,8 +307,8 @@ export default function AdminBlogPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Blog & Editorial Moderation"
-        subtitle="Manage official articles and verify customer-submitted blog posts before publishing live."
+        title={at("Blog & Editorial Moderation")}
+        subtitle={at("Manage official articles and verify customer-submitted blog posts before publishing live.")}
         actions={
           <div className="flex gap-2">
             <button
@@ -325,12 +322,11 @@ export default function AdminBlogPage() {
               ) : (
                 <Sparkles className="h-4 w-4 text-purple-600" />
               )}
-              Translate All with AI
-            </button>
+              {at("Translate All with AI")}</button>
+            <Link href="/admin/content/blog/product" className={adminButton.secondary}><Sparkles className="h-4 w-4" />{at("Product → Blog AI")}</Link>
             <Link href="/admin/content/blog/new" className={adminButton.primary}>
               <Plus className="h-4 w-4" />
-              New Article
-            </Link>
+              {at("New Article")}</Link>
           </div>
         }
       />
@@ -355,14 +351,14 @@ export default function AdminBlogPage() {
 
       {/* Moderation Stat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <StatCard label="Total Articles" value={String(posts.length)} icon={Newspaper} />
+        <StatCard label={at("Total Articles")} value={String(posts.length)} icon={Newspaper} />
         <StatCard
-          label="Pending Verification"
+          label={at("Pending Verification")}
           value={String(pendingPosts.length)}
           icon={Clock}
         />
-        <StatCard label="Published Live" value={String(publishedPosts.length)} icon={CheckCircle2} />
-        <StatCard label="Revision Needed" value={String(rejectedPosts.length)} icon={AlertCircle} />
+        <StatCard label={at("Published Live")} value={String(publishedPosts.length)} icon={CheckCircle2} />
+        <StatCard label={at("Revision Needed")} value={String(rejectedPosts.length)} icon={AlertCircle} />
       </div>
 
       {/* Status Filter Tabs */}
@@ -384,12 +380,12 @@ export default function AdminBlogPage() {
                 : 'text-slate-500 hover:text-slate-800'
             )}
           >
-            {tab.label}
+            {at(tab.label)}
           </button>
         ))}
       </div>
 
-      <AdminCard title="Articles Queue" subtitle="Verify community posts and manage editorial content.">
+      <AdminCard title={at("Articles Queue")} subtitle={at("Verify community posts and manage editorial content.")}>
         <DataTable<DbBlogPost>
           columns={columns}
           rows={rows}
@@ -398,8 +394,8 @@ export default function AdminBlogPage() {
           empty={
             <EmptyState
               icon={Newspaper}
-              title="No posts found"
-              body="No articles match your selected filters."
+              title={at("No posts found")}
+              body={at("No articles match your selected filters.")}
             />
           }
         />
@@ -410,20 +406,19 @@ export default function AdminBlogPage() {
         <Modal
           open={!!rejecting}
           onClose={() => setRejecting(null)}
-          title="Reject Article & Provide Feedback"
+          title={at("Reject Article & Provide Feedback")}
           subtitle={`Provide feedback to ${rejecting.author} explaining what adjustments are needed before publishing.`}
         >
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Reason for Rejection / Revision Note
-              </label>
+                {at("Reason for Rejection / Revision Note")}</label>
               <textarea
                 rows={3}
                 required
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
-                placeholder="e.g. Please format the paragraphs and ensure all product recommendations include specific model names."
+                placeholder={at("e.g. Please format the paragraphs and ensure all product recommendations include specific model names.")}
                 className="w-full p-3 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-purple-600 font-medium"
               />
             </div>
@@ -434,16 +429,14 @@ export default function AdminBlogPage() {
                 onClick={() => setRejecting(null)}
                 className={adminButton.secondary}
               >
-                Cancel
-              </button>
+                {at("Cancel")}</button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => handleUpdateStatus(rejecting.slug, 'rejected', rejectionReason)}
                 className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs"
               >
-                Confirm Rejection
-              </button>
+                {at("Confirm Rejection")}</button>
             </div>
           </div>
         </Modal>
@@ -455,7 +448,7 @@ export default function AdminBlogPage() {
           open={!!deleting}
           onClose={() => setDeleting(null)}
           title={`Delete “${deleting.title}”?`}
-          subtitle="This permanently deletes the article and all its translations from the database."
+          subtitle={at("This permanently deletes the article and all its translations from the database.")}
         >
           <div className="flex items-center justify-end gap-2 pt-4">
             <button
@@ -463,16 +456,14 @@ export default function AdminBlogPage() {
               onClick={() => setDeleting(null)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               disabled={busy}
               onClick={remove}
               className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold shadow-xs"
             >
-              Delete Article
-            </button>
+              {at("Delete Article")}</button>
           </div>
         </Modal>
       )}

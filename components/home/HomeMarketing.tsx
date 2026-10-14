@@ -8,6 +8,7 @@
  * `HomeDashboard` instead.
  */
 
+import { StoreSections } from '@/components/home/StoreSections';
 import React, { useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { HeroBanner } from '@/components/home/HeroBanner';
@@ -79,12 +80,13 @@ export function HomeMarketing({ promoCards }: { promoCards?: DbPromoCard[] }) {
             sectionId="recommended"
             title={t('home.recommendedForYou')}
             viewAllHref="/products"
-            showDots={false}
             excludeIds={dealIds}
             onWishlistChange={handleWishlistChange}
             onAddToCart={handleAddToBag}
           />
         )}
+
+        <StoreSections />
 
         {/* App Download Promo Banner */}
         {settings.showAppDownload && <AppDownloadBanner />}

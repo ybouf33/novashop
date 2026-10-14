@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useCallback, useRef, useState } from 'react';
 import { Film, ImagePlus, Loader2, Star, Trash2, Upload, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -36,6 +38,7 @@ export function MediaUploader({
   coverIndex?: number;
   onCoverChange?: (index: number) => void;
 }) {
+  const at = useAdminTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -121,11 +124,10 @@ export function MediaUploader({
           )}
         </span>
         <p className="text-[13px] font-black text-slate-900">
-          {uploading ? 'Uploading media…' : 'Drop images and videos here'}
+          {uploading ? at("Uploading media…") : at("Drop images and videos here")}
         </p>
         <p className="mt-0.5 text-[11.5px] font-medium text-slate-400">
-          JPG, PNG, WebP, AVIF, GIF, SVG up to 15 MB · MP4, WebM, MOV up to 100 MB
-        </p>
+          {at("JPG, PNG, WebP, AVIF, GIF, SVG up to 15 MB · MP4, WebM, MOV up to 100 MB")}</p>
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
@@ -133,8 +135,7 @@ export function MediaUploader({
           className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-[12px] font-black text-white transition-colors hover:bg-slate-800 disabled:opacity-50 active:scale-95"
         >
           <ImagePlus className="h-3.5 w-3.5" />
-          Choose files
-        </button>
+          {at("Choose files")}</button>
       </div>
 
       {problems.length > 0 && (
@@ -151,7 +152,7 @@ export function MediaUploader({
       {images.length > 0 && (
         <div>
           <p className="mb-2 text-[11px] font-black uppercase tracking-wider text-slate-500">
-            Uploaded Photos ({images.length})
+            {at("Uploaded Photos (")}{images.length})
           </p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {images.map((entry, index) => (
@@ -165,8 +166,7 @@ export function MediaUploader({
                 <img src={entry.url} alt={entry.name} className="aspect-square w-full object-cover" />
                 {index === coverIndex && (
                   <figcaption className="absolute inset-x-0 bottom-0 bg-purple-600/90 py-0.5 text-center text-[9.5px] font-black uppercase tracking-wider text-white">
-                    Cover
-                  </figcaption>
+                    {at("Cover")}</figcaption>
                 )}
                 <span className="absolute end-1 top-1 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                   {onCoverChange && index !== coverIndex && (
@@ -175,7 +175,7 @@ export function MediaUploader({
                       onClick={() => onCoverChange(index)}
                       aria-label={`Make ${entry.name} the cover image`}
                       className="flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-slate-600 hover:text-purple-600 shadow-xs"
-                      title="Set as main cover"
+                      title={at("Set as main cover")}
                     >
                       <Star className="h-3 w-3" />
                     </button>
@@ -185,7 +185,7 @@ export function MediaUploader({
                     onClick={() => void removeAt(entry)}
                     aria-label={`Remove ${entry.name}`}
                     className="flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-slate-600 hover:text-rose-600 shadow-xs"
-                    title="Delete image"
+                    title={at("Delete image")}
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -199,7 +199,7 @@ export function MediaUploader({
       {videos.length > 0 && (
         <div>
           <p className="mb-2 text-[11px] font-black uppercase tracking-wider text-slate-500">
-            Uploaded Videos ({videos.length})
+            {at("Uploaded Videos (")}{videos.length})
           </p>
           <ul className="space-y-2">
             {videos.map((entry) => (

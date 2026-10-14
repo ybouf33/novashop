@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -23,7 +25,7 @@ const HIGHLIGHTS = [
 ];
 
 const inputClass =
-  'min-h-12 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-[13.5px] font-medium text-slate-900 transition-colors placeholder:text-slate-300 focus:border-purple-400 focus:outline-none focus:ring-4 focus:ring-purple-50';
+  'min-h-12 w-full rounded-xl border border-slate-200 bg-white ps-10 pe-4 text-[13.5px] font-medium text-slate-900 transition-colors placeholder:text-slate-300 focus:border-purple-400 focus:outline-none focus:ring-4 focus:ring-purple-50';
 
 interface AdminLoginViewProps {
   /** Already validated by the route shell to be an in-app `/admin` path. */
@@ -31,6 +33,7 @@ interface AdminLoginViewProps {
 }
 
 export function AdminLoginView({ redirectTo }: AdminLoginViewProps) {
+  const at = useAdminTranslation();
   const router = useRouter();
   const { signIn } = useAdminAuth();
 
@@ -60,28 +63,24 @@ export function AdminLoginView({ redirectTo }: AdminLoginViewProps) {
     <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row">
       {/* Brand panel — a compact header on phones so the form stays above the fold. */}
       <div className="relative overflow-hidden bg-slate-900 px-5 py-7 sm:px-8 lg:w-[44%] lg:px-12 lg:py-14">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-purple-600/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-purple-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -end-16 -top-20 h-64 w-64 rounded-full bg-purple-600/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -start-10 h-64 w-64 rounded-full bg-purple-500/15 blur-3xl" />
 
         <div className="relative flex h-full flex-col">
           <Link href="/" className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-600 text-sm font-black text-white">
               N
             </span>
-            <span className="text-[15px] font-black tracking-tight text-white">VegasTech</span>
+            <span className="text-[15px] font-black tracking-tight text-white">{at("VegasTech")}</span>
             <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[9.5px] font-black uppercase tracking-wider text-slate-300">
-              Admin
-            </span>
+              {at("Admin")}</span>
           </Link>
 
           <div className="mt-8 lg:mt-auto">
             <h2 className="text-xl font-black leading-tight tracking-tight text-white sm:text-2xl lg:text-3xl">
-              Run the whole store from one place.
-            </h2>
+              {at("Run the whole store from one place.")}</h2>
             <p className="mt-2 max-w-md text-[13px] font-medium leading-relaxed text-slate-400">
-              Orders, catalog, customers, content and every third-party tag —
-              without leaving the panel.
-            </p>
+              {at("Orders, catalog, customers, content and every third-party tag — without leaving the panel.")}</p>
 
             <ul className="mt-6 hidden space-y-2.5 lg:block">
               {HIGHLIGHTS.map((item) => (
@@ -105,20 +104,17 @@ export function AdminLoginView({ redirectTo }: AdminLoginViewProps) {
             className="mb-6 inline-flex items-center gap-1.5 text-[12px] font-bold text-slate-400 transition-colors hover:text-purple-600"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to storefront
-          </Link>
+            {at("Back to storefront")}</Link>
 
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-purple-50 text-purple-600">
             <ShieldCheck className="h-5 w-5" />
           </span>
           <h1 className="mt-4 text-2xl font-black tracking-tight text-slate-900">
-            Sign in to admin
-          </h1>
+            {at("Sign in to admin")}</h1>
           <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-slate-400">
-            Staff accounts only. Shopper accounts use the{' '}
+            {at("Staff accounts only. Shopper accounts use the")}{' '}
             <Link href="/login" className="font-bold text-purple-600 hover:text-purple-700">
-              customer sign-in
-            </Link>
+              {at("customer sign-in")}</Link>
             .
           </p>
 
@@ -127,17 +123,16 @@ export function AdminLoginView({ redirectTo }: AdminLoginViewProps) {
           <form onSubmit={submit} className="mt-5 space-y-3.5">
             <label className="block">
               <span className="mb-1.5 block text-[11.5px] font-black uppercase tracking-wider text-slate-500">
-                Work email
-              </span>
+                {at("Work email")}</span>
               <span className="relative block">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="email"
                   autoComplete="username"
                   required
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@novashop.com"
+                  placeholder={at("you@novashop.com")}
                   className={inputClass}
                 />
               </span>
@@ -145,24 +140,23 @@ export function AdminLoginView({ redirectTo }: AdminLoginViewProps) {
 
             <label className="block">
               <span className="mb-1.5 block text-[11.5px] font-black uppercase tracking-wider text-slate-500">
-                Password
-              </span>
+                {at("Password")}</span>
               <span className="relative block">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type={reveal ? 'text' : 'password'}
                   autoComplete="current-password"
                   required
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder="••••••••"
-                  className={cn(inputClass, 'pr-11')}
+                  placeholder={at("••••••••")}
+                  className={cn(inputClass, 'pe-11')}
                 />
                 <button
                   type="button"
                   onClick={() => setReveal((value) => !value)}
-                  aria-label={reveal ? 'Hide password' : 'Show password'}
-                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-700"
+                  aria-label={reveal ? at("Hide password") : at("Show password")}
+                  className="absolute end-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-700"
                 >
                   {reveal ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -186,8 +180,7 @@ export function AdminLoginView({ redirectTo }: AdminLoginViewProps) {
                 className="h-4 w-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
               />
               <span className="text-[12.5px] font-bold text-slate-600">
-                Keep me signed in on this device
-              </span>
+                {at("Keep me signed in on this device")}</span>
             </label>
 
             <button
@@ -198,8 +191,7 @@ export function AdminLoginView({ redirectTo }: AdminLoginViewProps) {
               {pending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Signing in…
-                </>
+                  {at("Signing in…")}</>
               ) : (
                 'Sign in'
               )}

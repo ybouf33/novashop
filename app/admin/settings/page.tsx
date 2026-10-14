@@ -1,5 +1,9 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
+import { FunctionMailboxes } from '@/components/admin/settings/FunctionMailboxes';
+import { SOCIAL_PLATFORMS } from '@/lib/social-links';
 import React, { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
@@ -97,6 +101,7 @@ const ROLE_TONE: Record<AdminRole, BadgeTone> = {
 };
 
 export default function AdminSettingsPage() {
+  const at = useAdminTranslation();
   const [tab, setTab] = useState<TabKey>('general');
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -122,11 +127,13 @@ export default function AdminSettingsPage() {
     fromName: 'VegasTech Support',
     fromEmail: '',
     secure: false,
+    ignoreTLS: false,
   });
   const [smtpLoading, setSmtpLoading] = useState(true);
   const [testRecipient, setTestRecipient] = useState('');
   const [testingEmail, setTestingEmail] = useState(false);
   const [smtpDirty, setSmtpDirty] = useState(false);
+  const [smtpTestResult, setSmtpTestResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   // Social Auth Settings State
   const [social, setSocial] = useState({
@@ -494,7 +501,7 @@ export default function AdminSettingsPage() {
       }
     } catch (err: any) {
       console.error(err);
-      alert(err.message || 'Failed to save settings.');
+      alert(at(err.message || 'Failed to save settings.'));
     }
   };
 
@@ -545,9 +552,17 @@ export default function AdminSettingsPage() {
   };
 
   const testSmtp = async () => {
-    if (!testRecipient) return alert('Enter a recipient email first.');
+    if (!testRecipient) return setSmtpTestResult({ ok: false, message: 'Enter a recipient email first.' });
+    setSmtpTestResult(null);
     setTestingEmail(true);
     try {
+      if (smtpDirty) {
+        const saved = await fetch('/api/admin/settings/smtp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(smtp) });
+        const result = await saved.json();
+        if (!saved.ok) throw new Error(result.error || 'Could not save SMTP settings.');
+        setSmtp(result.settings);
+        setSmtpDirty(false);
+      }
       const res = await fetch('/api/admin/settings/test-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -559,10 +574,10 @@ export default function AdminSettingsPage() {
       }
       const data = await res.json();
       if (data.ok) {
-        alert(`Test email sent!\n\nMessage ID: ${data.messageId}\nServer Response: ${data.response}`);
+        setSmtpTestResult({ ok: true, message: 'Test email sent.' });
       } else throw new Error(data.error);
     } catch (err: any) {
-      alert(`Failed to send test email: ${err.message}`);
+      setSmtpTestResult({ ok: false, message: err.message });
     } finally {
       setTestingEmail(false);
     }
@@ -571,24 +586,21 @@ export default function AdminSettingsPage() {
   return (
     <>
       <AdminPageHeader
-        title="Settings"
-        subtitle="Store configuration, payments, taxes, team access and security."
+        title={at("Settings")}
+        subtitle={at("Store configuration, payments, taxes, team access and security.")}
         actions={
           tab === 'email' ? (
             <button type="button" onClick={saveSmtp} disabled={!smtpDirty} className={cn(adminButton.primary, !smtpDirty && 'opacity-50')}>
               <Save className="h-4 w-4" />
-              Save SMTP
-            </button>
+              {at("Save SMTP")}</button>
           ) : tab === 'social' ? (
             <button type="button" onClick={saveSocial} disabled={!socialDirty} className={cn(adminButton.primary, !socialDirty && 'opacity-50')}>
               <Save className="h-4 w-4" />
-              Save Social
-            </button>
+              {at("Save Social")}</button>
           ) : (
             <button type="button" onClick={save} disabled={!dirty} className={cn(adminButton.primary, !dirty && 'opacity-50')}>
               <Save className="h-4 w-4" />
-              Save changes
-            </button>
+              {at("Save changes")}</button>
           )
         }
       />
@@ -596,14 +608,13 @@ export default function AdminSettingsPage() {
       {saved && (
         <p className="mb-3 flex items-start gap-2 rounded-xl bg-emerald-50 px-3.5 py-3 text-[12px] font-bold leading-relaxed text-emerald-800">
           <Check className="mt-0.5 h-4 w-4 shrink-0" />
-          Settings saved successfully to the database.
-        </p>
+          {at("Settings saved successfully to the database.")}</p>
       )}
 
       <div className="grid gap-3 lg:grid-cols-[220px_1fr]">
         {/* Tab rail: a scrollable pill row on phones, a vertical list from lg. */}
         <nav
-          aria-label="Settings sections"
+          aria-label={at("Settings sections")}
           className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar px-4 lg:mx-0 lg:flex-col lg:gap-1 lg:px-0"
         >
           {TABS.map((entry) => {
@@ -632,23 +643,23 @@ export default function AdminSettingsPage() {
         <div className="min-w-0 space-y-3">
           {tab === 'general' && (
             <>
-              <AdminCard title="Store details" subtitle="Shown in the storefront header, footer and emails.">
+              <AdminCard title={at("Store details")} subtitle={at("Shown in the storefront header, footer and emails.")}>
                 <div className="grid gap-3.5 sm:grid-cols-2">
-                  <FormField label="Store name" required>
+                  <FormField label={at("Store name")} required>
                     <input
                       value={form.storeName}
                       onChange={(event) => set('storeName', event.target.value)}
                       className={adminInput}
                     />
                   </FormField>
-                  <FormField label="Tagline">
+                  <FormField label={at("Tagline")}>
                     <input
                       value={form.tagline}
                       onChange={(event) => set('tagline', event.target.value)}
                       className={adminInput}
                     />
                   </FormField>
-                  <FormField label="Support email">
+                  <FormField label={at("Support email")}>
                     <input
                       type="email"
                       value={form.supportEmail}
@@ -656,25 +667,25 @@ export default function AdminSettingsPage() {
                       className={adminInput}
                     />
                   </FormField>
-                  <FormField label="Support phone">
+                  <FormField label={at("Support phone")}>
                     <input
                       value={form.supportPhone}
                       onChange={(event) => set('supportPhone', event.target.value)}
                       className={adminInput}
                     />
                   </FormField>
-                  <FormField label="Store Domain URL" hint="Used for email links (e.g. https://yourstore.com)">
+                  <FormField label={at("Store Domain URL")} hint={at("Used for email links (e.g. https://yourstore.com)")}>
                     <input
                       type="url"
                       value={form.baseUrl}
                       onChange={(event) => set('baseUrl', event.target.value)}
-                      placeholder="https://example.com"
+                      placeholder={at("https://example.com")}
                       className={adminInput}
                     />
                   </FormField>
                 </div>
                 <div className="mt-3.5">
-                  <FormField label="Registered address">
+                  <FormField label={at("Registered address")}>
                     <textarea
                       value={form.address}
                       onChange={(event) => set('address', event.target.value)}
@@ -685,9 +696,9 @@ export default function AdminSettingsPage() {
                 </div>
               </AdminCard>
 
-              <AdminCard title="Regional" subtitle="Formatting for prices, dates and weights.">
+              <AdminCard title={at("Regional")} subtitle={at("Formatting for prices, dates and weights.")}>
                 <div className="grid gap-3.5 sm:grid-cols-2">
-                  <FormField label="Currency" hint="Used by formatCurrency across the app.">
+                  <FormField label={at("Currency")} hint={at("Used by formatCurrency across the app.")}>
                     <select
                       value={form.currency}
                       onChange={(event) => set('currency', event.target.value)}
@@ -695,12 +706,12 @@ export default function AdminSettingsPage() {
                     >
                       {['USD', 'IDR', 'SGD', 'EUR', 'GBP', 'AUD', 'MAD'].map((code) => (
                         <option key={code} value={code}>
-                          {code === 'MAD' ? 'MAD (Morocco Dirham)' : code}
+                          {code === 'MAD' ? at("MAD (Morocco Dirham)") : code}
                         </option>
                       ))}
                     </select>
                   </FormField>
-                  <FormField label="Locale">
+                  <FormField label={at("Locale")}>
                     <select
                       value={form.locale}
                       onChange={(event) => set('locale', event.target.value)}
@@ -713,7 +724,7 @@ export default function AdminSettingsPage() {
                       ))}
                     </select>
                   </FormField>
-                  <FormField label="Timezone">
+                  <FormField label={at("Timezone")}>
                     <select
                       value={form.timezone}
                       onChange={(event) => set('timezone', event.target.value)}
@@ -728,7 +739,7 @@ export default function AdminSettingsPage() {
                       )}
                     </select>
                   </FormField>
-                  <FormField label="Weight unit">
+                  <FormField label={at("Weight unit")}>
                     <select
                       value={form.weightUnit}
                       onChange={(event) => set('weightUnit', event.target.value)}
@@ -745,8 +756,8 @@ export default function AdminSettingsPage() {
               </AdminCard>
 
               <AdminCard
-                title="Store Logo"
-                subtitle="Upload an image file or paste a URL. Automatically used across the storefront header, footer, browser tab icon (favicon), and social share cards."
+                title={at("Store Logo")}
+                subtitle={at("Upload an image file or paste a URL. Automatically used across the storefront header, footer, browser tab icon (favicon), and social share cards.")}
               >
                 <div className="space-y-4">
                   <div className="flex flex-col sm:flex-row items-start gap-4">
@@ -763,8 +774,8 @@ export default function AdminSettingsPage() {
                           <button
                             type="button"
                             onClick={() => set('logoUrl', '')}
-                            className="absolute top-1.5 right-1.5 p-1 rounded-lg bg-white/90 text-slate-500 hover:text-rose-600 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
-                            title="Remove logo"
+                            className="absolute top-1.5 end-1.5 p-1 rounded-lg bg-white/90 text-slate-500 hover:text-rose-600 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                            title={at("Remove logo")}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -772,7 +783,7 @@ export default function AdminSettingsPage() {
                       ) : (
                         <div className="text-center p-2">
                           <Image className="w-8 h-8 text-slate-300 mx-auto mb-1" />
-                          <span className="text-[10px] font-bold text-slate-400">No logo</span>
+                          <span className="text-[10px] font-bold text-slate-400">{at("No logo")}</span>
                         </div>
                       )}
                     </div>
@@ -798,18 +809,17 @@ export default function AdminSettingsPage() {
                           </span>
                           <div>
                             <p className="text-[12px] font-bold text-slate-800">
-                              {logoUploading ? 'Uploading logo…' : 'Upload logo file'}
+                              {logoUploading ? at("Uploading logo…") : at("Upload logo file")}
                             </p>
                             <p className="text-[10.5px] text-slate-400 font-medium">
-                              PNG, SVG, WebP or JPG up to 15 MB
-                            </p>
+                              {at("PNG, SVG, WebP or JPG up to 15 MB")}</p>
                           </div>
                         </div>
 
                         <div>
                           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-[11.5px] font-bold text-white transition-colors hover:bg-slate-800 active:scale-95">
                             <Upload className="h-3 w-3" />
-                            <span>Choose file</span>
+                            <span>{at("Choose file")}</span>
                             <input
                               type="file"
                               accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
@@ -831,12 +841,12 @@ export default function AdminSettingsPage() {
                       )}
 
                       {/* URL input fallback */}
-                      <FormField label="Or paste logo URL" hint="Direct link to hosted logo image">
+                      <FormField label={at("Or paste logo URL")} hint={at("Direct link to hosted logo image")}>
                         <input
                           type="url"
                           value={form.logoUrl}
                           onChange={(e) => set('logoUrl', e.target.value)}
-                          placeholder="https://yourstore.com/logo.png"
+                          placeholder={at("https://yourstore.com/logo.png")}
                           className={adminInput}
                         />
                       </FormField>
@@ -847,22 +857,20 @@ export default function AdminSettingsPage() {
                           onClick={() => set('logoUrl', '')}
                           className="text-[11.5px] font-bold text-rose-500 hover:text-rose-700 transition-colors inline-block"
                         >
-                          Remove logo
-                        </button>
+                          {at("Remove logo")}</button>
                       )}
                     </div>
                   </div>
                   {!form.logoUrl && (
                     <p className="text-[11.5px] font-medium text-slate-400">
-                      When no logo is set, the storefront displays the shopping bag icon and store name.
-                    </p>
+                      {at("When no logo is set, the storefront displays the shopping bag icon and store name.")}</p>
                   )}
                 </div>
               </AdminCard>
 
               <AdminCard
-                title="SEO & Browser Tab Metadata"
-                subtitle="Specify how your store appears in browser tabs, Google search results, and social media share cards."
+                title={at("SEO & Browser Tab Metadata")}
+                subtitle={at("Specify how your store appears in browser tabs, Google search results, and social media share cards.")}
                 actions={
                   <button
                     type="button"
@@ -873,7 +881,7 @@ export default function AdminSettingsPage() {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold shadow-xs shadow-purple-500/20 active:scale-95 transition-all"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>AI SEO Generator</span>
+                    <span>{at("AI SEO Generator")}</span>
                   </button>
                 }
               >
@@ -885,9 +893,8 @@ export default function AdminSettingsPage() {
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                           <Globe className="w-3 h-3 text-purple-600" />
-                          Browser Tab Preview
-                        </span>
-                        <span className="text-[10px] text-slate-400 font-mono">Live Preview</span>
+                          {at("Browser Tab Preview")}</span>
+                        <span className="text-[10px] text-slate-400 font-mono">{at("Live Preview")}</span>
                       </div>
                       <div className="flex items-center gap-2 bg-white rounded-t-lg border-t border-x border-slate-200 px-3 py-2 max-w-[280px] shadow-2xs">
                         {form.logoUrl ? (
@@ -923,7 +930,7 @@ export default function AdminSettingsPage() {
                             <p className="text-[10px] text-slate-400 truncate">{form.baseUrl || 'https://vegas-tech.com'}</p>
                           </div>
                         </div>
-                        <span className="text-[10px] text-slate-400 font-mono">Google Snippet</span>
+                        <span className="text-[10px] text-slate-400 font-mono">{at("Google Snippet")}</span>
                       </div>
                       <h4 className="text-sm font-semibold text-blue-700 hover:underline truncate pt-0.5">
                         {form.seoTitle?.trim() || `${form.storeName || 'VegasTech'} - ${form.tagline || 'Everything you need'}`}
@@ -937,7 +944,7 @@ export default function AdminSettingsPage() {
                   {/* Form Inputs */}
                   <div className="space-y-3">
                     <FormField
-                      label="Browser Tab & Page Title (SEO Title)"
+                      label={at("Browser Tab & Page Title (SEO Title)")}
                       hint={`${(form.seoTitle || '').length}/60 recommended chars. Fallback: "${form.storeName} - ${form.tagline}"`}
                     >
                       <input
@@ -950,7 +957,7 @@ export default function AdminSettingsPage() {
                     </FormField>
 
                     <FormField
-                      label="Meta Description (Search & Social Sharing)"
+                      label={at("Meta Description (Search & Social Sharing)")}
                       hint={`${(form.seoDescription || '').length}/160 recommended chars. Fallback: "VegasTech shipping from ${form.storeName}."`}
                     >
                       <textarea
@@ -966,8 +973,8 @@ export default function AdminSettingsPage() {
               </AdminCard>
 
               <AdminCard
-                title="Social Media Links"
-                subtitle="These appear in the footer. Add, edit or remove any platform."
+                title={at("Social Media Links")}
+                subtitle={at("Add, edit or remove footer links. For WhatsApp, use https://wa.me/ followed by your international phone number.")}
                 actions={
                   <button
                     type="button"
@@ -980,8 +987,7 @@ export default function AdminSettingsPage() {
                     className={adminButton.ghost}
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    Add link
-                  </button>
+                    {at("Add link")}</button>
                 }
               >
                 {(!form.socialLinks || form.socialLinks.length === 0) ? (
@@ -992,18 +998,18 @@ export default function AdminSettingsPage() {
                       <Twitter className="w-5 h-5 text-slate-300" />
                       <Youtube className="w-5 h-5 text-slate-300" />
                     </div>
-                    <p className="text-[12.5px] font-semibold text-slate-400">No social links yet. Click &quot;Add link&quot; to get started.</p>
+                    <p className="text-[12.5px] font-semibold text-slate-400">{at("No social links yet. Click &quot;Add link&quot; to get started.")}</p>
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {form.socialLinks.map((link, idx) => {
-                      const PLATFORMS = ['Facebook', 'Twitter', 'X', 'Instagram', 'YouTube', 'TikTok', 'LinkedIn', 'Pinterest', 'Snapchat'];
+                      const PLATFORMS = SOCIAL_PLATFORMS;
                       const PlatformIcon: Record<string, React.ComponentType<{ className?: string }>> = {
                         Facebook, Twitter, X: Twitter, Instagram, YouTube: Youtube, TikTok: Music2, LinkedIn: Linkedin, Pinterest: Pin, Snapchat: Ghost,
                       };
                       const Icon = PlatformIcon[link.platform] || Globe;
                       return (
-                        <div key={idx} className="flex items-center gap-3">
+                        <div key={idx} className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
                           <div className="shrink-0 w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center">
                             <Icon className="w-4 h-4 text-slate-500" />
                           </div>
@@ -1046,13 +1052,13 @@ export default function AdminSettingsPage() {
                 )}
               </AdminCard>
 
-              <AdminCard title="Availability">
+              <AdminCard title={at("Availability")}>
                 <div className="space-y-4">
                   <Toggle
                     checked={form.maintenance}
                     onChange={(next) => set('maintenance', next)}
-                    label="Maintenance mode"
-                    description="Shows a holding page to shoppers while the admin panel stays reachable."
+                    label={at("Maintenance mode")}
+                    description={at("Shows a holding page to shoppers while the admin panel stays reachable.")}
                   />
                 </div>
               </AdminCard>
@@ -1061,9 +1067,10 @@ export default function AdminSettingsPage() {
 
           {tab === 'sections' && (
             <>
+              <a href="/admin/settings/home-sections" className="block rounded-2xl border border-purple-200 bg-purple-50 p-5 font-bold text-purple-700">{at("Manage store sections →") + " "}<span className="block mt-1 text-sm font-normal">{at("Edit homepage stories, images, links, translations, and visibility.")}</span></a>
               <AdminCard
-                title="Homepage Sections Visibility"
-                subtitle="Activate or deactivate any section on the storefront homepage in real-time."
+                title={at("Homepage Sections Visibility")}
+                subtitle={at("Activate or deactivate any section on the storefront homepage in real-time.")}
                 actions={
                   <div className="flex items-center gap-2">
                     <button
@@ -1081,14 +1088,12 @@ export default function AdminSettingsPage() {
                       }}
                       className={adminButton.ghost}
                     >
-                      Enable All
-                    </button>
+                      {at("Enable All")}</button>
                   </div>
                 }
               >
                 <p className="text-[12.5px] font-medium leading-relaxed text-slate-600 mb-6">
-                  Manage the layout structure of your storefront. When a section is disabled, it will be instantly hidden from both desktop and mobile users without deleting any underlying products or content.
-                </p>
+                  {at("Manage the layout structure of your storefront. When a section is disabled, it will be instantly hidden from both desktop and mobile users without deleting any underlying products or content.")}</p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Hero Banner */}
@@ -1099,23 +1104,22 @@ export default function AdminSettingsPage() {
                           1
                         </span>
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900">Hero Carousel Banner</h4>
-                          <p className="text-[11px] text-slate-400 font-medium">Main top slider with headline offers & CTAs</p>
+                          <h4 className="text-sm font-bold text-slate-900">{at("Hero Carousel Banner")}</h4>
+                          <p className="text-[11px] text-slate-400 font-medium">{at("Main top slider with headline offers & CTAs")}</p>
                         </div>
                       </div>
                       <Link
                         href="/admin/settings/hero"
                         className="text-[11px] font-bold text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-2.5 py-1 rounded-lg transition-colors"
                       >
-                        Edit Slides →
-                      </Link>
+                        {at("Edit Slides →")}</Link>
                     </div>
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-600">Visible on Storefront</span>
+                      <span className="text-xs font-semibold text-slate-600">{at("Visible on Storefront")}</span>
                       <Toggle
                         checked={form.showHeroBanner}
                         onChange={(next) => set('showHeroBanner', next)}
-                        label=""
+                        label={at("")}
                       />
                     </div>
                   </div>
@@ -1128,17 +1132,17 @@ export default function AdminSettingsPage() {
                           2
                         </span>
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900">Trust & Guarantee Badges</h4>
-                          <p className="text-[11px] text-slate-400 font-medium">Free delivery, 30-day returns, warranty, support</p>
+                          <h4 className="text-sm font-bold text-slate-900">{at("Trust & Guarantee Badges")}</h4>
+                          <p className="text-[11px] text-slate-400 font-medium">{at("Free delivery, 30-day returns, warranty, support")}</p>
                         </div>
                       </div>
                     </div>
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-600">Visible on Storefront</span>
+                      <span className="text-xs font-semibold text-slate-600">{at("Visible on Storefront")}</span>
                       <Toggle
                         checked={form.showTrustBadges}
                         onChange={(next) => set('showTrustBadges', next)}
-                        label=""
+                        label={at("")}
                       />
                     </div>
                   </div>
@@ -1151,17 +1155,17 @@ export default function AdminSettingsPage() {
                           3
                         </span>
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900">Category Circles Grid</h4>
-                          <p className="text-[11px] text-slate-400 font-medium">Quick category navigation circles with icons</p>
+                          <h4 className="text-sm font-bold text-slate-900">{at("Category Circles Grid")}</h4>
+                          <p className="text-[11px] text-slate-400 font-medium">{at("Quick category navigation circles with icons")}</p>
                         </div>
                       </div>
                     </div>
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-600">Visible on Storefront</span>
+                      <span className="text-xs font-semibold text-slate-600">{at("Visible on Storefront")}</span>
                       <Toggle
                         checked={form.showCategories}
                         onChange={(next) => set('showCategories', next)}
-                        label=""
+                        label={at("")}
                       />
                     </div>
                   </div>
@@ -1174,23 +1178,22 @@ export default function AdminSettingsPage() {
                           4
                         </span>
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900">3-Card Promo Offers</h4>
-                          <p className="text-[11px] text-slate-400 font-medium">Flash sale timer, shipping badge & new arrivals</p>
+                          <h4 className="text-sm font-bold text-slate-900">{at("3-Card Promo Offers")}</h4>
+                          <p className="text-[11px] text-slate-400 font-medium">{at("Flash sale timer, shipping badge & new arrivals")}</p>
                         </div>
                       </div>
                       <Link
                         href="/admin/settings/promos"
                         className="text-[11px] font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg transition-colors"
                       >
-                        Edit Cards →
-                      </Link>
+                        {at("Edit Cards →")}</Link>
                     </div>
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-600">Visible on Storefront</span>
+                      <span className="text-xs font-semibold text-slate-600">{at("Visible on Storefront")}</span>
                       <Toggle
                         checked={form.showPromoCards}
                         onChange={(next) => set('showPromoCards', next)}
-                        label=""
+                        label={at("")}
                       />
                     </div>
                   </div>
@@ -1203,23 +1206,22 @@ export default function AdminSettingsPage() {
                           5
                         </span>
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900">Best Deals & Top Deals Cards</h4>
-                          <p className="text-[11px] text-slate-400 font-medium">Curated discounted products and daily deal banners</p>
+                          <h4 className="text-sm font-bold text-slate-900">{at("Best Deals & Top Deals Cards")}</h4>
+                          <p className="text-[11px] text-slate-400 font-medium">{at("Curated discounted products and daily deal banners")}</p>
                         </div>
                       </div>
                       <Link
                         href="/admin/settings/top-deals"
                         className="text-[11px] font-bold text-amber-600 hover:text-amber-700 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-lg transition-colors"
                       >
-                        Top Deals Cards →
-                      </Link>
+                        {at("Top Deals Cards →")}</Link>
                     </div>
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-600">Visible on Storefront</span>
+                      <span className="text-xs font-semibold text-slate-600">{at("Visible on Storefront")}</span>
                       <Toggle
                         checked={form.showBestDeals}
                         onChange={(next) => set('showBestDeals', next)}
-                        label=""
+                        label={at("")}
                       />
                     </div>
                   </div>
@@ -1232,17 +1234,17 @@ export default function AdminSettingsPage() {
                           6
                         </span>
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900">Recommended For You</h4>
-                          <p className="text-[11px] text-slate-400 font-medium">Personalized product recommendation feed</p>
+                          <h4 className="text-sm font-bold text-slate-900">{at("Recommended For You")}</h4>
+                          <p className="text-[11px] text-slate-400 font-medium">{at("Personalized product recommendation feed")}</p>
                         </div>
                       </div>
                     </div>
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-600">Visible on Storefront</span>
+                      <span className="text-xs font-semibold text-slate-600">{at("Visible on Storefront")}</span>
                       <Toggle
                         checked={form.showRecommended}
                         onChange={(next) => set('showRecommended', next)}
-                        label=""
+                        label={at("")}
                       />
                     </div>
                   </div>
@@ -1255,17 +1257,17 @@ export default function AdminSettingsPage() {
                           7
                         </span>
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900">App Download Banner</h4>
-                          <p className="text-[11px] text-slate-400 font-medium">Mobile app promo card with QR code & store buttons</p>
+                          <h4 className="text-sm font-bold text-slate-900">{at("App Download Banner")}</h4>
+                          <p className="text-[11px] text-slate-400 font-medium">{at("Mobile app promo card with QR code & store buttons")}</p>
                         </div>
                       </div>
                     </div>
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-600">Visible on Storefront</span>
+                      <span className="text-xs font-semibold text-slate-600">{at("Visible on Storefront")}</span>
                       <Toggle
                         checked={form.showAppDownload}
                         onChange={(next) => set('showAppDownload', next)}
-                        label=""
+                        label={at("")}
                       />
                     </div>
                   </div>
@@ -1278,17 +1280,17 @@ export default function AdminSettingsPage() {
                           8
                         </span>
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900">Testimonials & Reviews</h4>
-                          <p className="text-[11px] text-slate-400 font-medium">Customer social proof and rating highlights</p>
+                          <h4 className="text-sm font-bold text-slate-900">{at("Testimonials & Reviews")}</h4>
+                          <p className="text-[11px] text-slate-400 font-medium">{at("Customer social proof and rating highlights")}</p>
                         </div>
                       </div>
                     </div>
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-600">Visible on Storefront</span>
+                      <span className="text-xs font-semibold text-slate-600">{at("Visible on Storefront")}</span>
                       <Toggle
                         checked={form.showTestimonials}
                         onChange={(next) => set('showTestimonials', next)}
-                        label=""
+                        label={at("")}
                       />
                     </div>
                   </div>
@@ -1301,17 +1303,17 @@ export default function AdminSettingsPage() {
                           9
                         </span>
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900">Newsletter Subscription Banner</h4>
-                          <p className="text-[11px] text-slate-400 font-medium">Email subscription banner with member discount prompt</p>
+                          <h4 className="text-sm font-bold text-slate-900">{at("Newsletter Subscription Banner")}</h4>
+                          <p className="text-[11px] text-slate-400 font-medium">{at("Email subscription banner with member discount prompt")}</p>
                         </div>
                       </div>
                     </div>
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-600">Visible on Storefront</span>
+                      <span className="text-xs font-semibold text-slate-600">{at("Visible on Storefront")}</span>
                       <Toggle
                         checked={form.showNewsletter}
                         onChange={(next) => set('showNewsletter', next)}
-                        label=""
+                        label={at("")}
                       />
                     </div>
                   </div>
@@ -1322,60 +1324,54 @@ export default function AdminSettingsPage() {
 
           {tab === 'languages' && (
             <AdminCard
-              title="Storefront Languages"
-              subtitle="Add and manage languages for your customers."
+              title={at("Storefront Languages")}
+              subtitle={at("Add and manage languages for your customers.")}
               actions={
                 <Link href="/admin/settings/languages" className={adminButton.secondary}>
                   <Globe className="h-4 w-4" />
-                  Manage Languages
-                </Link>
+                  {at("Manage Languages")}</Link>
               }
             >
               <p className="text-[12.5px] font-medium leading-relaxed text-slate-600">
-                Configure which languages are available on the storefront and manage AI-powered
-                translations for products and categories.
-              </p>
+                {at("Configure which languages are available on the storefront and manage AI-powered translations for products and categories.")}</p>
               <div className="mt-4 flex items-center gap-3 rounded-xl border border-dashed border-slate-200 px-3.5 py-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
                   <Globe className="h-4 w-4" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[12.5px] font-black text-slate-900">
-                    AI Translation ready
-                  </span>
+                    {at("AI Translation ready")}</span>
                   <span className="block text-[11.5px] font-medium text-slate-400">
-                    Enable Puter.com AI (Free · Zero Config) or connect an API key in Integrations.
-                  </span>
+                    {at("Enable Puter.com AI (Free · Zero Config) or connect an API key in Integrations.")}</span>
                 </span>
                 <Link href="/admin/integrations" className={adminButton.ghost}>
-                  Configure AI
-                </Link>
+                  {at("Configure AI")}</Link>
               </div>
             </AdminCard>
           )}
 
           {tab === 'store' && (
             <>
-              <AdminCard title="Checkout" subtitle="How shoppers get through the bag.">
+              <AdminCard title={at("Checkout")} subtitle={at("How shoppers get through the bag.")}>
                 <div className="space-y-4">
                   <Toggle
                     checked={form.guestCheckout}
                     onChange={(next) => set('guestCheckout', next)}
-                    label="Allow guest checkout"
-                    description="Without this, shoppers must create an account before paying."
+                    label={at("Allow guest checkout")}
+                    description={at("Without this, shoppers must create an account before paying.")}
                   />
                   <Toggle
                     checked={form.reviewsRequireApproval}
                     onChange={(next) => set('reviewsRequireApproval', next)}
-                    label="Reviews need approval"
-                    description="New reviews land in the moderation queue instead of publishing straight away."
+                    label={at("Reviews need approval")}
+                    description={at("New reviews land in the moderation queue instead of publishing straight away.")}
                   />
                 </div>
               </AdminCard>
 
-              <AdminCard title="Inventory" subtitle="Thresholds the Inventory page reads.">
+              <AdminCard title={at("Inventory")} subtitle={at("Thresholds the Inventory page reads.")}>
                 <div className="grid gap-3.5 sm:grid-cols-2">
-                  <FormField label="Low-stock threshold" hint="Units at or below this are flagged.">
+                  <FormField label={at("Low-stock threshold")} hint={at("Units at or below this are flagged.")}>
                     <input
                       value={form.stockThreshold}
                       onChange={(event) =>
@@ -1385,35 +1381,33 @@ export default function AdminSettingsPage() {
                       className={adminInput}
                     />
                   </FormField>
-                  <FormField label="When out of stock">
+                  <FormField label={at("When out of stock")}>
                     <select
                       value={form.outOfStockBehaviour}
                       onChange={(event) => set('outOfStockBehaviour', event.target.value)}
                       className={adminInput}
                     >
-                      <option value="hide-buy-button">Show product, disable Add to Bag</option>
-                      <option value="allow-backorder">Allow backorders</option>
-                      <option value="hide-product">Hide the product entirely</option>
+                      <option value="hide-buy-button">{at("Show product, disable Add to Bag")}</option>
+                      <option value="allow-backorder">{at("Allow backorders")}</option>
+                      <option value="hide-product">{at("Hide the product entirely")}</option>
                     </select>
                   </FormField>
                 </div>
               </AdminCard>
 
               <AdminCard
-                title="Storefront pages"
-                subtitle="Content and indexing live on their own screen."
+                title={at("Storefront pages")}
+                subtitle={at("Content and indexing live on their own screen.")}
                 actions={
                   <Link href="/admin/content/pages" className={adminButton.secondary}>
-                    Manage pages
-                  </Link>
+                    {at("Manage pages")}</Link>
                 }
               >
                 <p className="text-[12.5px] font-medium leading-relaxed text-slate-600">
-                  Page copy comes from <span className="font-mono text-[11.5px]">lib/content.ts</span>{' '}
-                  and the route list from{' '}
-                  <span className="font-mono text-[11.5px]">lib/site-pages.ts</span>, which also
-                  generates <span className="font-mono text-[11.5px]">/robots.txt</span> and{' '}
-                  <span className="font-mono text-[11.5px]">/sitemap.xml</span>.
+                  {at("Page copy comes from")}<span className="font-mono text-[11.5px]">{at("lib/content.ts")}</span>{' '}
+                  {at("and the route list from")}{' '}
+                  <span className="font-mono text-[11.5px]">{at("lib/site-pages.ts")}</span>{at(", which also generates")}<span className="font-mono text-[11.5px]">{at("/robots.txt")}</span> {" " + at("and")}{' '}
+                  <span className="font-mono text-[11.5px]">{at("/sitemap.xml")}</span>.
                 </p>
               </AdminCard>
             </>
@@ -1421,7 +1415,7 @@ export default function AdminSettingsPage() {
 
           {tab === 'social' && (
             <>
-              <AdminCard title="Google Authentication" subtitle="Enable sign-in and registration with Google.">
+              <AdminCard title={at("Google Authentication")} subtitle={at("Enable sign-in and registration with Google.")}>
                 {socialLoading ? (
                   <div className="flex h-32 items-center justify-center">
                     <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
@@ -1429,21 +1423,21 @@ export default function AdminSettingsPage() {
                 ) : (
                   <div className="space-y-4">
                     <Toggle
-                      label="Enable Google Login"
-                      description="Allow customers to sign in with their Google accounts."
+                      label={at("Enable Google Login")}
+                      description={at("Allow customers to sign in with their Google accounts.")}
                       checked={social.googleEnabled}
                       onChange={(val) => { setSocial({ ...social, googleEnabled: val }); setSocialDirty(true); }}
                     />
                     <div className="grid gap-3.5 sm:grid-cols-2">
-                      <FormField label="Client ID">
+                      <FormField label={at("Client ID")}>
                         <input
                           value={social.googleClientId}
                           onChange={(e) => { setSocial({ ...social, googleClientId: e.target.value }); setSocialDirty(true); }}
                           className={adminInput}
-                          placeholder="e.g. 123456789-abc.apps.googleusercontent.com"
+                          placeholder={at("e.g. 123456789-abc.apps.googleusercontent.com")}
                         />
                       </FormField>
-                      <FormField label="Client Secret">
+                      <FormField label={at("Client Secret")}>
                         <input
                           type="password"
                           value={social.googleClientSecret}
@@ -1456,7 +1450,7 @@ export default function AdminSettingsPage() {
                 )}
               </AdminCard>
 
-              <AdminCard title="Apple Authentication" subtitle="Enable sign-in and registration with Apple ID.">
+              <AdminCard title={at("Apple Authentication")} subtitle={at("Enable sign-in and registration with Apple ID.")}>
                 {socialLoading ? (
                   <div className="flex h-32 items-center justify-center">
                     <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
@@ -1464,44 +1458,44 @@ export default function AdminSettingsPage() {
                 ) : (
                   <div className="space-y-4">
                     <Toggle
-                      label="Enable Apple Login"
-                      description="Allow customers to sign in with their Apple ID."
+                      label={at("Enable Apple Login")}
+                      description={at("Allow customers to sign in with their Apple ID.")}
                       checked={social.appleEnabled}
                       onChange={(val) => { setSocial({ ...social, appleEnabled: val }); setSocialDirty(true); }}
                     />
                     <div className="grid gap-3.5 sm:grid-cols-2">
-                      <FormField label="Service ID (Client ID)">
+                      <FormField label={at("Service ID (Client ID)")}>
                         <input
                           value={social.appleClientId}
                           onChange={(e) => { setSocial({ ...social, appleClientId: e.target.value }); setSocialDirty(true); }}
                           className={adminInput}
-                          placeholder="e.g. com.yourstore.login"
+                          placeholder={at("e.g. com.yourstore.login")}
                         />
                       </FormField>
-                      <FormField label="Team ID">
+                      <FormField label={at("Team ID")}>
                         <input
                           value={social.appleTeamId}
                           onChange={(e) => { setSocial({ ...social, appleTeamId: e.target.value }); setSocialDirty(true); }}
                           className={adminInput}
-                          placeholder="e.g. ABCD1234EF"
+                          placeholder={at("e.g. ABCD1234EF")}
                         />
                       </FormField>
                     </div>
                     <div className="grid gap-3.5 sm:grid-cols-2">
-                      <FormField label="Key ID">
+                      <FormField label={at("Key ID")}>
                         <input
                           value={social.appleKeyId}
                           onChange={(e) => { setSocial({ ...social, appleKeyId: e.target.value }); setSocialDirty(true); }}
                           className={adminInput}
-                          placeholder="e.g. 12345ABCDE"
+                          placeholder={at("e.g. 12345ABCDE")}
                         />
                       </FormField>
-                      <FormField label="Private Key (.p8)">
+                      <FormField label={at("Private Key (.p8)")}>
                         <textarea
                           value={social.applePrivateKey}
                           onChange={(e) => { setSocial({ ...social, applePrivateKey: e.target.value }); setSocialDirty(true); }}
                           className={cn(adminInput, "h-24 py-2 font-mono text-[11px]")}
-                          placeholder="-----BEGIN PRIVATE KEY----- ..."
+                          placeholder={at("-----BEGIN PRIVATE KEY----- ...")}
                         />
                       </FormField>
                     </div>
@@ -1513,11 +1507,11 @@ export default function AdminSettingsPage() {
 
           {tab === 'shipping' && (
             <>
-              <AdminCard title="Rates" subtitle="What the storefront quotes at checkout.">
+              <AdminCard title={at("Rates")} subtitle={at("What the storefront quotes at checkout.")}>
                 <div className="grid gap-3.5 sm:grid-cols-3">
-                  <FormField label="Free shipping over" hint="Leave 0 to always charge.">
+                  <FormField label={at("Free shipping over")} hint={at("Leave 0 to always charge.")}>
                     <div className="relative">
-                      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
+                      <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
                         {getCurrencySymbol()}
                       </span>
                       <input
@@ -1526,13 +1520,13 @@ export default function AdminSettingsPage() {
                           set('freeShippingThreshold', event.target.value.replace(/[^0-9.]/g, ''))
                         }
                         inputMode="decimal"
-                        className={cn(adminInput, 'pl-8')}
+                        className={cn(adminInput, 'ps-8')}
                       />
                     </div>
                   </FormField>
-                  <FormField label="Standard rate">
+                  <FormField label={at("Standard rate")}>
                     <div className="relative">
-                      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
+                      <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
                         {getCurrencySymbol()}
                       </span>
                       <input
@@ -1541,13 +1535,13 @@ export default function AdminSettingsPage() {
                           set('standardRate', event.target.value.replace(/[^0-9.]/g, ''))
                         }
                         inputMode="decimal"
-                        className={cn(adminInput, 'pl-8')}
+                        className={cn(adminInput, 'ps-8')}
                       />
                     </div>
                   </FormField>
-                  <FormField label="Express rate">
+                  <FormField label={at("Express rate")}>
                     <div className="relative">
-                      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
+                      <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
                         {getCurrencySymbol()}
                       </span>
                       <input
@@ -1556,7 +1550,7 @@ export default function AdminSettingsPage() {
                           set('expressRate', event.target.value.replace(/[^0-9.]/g, ''))
                         }
                         inputMode="decimal"
-                        className={cn(adminInput, 'pl-8')}
+                        className={cn(adminInput, 'ps-8')}
                       />
                     </div>
                   </FormField>
@@ -1565,21 +1559,21 @@ export default function AdminSettingsPage() {
                   <Toggle
                     checked={form.localPickup}
                     onChange={(next) => set('localPickup', next)}
-                    label="Offer local pickup"
-                    description="Shoppers can collect from any branch listed on /stores."
+                    label={at("Offer local pickup")}
+                    description={at("Shoppers can collect from any branch listed on /stores.")}
                   />
                   <Toggle
                     checked={form.internationalShipping}
                     onChange={(next) => set('internationalShipping', next)}
-                    label="Ship internationally"
-                    description="Turning this off limits checkout to Zone 1."
+                    label={at("Ship internationally")}
+                    description={at("Turning this off limits checkout to Zone 1.")}
                   />
                 </div>
               </AdminCard>
 
               <AdminCard
-                title="Checkout Countries & City Delivery Rates"
-                subtitle="Specify active checkout countries and customize the exact delivery fee for every city."
+                title={at("Checkout Countries & City Delivery Rates")}
+                subtitle={at("Specify active checkout countries and customize the exact delivery fee for every city.")}
                 actions={
                   <button
                     type="button"
@@ -1596,15 +1590,13 @@ export default function AdminSettingsPage() {
                     className={adminButton.ghost}
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    Add country
-                  </button>
+                    {at("Add country")}</button>
                 }
               >
                 <div className="space-y-6">
                   {(form.checkoutCountries || []).length === 0 && (
                     <p className="text-[12.5px] font-semibold text-slate-400 py-4 text-center">
-                      No countries set — all countries will be shown.
-                    </p>
+                      {at("No countries set — all countries will be shown.")}</p>
                   )}
                   {(form.checkoutCountries || []).map((countryName, idx) => {
                     const item = COUNTRIES_ISO_LIST.find((c) => c.name === countryName);
@@ -1665,7 +1657,7 @@ export default function AdminSettingsPage() {
                               className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition-colors shadow-2xs"
                             >
                               <MapPin className="w-3.5 h-3.5 text-purple-600" />
-                              <span>Cities & Delivery Rates ({configuredCount}/{combinedCities.length})</span>
+                              <span>{at("Cities & Delivery Rates (")}{configuredCount}/{combinedCities.length})</span>
                               {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                             </button>
 
@@ -1676,7 +1668,7 @@ export default function AdminSettingsPage() {
                                 set('checkoutCountries', updated);
                               }}
                               className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-colors"
-                              title="Remove country"
+                              title={at("Remove country")}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -1690,20 +1682,20 @@ export default function AdminSettingsPage() {
                             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white p-3 rounded-xl border border-slate-200/60 shadow-2xs">
                               {/* Search */}
                               <div className="relative flex-1">
-                                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <Search className="w-3.5 h-3.5 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 <input
                                   type="text"
                                   value={citySearchByCountry[countryName] || ''}
                                   onChange={(e) => setCitySearchByCountry(prev => ({ ...prev, [countryName]: e.target.value }))}
                                   placeholder={`Search ${combinedCities.length} cities in ${countryName}...`}
-                                  className={cn(adminInput, 'pl-8 py-1.5 text-xs')}
+                                  className={cn(adminInput, 'ps-8 py-1.5 text-xs')}
                                 />
                               </div>
 
                               {/* Bulk Set All Cities */}
                               <div className="flex items-center gap-1.5">
                                 <div className="relative w-24">
-                                  <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
+                                  <span className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
                                     {getCurrencySymbol()}
                                   </span>
                                   <input
@@ -1713,8 +1705,8 @@ export default function AdminSettingsPage() {
                                       const val = e.target.value.replace(/[^0-9.]/g, '');
                                       setBulkRateByCountry(prev => ({ ...prev, [countryName]: val }));
                                     }}
-                                    placeholder="Rate"
-                                    className={cn(adminInput, 'pl-6 py-1.5 text-xs')}
+                                    placeholder={at("Rate")}
+                                    className={cn(adminInput, 'ps-6 py-1.5 text-xs')}
                                   />
                                 </div>
                                 <button
@@ -1729,8 +1721,7 @@ export default function AdminSettingsPage() {
                                   }}
                                   className="px-2.5 py-1.5 bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-xl text-xs font-bold transition-colors whitespace-nowrap"
                                 >
-                                  Set all cities
-                                </button>
+                                  {at("Set all cities")}</button>
                               </div>
 
                               {/* Add Custom City */}
@@ -1739,7 +1730,7 @@ export default function AdminSettingsPage() {
                                   type="text"
                                   value={customCityByCountry[countryName] || ''}
                                   onChange={(e) => setCustomCityByCountry(prev => ({ ...prev, [countryName]: e.target.value }))}
-                                  placeholder="Add city..."
+                                  placeholder={at("Add city...")}
                                   className={cn(adminInput, 'py-1.5 text-xs w-28 sm:w-32')}
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
@@ -1771,7 +1762,7 @@ export default function AdminSettingsPage() {
                             </div>
 
                             {/* City Rates Grid */}
-                            <div className="max-h-[380px] overflow-y-auto pr-1 space-y-1 rounded-xl">
+                            <div className="max-h-[380px] overflow-y-auto pe-1 space-y-1 rounded-xl">
                               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                                 {filteredCities.map((city) => {
                                   const currentRate = allRates[city] ?? allRates[`${countryName}:${city}`];
@@ -1789,13 +1780,12 @@ export default function AdminSettingsPage() {
                                           </p>
                                           {isCustom && (
                                             <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-600">
-                                              Custom
-                                            </span>
+                                              {at("Custom")}</span>
                                           )}
                                         </div>
                                         <p className="text-[10px] text-slate-400">
                                           {currentRate === 0
-                                            ? 'Free delivery'
+                                            ? at("Free delivery")
                                             : currentRate != null
                                             ? `${getCurrencySymbol()} ${currentRate}`
                                             : `Standard (${getCurrencySymbol()} ${form.standardRate || 0})`}
@@ -1804,7 +1794,7 @@ export default function AdminSettingsPage() {
 
                                       <div className="flex items-center gap-1.5 shrink-0">
                                         <div className="relative w-20">
-                                          <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
+                                          <span className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
                                             {getCurrencySymbol()}
                                           </span>
                                           <input
@@ -1822,7 +1812,7 @@ export default function AdminSettingsPage() {
                                               set('cityDeliveryRates', updated);
                                             }}
                                             placeholder={String(form.standardRate || '0')}
-                                            className={cn(adminInput, 'pl-6 py-1 text-xs text-right font-bold')}
+                                            className={cn(adminInput, 'ps-6 py-1 text-xs text-end font-bold')}
                                           />
                                         </div>
 
@@ -1839,10 +1829,9 @@ export default function AdminSettingsPage() {
                                               ? 'bg-emerald-100 text-emerald-700'
                                               : 'bg-slate-100 text-slate-500 hover:bg-emerald-50 hover:text-emerald-600'
                                           )}
-                                          title="Set as Free Delivery"
+                                          title={at("Set as Free Delivery")}
                                         >
-                                          FREE
-                                        </button>
+                                          {at("FREE")}</button>
 
                                         {isCustom && (
                                           <button
@@ -1854,7 +1843,7 @@ export default function AdminSettingsPage() {
                                               set('cityDeliveryRates', updated);
                                             }}
                                             className="p-1 text-slate-300 hover:text-rose-500 rounded-lg"
-                                            title="Delete custom city"
+                                            title={at("Delete custom city")}
                                           >
                                             <Trash2 className="w-3.5 h-3.5" />
                                           </button>
@@ -1867,8 +1856,7 @@ export default function AdminSettingsPage() {
 
                               {filteredCities.length === 0 && (
                                 <p className="text-center py-6 text-xs text-slate-400 font-medium">
-                                  No cities found matching &quot;{citySearchByCountry[countryName]}&quot;.
-                                </p>
+                                  {at("No cities found matching &quot;")}{citySearchByCountry[countryName]}{at("&quot;.")}</p>
                               )}
                             </div>
                           </div>
@@ -1878,8 +1866,7 @@ export default function AdminSettingsPage() {
                   })}
                   {(form.checkoutCountries || []).length === 1 && (
                     <p className="text-[11.5px] font-medium text-slate-400">
-                      Single country mode — this country will be auto-selected at checkout.
-                    </p>
+                      {at("Single country mode — this country will be auto-selected at checkout.")}</p>
                   )}
                 </div>
               </AdminCard>
@@ -1888,7 +1875,7 @@ export default function AdminSettingsPage() {
 
           {tab === 'payments' && (
             <>
-              <AdminCard title="Accepted methods" subtitle="Choose and configure payment gateways and methods for checkout.">
+              <AdminCard title={at("Accepted methods")} subtitle={at("Choose and configure payment gateways and methods for checkout.")}>
                 <div className="space-y-4">
 
                   {/* 1. Credit & Debit Cards */}
@@ -1896,41 +1883,41 @@ export default function AdminSettingsPage() {
                     <Toggle
                       checked={form.cards}
                       onChange={(next) => set('cards', next)}
-                      label="Credit and debit cards"
-                      description="Accept Visa, Mastercard, American Express, and JCB via card gateway."
+                      label={at("Credit and debit cards")}
+                      description={at("Accept Visa, Mastercard, American Express, and JCB via card gateway.")}
                     />
                     {form.cards && (
                       <div className="mt-4 pt-4 border-t border-slate-100 space-y-4 animate-in fade-in duration-200">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold uppercase tracking-wider text-purple-600">Card Gateway Linking</span>
+                          <span className="text-xs font-bold uppercase tracking-wider text-purple-600">{at("Card Gateway Linking")}</span>
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-semibold text-slate-500">Environment:</span>
+                            <span className="text-[11px] font-semibold text-slate-500">{at("Environment:")}</span>
                             <select
                               value={form.cardGatewayMode}
                               onChange={(e) => set('cardGatewayMode', e.target.value as any)}
                               className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 outline-none"
                             >
-                              <option value="test">Sandbox / Test</option>
-                              <option value="live">Live / Production</option>
+                              <option value="test">{at("Sandbox / Test")}</option>
+                              <option value="live">{at("Live / Production")}</option>
                             </select>
                           </div>
                         </div>
 
                         <div className="grid gap-3.5 sm:grid-cols-2">
-                          <FormField label="Publishable / Public API Key" hint="Starts with pk_test_ or pk_live_">
+                          <FormField label={at("Publishable / Public API Key")} hint={at("Starts with pk_test_ or pk_live_")}>
                             <input
                               value={form.stripePublishableKey}
                               onChange={(e) => set('stripePublishableKey', e.target.value)}
-                              placeholder="pk_test_..."
+                              placeholder={at("pk_test_...")}
                               className={adminInput}
                             />
                           </FormField>
-                          <FormField label="Secret API Key" hint="Stored securely for server-side charge verification">
+                          <FormField label={at("Secret API Key")} hint={at("Stored securely for server-side charge verification")}>
                             <input
                               type="password"
                               value={form.stripeSecretKey}
                               onChange={(e) => set('stripeSecretKey', e.target.value)}
-                              placeholder="sk_test_..."
+                              placeholder={at("sk_test_...")}
                               className={adminInput}
                             />
                           </FormField>
@@ -1944,17 +1931,17 @@ export default function AdminSettingsPage() {
                     <Toggle
                       checked={form.wallets}
                       onChange={(next) => set('wallets', next)}
-                      label="Digital wallets"
-                      description="One-touch payments via Apple Pay and Google Pay."
+                      label={at("Digital wallets")}
+                      description={at("One-touch payments via Apple Pay and Google Pay.")}
                     />
                     {form.wallets && (
                       <div className="mt-4 pt-4 border-t border-slate-100 space-y-4 animate-in fade-in duration-200">
-                        <span className="text-xs font-bold uppercase tracking-wider text-purple-600">Digital Wallet Configuration</span>
-                        <FormField label="Apple Pay / Google Pay Merchant Identifier" hint="Registered merchant ID from Apple Developer / Google Pay console">
+                        <span className="text-xs font-bold uppercase tracking-wider text-purple-600">{at("Digital Wallet Configuration")}</span>
+                        <FormField label={at("Apple Pay / Google Pay Merchant Identifier")} hint={at("Registered merchant ID from Apple Developer / Google Pay console")}>
                           <input
                             value={form.walletMerchantId}
                             onChange={(e) => set('walletMerchantId', e.target.value)}
-                            placeholder="merchant.com.novashop"
+                            placeholder={at("merchant.com.novashop")}
                             className={adminInput}
                           />
                         </FormField>
@@ -1967,52 +1954,52 @@ export default function AdminSettingsPage() {
                     <Toggle
                       checked={form.bankTransfer}
                       onChange={(next) => set('bankTransfer', next)}
-                      label="Bank transfer (Wire / Virement)"
-                      description="Direct bank wire transfer with manual or automated confirmation."
+                      label={at("Bank transfer (Wire / Virement)")}
+                      description={at("Direct bank wire transfer with manual or automated confirmation.")}
                     />
                     {form.bankTransfer && (
                       <div className="mt-4 pt-4 border-t border-slate-100 space-y-4 animate-in fade-in duration-200">
-                        <span className="text-xs font-bold uppercase tracking-wider text-purple-600">Bank Account Details (Shown to Customer)</span>
+                        <span className="text-xs font-bold uppercase tracking-wider text-purple-600">{at("Bank Account Details (Shown to Customer)")}</span>
                         <div className="grid gap-3.5 sm:grid-cols-2">
-                          <FormField label="Bank Name" hint="e.g. Attijariwafa Bank, BMCE, CIH, Chase">
+                          <FormField label={at("Bank Name")} hint={at("e.g. Attijariwafa Bank, BMCE, CIH, Chase")}>
                             <input
                               value={form.bankName}
                               onChange={(e) => set('bankName', e.target.value)}
-                              placeholder="Attijariwafa Bank"
+                              placeholder={at("Attijariwafa Bank")}
                               className={adminInput}
                             />
                           </FormField>
-                          <FormField label="Account Holder Name" hint="Company or individual name">
+                          <FormField label={at("Account Holder Name")} hint={at("Company or individual name")}>
                             <input
                               value={form.bankAccountName}
                               onChange={(e) => set('bankAccountName', e.target.value)}
-                              placeholder="VegasTech SARL"
+                              placeholder={at("VegasTech SARL")}
                               className={adminInput}
                             />
                           </FormField>
-                          <FormField label="Account Number / RIB / IBAN" hint="24-digit RIB or International IBAN">
+                          <FormField label={at("Account Number / RIB / IBAN")} hint={at("24-digit RIB or International IBAN")}>
                             <input
                               value={form.bankAccountNumber}
                               onChange={(e) => set('bankAccountNumber', e.target.value)}
-                              placeholder="007 780 0001234567890123 45"
+                              placeholder={at("007 780 0001234567890123 45")}
                               className={adminInput}
                             />
                           </FormField>
-                          <FormField label="SWIFT / BIC Code (Optional)" hint="For international transfers">
+                          <FormField label={at("SWIFT / BIC Code (Optional)")} hint={at("For international transfers")}>
                             <input
                               value={form.bankSwiftCode}
                               onChange={(e) => set('bankSwiftCode', e.target.value)}
-                              placeholder="BCMAMAMC"
+                              placeholder={at("BCMAMAMC")}
                               className={adminInput}
                             />
                           </FormField>
                         </div>
-                        <FormField label="Payment Instructions / Note" hint="Instructions displayed during checkout and in order confirmation">
+                        <FormField label={at("Payment Instructions / Note")} hint={at("Instructions displayed during checkout and in order confirmation")}>
                           <textarea
                             value={form.bankInstructions}
                             onChange={(e) => set('bankInstructions', e.target.value)}
                             rows={2}
-                            placeholder="Please transfer the total amount to the account above and include your Order Number in the reference."
+                            placeholder={at("Please transfer the total amount to the account above and include your Order Number in the reference.")}
                             className={cn(adminInput, 'resize-none py-2.5')}
                           />
                         </FormField>
@@ -2025,41 +2012,41 @@ export default function AdminSettingsPage() {
                     <Toggle
                       checked={form.paypal}
                       onChange={(next) => set('paypal', next)}
-                      label="PayPal"
-                      description="Accept PayPal balance, linked cards, and Pay in 4."
+                      label={at("PayPal")}
+                      description={at("Accept PayPal balance, linked cards, and Pay in 4.")}
                     />
                     {form.paypal && (
                       <div className="mt-4 pt-4 border-t border-slate-100 space-y-4 animate-in fade-in duration-200">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold uppercase tracking-wider text-purple-600">PayPal API Credentials</span>
+                          <span className="text-xs font-bold uppercase tracking-wider text-purple-600">{at("PayPal API Credentials")}</span>
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-semibold text-slate-500">Environment:</span>
+                            <span className="text-[11px] font-semibold text-slate-500">{at("Environment:")}</span>
                             <select
                               value={form.paypalMode}
                               onChange={(e) => set('paypalMode', e.target.value as any)}
                               className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 outline-none"
                             >
-                              <option value="sandbox">Sandbox (Testing)</option>
-                              <option value="live">Live (Production)</option>
+                              <option value="sandbox">{at("Sandbox (Testing)")}</option>
+                              <option value="live">{at("Live (Production)")}</option>
                             </select>
                           </div>
                         </div>
 
                         <div className="grid gap-3.5 sm:grid-cols-2">
-                          <FormField label="PayPal Client ID" hint="From PayPal Developer Dashboard">
+                          <FormField label={at("PayPal Client ID")} hint={at("From PayPal Developer Dashboard")}>
                             <input
                               value={form.paypalClientId}
                               onChange={(e) => set('paypalClientId', e.target.value)}
-                              placeholder="AZDxjD5G..."
+                              placeholder={at("AZDxjD5G...")}
                               className={adminInput}
                             />
                           </FormField>
-                          <FormField label="PayPal Client Secret" hint="Keep private and never share publicly">
+                          <FormField label={at("PayPal Client Secret")} hint={at("Keep private and never share publicly")}>
                             <input
                               type="password"
                               value={form.paypalSecret}
                               onChange={(e) => set('paypalSecret', e.target.value)}
-                              placeholder="EL_..."
+                              placeholder={at("EL_...")}
                               className={adminInput}
                             />
                           </FormField>
@@ -2073,37 +2060,37 @@ export default function AdminSettingsPage() {
                     <Toggle
                       checked={form.cashOnDelivery}
                       onChange={(next) => set('cashOnDelivery', next)}
-                      label="Cash on delivery (COD)"
-                      description="Customers pay in cash when receiving their package."
+                      label={at("Cash on delivery (COD)")}
+                      description={at("Customers pay in cash when receiving their package.")}
                     />
                     {form.cashOnDelivery && (
                       <div className="mt-4 pt-4 border-t border-slate-100 space-y-4 animate-in fade-in duration-200">
-                        <span className="text-xs font-bold uppercase tracking-wider text-purple-600">Cash On Delivery Rules</span>
+                        <span className="text-xs font-bold uppercase tracking-wider text-purple-600">{at("Cash On Delivery Rules")}</span>
                         <div className="grid gap-3.5 sm:grid-cols-2">
-                          <FormField label="Additional COD Fee" hint="Optional fee added when paying cash (0 for free)">
+                          <FormField label={at("Additional COD Fee")} hint={at("Optional fee added when paying cash (0 for free)")}>
                             <input
                               value={form.codFee}
                               onChange={(e) => set('codFee', e.target.value.replace(/[^0-9.]/g, ''))}
-                              placeholder="0"
+                              placeholder={at("0")}
                               inputMode="decimal"
                               className={adminInput}
                             />
                           </FormField>
-                          <FormField label="Maximum Order Limit" hint="Disable COD for orders exceeding this amount">
+                          <FormField label={at("Maximum Order Limit")} hint={at("Disable COD for orders exceeding this amount")}>
                             <input
                               value={form.codMaxLimit}
                               onChange={(e) => set('codMaxLimit', e.target.value.replace(/[^0-9.]/g, ''))}
-                              placeholder="5000"
+                              placeholder={at("5000")}
                               inputMode="decimal"
                               className={adminInput}
                             />
                           </FormField>
                         </div>
-                        <FormField label="Customer Notice / Instructions" hint="Note displayed during checkout step">
+                        <FormField label={at("Customer Notice / Instructions")} hint={at("Note displayed during checkout step")}>
                           <input
                             value={form.codInstructions}
                             onChange={(e) => set('codInstructions', e.target.value)}
-                            placeholder="Please prepare the exact cash amount for the delivery courier."
+                            placeholder={at("Please prepare the exact cash amount for the delivery courier.")}
                             className={adminInput}
                           />
                         </FormField>
@@ -2114,33 +2101,29 @@ export default function AdminSettingsPage() {
                 </div>
               </AdminCard>
 
-              <AdminCard title="Capture" subtitle="When the shopper's card is charged.">
-                <FormField label="Capture mode">
+              <AdminCard title={at("Capture")} subtitle={at("When the shopper's card is charged.")}>
+                <FormField label={at("Capture mode")}>
                   <select
                     value={form.captureMode}
                     onChange={(event) => set('captureMode', event.target.value)}
                     className={adminInput}
                   >
-                    <option value="immediate">Charge immediately at checkout</option>
-                    <option value="on-fulfilment">Authorise now, charge on fulfilment</option>
-                    <option value="manual">Authorise only, capture by hand</option>
+                    <option value="immediate">{at("Charge immediately at checkout")}</option>
+                    <option value="on-fulfilment">{at("Authorise now, charge on fulfilment")}</option>
+                    <option value="manual">{at("Authorise only, capture by hand")}</option>
                   </select>
                 </FormField>
                 <p className="mt-3 rounded-xl bg-slate-50 px-3.5 py-3 text-[11.5px] font-medium leading-relaxed text-slate-500">
-                  No payment processor is connected in this demo. The checkout flow validates
-                  input and writes an order to session state — it never contacts a gateway,
-                  and no card data is collected or stored.
-                </p>
+                  {at("No payment processor is connected in this demo. The checkout flow validates input and writes an order to session state — it never contacts a gateway, and no card data is collected or stored.")}</p>
               </AdminCard>
 
               <AdminCard
-                title="Processor"
-                subtitle="Connect a gateway to take real payments."
+                title={at("Processor")}
+                subtitle={at("Connect a gateway to take real payments.")}
                 actions={
                   <Link href="/admin/integrations" className={adminButton.secondary}>
                     <Plug className="h-4 w-4" />
-                    Integrations
-                  </Link>
+                    {at("Integrations")}</Link>
                 }
               >
                 <div className="flex items-center gap-3 rounded-xl border border-dashed border-slate-200 px-3.5 py-3">
@@ -2149,51 +2132,49 @@ export default function AdminSettingsPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[12.5px] font-black text-slate-900">
-                      No gateway connected
-                    </span>
+                      {at("No gateway connected")}</span>
                     <span className="block text-[11.5px] font-medium text-slate-400">
-                      Stripe, Midtrans and Xendit are the usual choices for this market.
-                    </span>
+                      {at("Stripe, Midtrans and Xendit are the usual choices for this market.")}</span>
                   </span>
-                  <StatusBadge label="Demo" tone="slate" />
+                  <StatusBadge label={at("Demo")} tone="slate" />
                 </div>
               </AdminCard>
             </>
           )}
 
           {tab === 'taxes' && (
-            <AdminCard title="Tax handling" subtitle="Configure how sales tax or VAT is calculated and displayed across your store.">
+            <AdminCard title={at("Tax handling")} subtitle={at("Configure how sales tax or VAT is calculated and displayed across your store.")}>
               <div className="mb-6 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
                 <Toggle
                   checked={form.enableTax}
                   onChange={(next) => set('enableTax', next)}
-                  label="Enable tax calculation"
-                  description="Calculate and charge tax on orders. When disabled, tax is 0% and no tax line is added to checkout."
+                  label={at("Enable tax calculation")}
+                  description={at("Calculate and charge tax on orders. When disabled, tax is 0% and no tax line is added to checkout.")}
                 />
               </div>
 
               {form.enableTax ? (
                 <div className="space-y-6 animate-in fade-in duration-200">
                   <div className="grid gap-3.5 sm:grid-cols-2">
-                    <FormField label="Tax label" hint="Shown on invoices and the order summary.">
+                    <FormField label={at("Tax label")} hint={at("Shown on invoices and the order summary.")}>
                       <input
                         value={form.taxLabel}
                         onChange={(event) => set('taxLabel', event.target.value)}
-                        placeholder="VAT / Tax"
+                        placeholder={at("VAT / Tax")}
                         className={adminInput}
                       />
                     </FormField>
-                    <FormField label="Default rate (%)" hint="Percentage applied to taxable items.">
+                    <FormField label={at("Default rate (%)")} hint={at("Percentage applied to taxable items.")}>
                       <div className="relative">
-                        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
+                        <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
                           %
                         </span>
                         <input
                           value={form.taxRate}
                           onChange={(event) => set('taxRate', event.target.value.replace(/[^0-9.]/g, ''))}
                           inputMode="decimal"
-                          placeholder="0"
-                          className={cn(adminInput, 'pl-8')}
+                          placeholder={at("0")}
+                          className={cn(adminInput, 'ps-8')}
                         />
                       </div>
                     </FormField>
@@ -2202,21 +2183,21 @@ export default function AdminSettingsPage() {
                     <Toggle
                       checked={form.pricesIncludeTax}
                       onChange={(next) => set('pricesIncludeTax', next)}
-                      label="Prices include tax"
-                      description="Catalog prices are tax-inclusive, and checkout displays tax as included."
+                      label={at("Prices include tax")}
+                      description={at("Catalog prices are tax-inclusive, and checkout displays tax as included.")}
                     />
                     <Toggle
                       checked={form.taxByDestination}
                       onChange={(next) => set('taxByDestination', next)}
-                      label="Charge by destination"
-                      description="Uses the customer's shipping destination rather than the store's default region."
+                      label={at("Charge by destination")}
+                      description={at("Uses the customer's shipping destination rather than the store's default region.")}
                     />
                   </div>
                 </div>
               ) : (
                 <div className="rounded-2xl border border-slate-100 bg-slate-50 p-5 text-center space-y-1 animate-in fade-in duration-200">
-                  <p className="text-xs font-black text-slate-800">Tax calculation is currently disabled</p>
-                  <p className="text-[11.5px] font-medium text-slate-500">All prices will be charged without additional sales tax or VAT.</p>
+                  <p className="text-xs font-black text-slate-800">{at("Tax calculation is currently disabled")}</p>
+                  <p className="text-[11.5px] font-medium text-slate-500">{at("All prices will be charged without additional sales tax or VAT.")}</p>
                 </div>
               )}
             </AdminCard>
@@ -2224,56 +2205,55 @@ export default function AdminSettingsPage() {
 
           {tab === 'notifications' && (
             <>
-              <AdminCard title="Customer emails" subtitle="Transactional messages shoppers receive.">
+              <AdminCard title={at("Customer emails")} subtitle={at("Transactional messages shoppers receive.")}>
                 <div className="space-y-4">
                   <Toggle
                     checked={form.emailOrderConfirmation}
                     onChange={(next) => set('emailOrderConfirmation', next)}
-                    label="Order confirmation"
-                    description="Sent the moment an order is placed."
+                    label={at("Order confirmation")}
+                    description={at("Sent the moment an order is placed.")}
                   />
                   <Toggle
                     checked={form.emailShipping}
                     onChange={(next) => set('emailShipping', next)}
-                    label="Shipping updates"
-                    description="Dispatch, out for delivery and delivered."
+                    label={at("Shipping updates")}
+                    description={at("Dispatch, out for delivery and delivered.")}
                   />
                   <Toggle
                     checked={form.emailReviewRequest}
                     onChange={(next) => set('emailReviewRequest', next)}
-                    label="Review request"
-                    description="Seven days after delivery."
+                    label={at("Review request")}
+                    description={at("Seven days after delivery.")}
                   />
                   <Toggle
                     checked={form.emailAbandonedBag}
                     onChange={(next) => set('emailAbandonedBag', next)}
-                    label="Abandoned bag reminder"
-                    description="Managed as an automation under Marketing."
+                    label={at("Abandoned bag reminder")}
+                    description={at("Managed as an automation under Marketing.")}
                   />
                 </div>
               </AdminCard>
 
-              <AdminCard title="Admin alerts" subtitle="What the team gets pinged about.">
+              <AdminCard title={at("Admin alerts")} subtitle={at("What the team gets pinged about.")}>
                 <div className="space-y-4">
                   <Toggle
                     checked={form.pushNewOrder}
                     onChange={(next) => set('pushNewOrder', next)}
-                    label="New order (Browser)"
-                    description="A browser notification for every order placed."
+                    label={at("New order (Browser)")}
+                    description={at("A browser notification for every order placed.")}
                   />
                   <div className="pt-2 pb-4 border-b border-slate-50 space-y-4">
                     <Toggle
                       checked={form.emailNewOrderAdmin}
                       onChange={(next) => set('emailNewOrderAdmin', next)}
-                      label="New order (Email)"
-                      description="Send an email to selected staff for every new order."
+                      label={at("New order (Email)")}
+                      description={at("Send an email to selected staff for every new order.")}
                     />
 
                     {form.emailNewOrderAdmin && (
-                      <div className="ml-10 space-y-3 animate-in fade-in slide-in-from-top-1 duration-200">
+                      <div className="ms-10 space-y-3 animate-in fade-in slide-in-from-top-1 duration-200">
                         <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-                          Email recipients
-                        </p>
+                          {at("Email recipients")}</p>
                         <div className="grid gap-2 sm:grid-cols-2">
                           {users.map((u) => (
                             <label
@@ -2300,8 +2280,7 @@ export default function AdminSettingsPage() {
                         </div>
                         {users.length === 0 && !usersLoading && (
                           <p className="text-[11px] text-amber-600 font-medium italic">
-                            No admin users found to receive emails.
-                          </p>
+                            {at("No admin users found to receive emails.")}</p>
                         )}
                       </div>
                     )}
@@ -2310,17 +2289,17 @@ export default function AdminSettingsPage() {
                   <Toggle
                     checked={form.pushLowStock}
                     onChange={(next) => set('pushLowStock', next)}
-                    label="Low stock"
+                    label={at("Low stock")}
                     description={`Fires when a product drops to ${form.stockThreshold} units or fewer.`}
                   />
                   <Toggle
                     checked={form.dailyDigest}
                     onChange={(next) => set('dailyDigest', next)}
-                    label="Daily digest"
-                    description="One summary email at 08:00 in the store timezone."
+                    label={at("Daily digest")}
+                    description={at("One summary email at 08:00 in the store timezone.")}
                   />
                   {form.dailyDigest && (
-                    <FormField label="Digest recipient">
+                    <FormField label={at("Digest recipient")}>
                       <input
                         type="email"
                         value={form.digestEmail}
@@ -2337,7 +2316,7 @@ export default function AdminSettingsPage() {
           {tab === 'users' && (
             <>
               <AdminCard
-                title="Team"
+                title={at("Team")}
                 subtitle={`${users.length} people with admin access`}
                 bodyClassName="p-0"
                 actions={
@@ -2348,12 +2327,10 @@ export default function AdminSettingsPage() {
                       className={adminButton.primary}
                     >
                       <Plus className="h-4 w-4" />
-                      Invite
-                    </button>
+                      {at("Invite")}</button>
                   ) : (
                     <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-500">
-                      Owner only
-                    </span>
+                      {at("Owner only")}</span>
                   )
                 }
               >
@@ -2375,18 +2352,16 @@ export default function AdminSettingsPage() {
                             </span>
                             {user.email === currentUser?.email && (
                               <span className="rounded-md bg-purple-100 px-1.5 py-0.5 text-[9.5px] font-black text-purple-700">
-                                You
-                              </span>
+                                {at("You")}</span>
                             )}
                             <StatusBadge label={user.role} tone={ROLE_TONE[user.role as AdminRole] || 'slate'} />
                             {!user.twoFactor && (
                               <span className="text-[10px] font-black uppercase tracking-wider text-amber-600">
-                                No 2FA
-                              </span>
+                                {at("No 2FA")}</span>
                             )}
                           </span>
                           <span className="block truncate text-[11.5px] font-medium text-slate-400">
-                            {user.email} · joined {formatDate(user.joinedAt)}
+                            {user.email} {" " + at("· joined") + " "}{formatDate(user.joinedAt)}
                           </span>
                         </span>
                         {isOwner && user.email !== currentUser?.email && (
@@ -2395,7 +2370,7 @@ export default function AdminSettingsPage() {
                             onClick={() => handleRemoveUser(user.id)}
                             aria-label={`Remove ${user.name}`}
                             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
-                            title="Remove team member"
+                            title={at("Remove team member")}
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -2408,8 +2383,8 @@ export default function AdminSettingsPage() {
 
               {invitations.length > 0 && (
                 <AdminCard
-                  title="Pending Invitations"
-                  subtitle="People invited but who haven't set up their accounts yet."
+                  title={at("Pending Invitations")}
+                  subtitle={at("People invited but who haven't set up their accounts yet.")}
                   bodyClassName="p-0"
                 >
                   <ul className="divide-y divide-slate-100">
@@ -2423,7 +2398,7 @@ export default function AdminSettingsPage() {
                           <div className="flex items-center gap-2 mt-0.5">
                             <StatusBadge label={inv.role} tone={ROLE_TONE[inv.role as AdminRole] || 'slate'} />
                             <span className="text-[11px] font-medium text-slate-400">
-                              Expires {formatDate(inv.expires_at)}
+                              {at("Expires")}{formatDate(inv.expires_at)}
                             </span>
                           </div>
                         </span>
@@ -2433,9 +2408,9 @@ export default function AdminSettingsPage() {
                               type="button"
                               onClick={() => handleResendInvitation(inv.email)}
                               disabled={resendingEmail === inv.email}
-                              aria-label="Resend invitation"
+                              aria-label={at("Resend invitation")}
                               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-purple-50 hover:text-purple-600 disabled:opacity-50"
-                              title="Resend invitation email"
+                              title={at("Resend invitation email")}
                             >
                               {resendingEmail === inv.email ? (
                                 <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
@@ -2448,9 +2423,9 @@ export default function AdminSettingsPage() {
                             <button
                               type="button"
                               onClick={() => handleDeleteInvitation(inv.email)}
-                              aria-label="Delete invitation"
+                              aria-label={at("Delete invitation")}
                               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
-                              title="Revoke invitation"
+                              title={at("Revoke invitation")}
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -2462,7 +2437,7 @@ export default function AdminSettingsPage() {
                 </AdminCard>
               )}
 
-              <AdminCard title="What each role can do">
+              <AdminCard title={at("What each role can do")}>
                 <ul className="space-y-2.5">
                   {(Object.keys(roleAbilities) as AdminRole[]).map((role) => (
                     <li key={role} className="flex gap-3 rounded-xl bg-slate-50 px-3.5 py-3">
@@ -2484,17 +2459,17 @@ export default function AdminSettingsPage() {
 
           {tab === 'security' && (
             <>
-              <AdminCard title="Sign-in policy">
+              <AdminCard title={at("Sign-in policy")}>
                 <div className="space-y-4">
                   <Toggle
                     checked={form.twoFactorRequired}
                     onChange={(next) => set('twoFactorRequired', next)}
-                    label="Require two-factor authentication"
+                    label={at("Require two-factor authentication")}
                     description={`${users.filter((user) => !user.twoFactor).length} of ${users.length} admins would need to enrol.`}
                   />
                 </div>
                 <div className="mt-3.5 grid gap-3.5 sm:grid-cols-2">
-                  <FormField label="Session timeout" hint="Minutes of inactivity before sign-out.">
+                  <FormField label={at("Session timeout")} hint={at("Minutes of inactivity before sign-out.")}>
                     <input
                       value={form.sessionTimeout}
                       onChange={(event) =>
@@ -2504,7 +2479,7 @@ export default function AdminSettingsPage() {
                       className={adminInput}
                     />
                   </FormField>
-                  <FormField label="Minimum password length">
+                  <FormField label={at("Minimum password length")}>
                     <input
                       value={form.passwordMinLength}
                       onChange={(event) =>
@@ -2517,22 +2492,22 @@ export default function AdminSettingsPage() {
                 </div>
               </AdminCard>
 
-              <AdminCard title="Admin Security">
+              <AdminCard title={at("Admin Security")}>
                 <ul className="space-y-2.5">
                   <SecurityNote
                     icon={ShieldCheck}
-                    title="Database-backed authentication"
-                    body="Staff accounts are stored in the admin_users table. Passwords are hashed using scrypt."
+                    title={at("Database-backed authentication")}
+                    body={at("Staff accounts are stored in the admin_users table. Passwords are hashed using scrypt.")}
                   />
                   <SecurityNote
                     icon={Mail}
-                    title="Invitation system"
-                    body="New staff are invited by email and must set up their own password via a secure, time-limited link."
+                    title={at("Invitation system")}
+                    body={at("New staff are invited by email and must set up their own password via a secure, time-limited link.")}
                   />
                   <SecurityNote
                     icon={KeyRound}
-                    title="Session cookies"
-                    body="Admin sessions use httpOnly cookies for security, separate from customer sessions."
+                    title={at("Session cookies")}
+                    body={at("Admin sessions use httpOnly cookies for security, separate from customer sessions.")}
                   />
                 </ul>
               </AdminCard>
@@ -2541,7 +2516,8 @@ export default function AdminSettingsPage() {
 
           {tab === 'email' && (
             <>
-              <AdminCard title="SMTP Configuration" subtitle="Configure your VPS email server (e.g. aaPanel).">
+              <FunctionMailboxes defaults={smtp} />
+              <AdminCard title={at("Fallback SMTP mailbox")} subtitle={at("Used only when a function has no dedicated mailbox. Save these settings with the Save SMTP button.")}>
                 {smtpLoading ? (
                   <div className="flex h-32 items-center justify-center">
                     <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
@@ -2549,15 +2525,15 @@ export default function AdminSettingsPage() {
                 ) : (
                   <div className="space-y-4">
                     <div className="grid gap-3.5 sm:grid-cols-2">
-                      <FormField label="SMTP Host" required>
+                      <FormField label={at("SMTP Host")} required>
                         <input
                           value={smtp.host}
                           onChange={(e) => { setSmtp({ ...smtp, host: e.target.value }); setSmtpDirty(true); }}
                           className={adminInput}
-                          placeholder="e.g. mail.yourdomain.com"
+                          placeholder={at("e.g. mail.yourdomain.com")}
                         />
                       </FormField>
-                      <FormField label="Port" required>
+                      <FormField label={at("Port")} required>
                         <input
                           type="number"
                           value={smtp.port}
@@ -2566,6 +2542,7 @@ export default function AdminSettingsPage() {
                             setSmtp({
                               ...smtp,
                               port: val,
+                              ignoreTLS: val === 465 ? false : smtp.ignoreTLS,
                               secure: val === 465 // Auto-enable secure for SSL port
                             });
                             setSmtpDirty(true);
@@ -2576,14 +2553,14 @@ export default function AdminSettingsPage() {
                     </div>
 
                     <div className="grid gap-3.5 sm:grid-cols-2">
-                      <FormField label="Username / Email" required>
+                      <FormField label={at("Username / Email")} required>
                         <input
                           value={smtp.user}
                           onChange={(e) => { setSmtp({ ...smtp, user: e.target.value }); setSmtpDirty(true); }}
                           className={adminInput}
                         />
                       </FormField>
-                      <FormField label="Password" required>
+                      <FormField label={at("Password")} required>
                         <input
                           type="password"
                           value={smtp.pass}
@@ -2594,14 +2571,14 @@ export default function AdminSettingsPage() {
                     </div>
 
                     <div className="grid gap-3.5 sm:grid-cols-2">
-                      <FormField label="From Name">
+                      <FormField label={at("From Name")}>
                         <input
                           value={smtp.fromName}
                           onChange={(e) => { setSmtp({ ...smtp, fromName: e.target.value }); setSmtpDirty(true); }}
                           className={adminInput}
                         />
                       </FormField>
-                      <FormField label="From Email" hint="Leave empty to use Username.">
+                      <FormField label={at("From Email")} hint={at("Leave empty to use Username.")}>
                         <input
                           value={smtp.fromEmail}
                           onChange={(e) => { setSmtp({ ...smtp, fromEmail: e.target.value }); setSmtpDirty(true); }}
@@ -2610,22 +2587,23 @@ export default function AdminSettingsPage() {
                       </FormField>
                     </div>
 
-                    <Toggle
-                      label="Use Secure Connection (SSL/TLS)"
-                      description="Usually required for port 465. Port 587 usually uses STARTTLS (Secure = Off)."
-                      checked={smtp.secure}
-                      onChange={(val) => { setSmtp({ ...smtp, secure: val }); setSmtpDirty(true); }}
-                    />
+                    <FormField label={at("Connection encryption")} hint={at("Selecting encryption updates the port. Use the settings supplied by your email host.")}>
+                      <select className={adminInput} value={smtp.ignoreTLS ? 'none' : smtp.secure ? 'tls' : 'starttls'} disabled={testingEmail} onChange={e => { const secure = e.target.value === 'tls'; const ignoreTLS = e.target.value === 'none'; setSmtp({ ...smtp, secure, ignoreTLS, port: secure ? 465 : ignoreTLS ? 25 : 587 }); setSmtpDirty(true); }}>
+                        <option value="starttls">STARTTLS — 587</option>
+                        <option value="tls">SSL/TLS — 465</option><option value="none">{at("No encryption")}</option>
+                      </select>
+                    </FormField>
+    {smtp.ignoreTLS && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-700">{at("No encryption: your mailbox password and email content are sent unencrypted. Your server must allow plaintext SMTP authentication.")}</p>}
                   </div>
                 )}
               </AdminCard>
 
-              <AdminCard title="Test Connection" subtitle="Send a test email to verify your settings.">
+              <AdminCard title={at("Test Connection")} subtitle={at("Send a test email to verify your settings.")}>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <div className="flex-1">
                     <input
                       type="email"
-                      placeholder="Recipient email address"
+                      placeholder={at("Recipient email address")}
                       value={testRecipient}
                       onChange={(e) => setTestRecipient(e.target.value)}
                       className={adminInput}
@@ -2635,18 +2613,17 @@ export default function AdminSettingsPage() {
                     <button
                       type="button"
                       onClick={testSmtp}
-                      disabled={testingEmail || !smtp.host || smtpDirty}
+                      disabled={testingEmail || !smtp.host}
                       className={cn(adminButton.secondary, "sm:w-auto")}
                     >
                       {testingEmail ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                      Send Test Email
-                    </button>
+                      {at(smtpDirty ? "Save & send test email" : "Send Test Email")}</button>
                   </div>
                 </div>
+                {smtpTestResult && <p role={smtpTestResult.ok ? 'status' : 'alert'} className={cn('mt-3 rounded-xl p-4 text-sm', smtpTestResult.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700')}>{at(smtpTestResult.message)}</p>}
                 {smtpDirty && (
                   <p className="mt-2 text-[11px] font-bold text-amber-600">
-                    Save your changes before testing the connection.
-                  </p>
+                    {at("Testing will save your current SMTP settings first.")}</p>
                 )}
               </AdminCard>
             </>
@@ -2655,15 +2632,13 @@ export default function AdminSettingsPage() {
       </div>
 
       <p className="mt-4 text-[11.5px] font-medium leading-relaxed text-slate-400">
-        You are viewing <span className="font-bold text-slate-500">{activeTab.label}</span>.
-        All settings are saved to the database and utilized throughout the application.
-      </p>
+        {at("You are viewing")}<span className="font-bold text-slate-500">{at(activeTab.label)}</span>{at(". All settings are saved to the database and utilized throughout the application.")}</p>
 
       <Modal
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
-        title="Invite a team member"
-        subtitle="They will receive an email with a link to set up their account."
+        title={at("Invite a team member")}
+        subtitle={at("They will receive an email with a link to set up their account.")}
         footer={
           <>
             <button
@@ -2671,8 +2646,7 @@ export default function AdminSettingsPage() {
               onClick={() => setInviteOpen(false)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={handleInvite}
@@ -2680,22 +2654,21 @@ export default function AdminSettingsPage() {
               className={adminButton.primary}
             >
               {inviting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              Send invite
-            </button>
+              {at("Send invite")}</button>
           </>
         }
       >
         <div className="space-y-3.5">
-          <FormField label="Email" required>
+          <FormField label={at("Email")} required>
             <input
               type="email"
-              placeholder="name@novashop.com"
+              placeholder={at("name@novashop.com")}
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               className={adminInput}
             />
           </FormField>
-          <FormField label="Role" hint="Owners can change billing and remove admins.">
+          <FormField label={at("Role")} hint={at("Owners can change billing and remove admins.")}>
             <select
               className={adminInput}
               value={inviteRole}
@@ -2714,7 +2687,7 @@ export default function AdminSettingsPage() {
       <Modal
         open={removing != null}
         onClose={() => setRemoving(null)}
-        title="Remove access"
+        title={at("Remove access")}
         subtitle={removing?.email}
         footer={
           <>
@@ -2723,8 +2696,7 @@ export default function AdminSettingsPage() {
               onClick={() => setRemoving(null)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={() => {
@@ -2734,23 +2706,20 @@ export default function AdminSettingsPage() {
               className={adminButton.danger}
             >
               <Trash2 className="h-4 w-4" />
-              Remove
-            </button>
+              {at("Remove")}</button>
           </>
         }
       >
         <p className="text-[12.5px] font-medium leading-relaxed text-slate-600">
-          {removing?.name} loses access to the admin panel. This affects the current session
-          only — the team list comes from a static module.
-        </p>
+          {removing?.name} {at("loses access to the admin panel. This affects the current session only — the team list comes from a static module.")}</p>
       </Modal>
 
       {/* Puter AI SEO Generator Modal */}
       <Modal
         open={seoAiModalOpen}
         onClose={() => !seoAiGenerating && setSeoAiModalOpen(false)}
-        title="AI SEO & Branding Generator"
-        subtitle="Type your idea or store focus. Puter AI will craft a high-converting browser title, tagline, and meta description."
+        title={at("AI SEO & Branding Generator")}
+        subtitle={at("Type your idea or store focus. Puter AI will craft a high-converting browser title, tagline, and meta description.")}
         footer={
           <>
             <button
@@ -2759,8 +2728,7 @@ export default function AdminSettingsPage() {
               disabled={seoAiGenerating}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={handleGenerateSeoWithAi}
@@ -2773,12 +2741,12 @@ export default function AdminSettingsPage() {
               {seoAiGenerating ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Generating…</span>
+                  <span>{at("Generating…")}</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  <span>Generate Content</span>
+                  <span>{at("Generate Content")}</span>
                 </>
               )}
             </button>
@@ -2787,15 +2755,15 @@ export default function AdminSettingsPage() {
       >
         <div className="space-y-4">
           <FormField
-            label="Your Store Idea or Niche"
+            label={at("Your Store Idea or Niche")}
             required
-            hint="Describe what you sell, target audience, delivery benefits, or your unique style."
+            hint={at("Describe what you sell, target audience, delivery benefits, or your unique style.")}
           >
             <textarea
               rows={4}
               value={seoAiIdea}
               onChange={(e) => setSeoAiIdea(e.target.value)}
-              placeholder="e.g. Premium gaming gear, keyboards and tech electronics in Morocco with 24h express delivery and cash on delivery."
+              placeholder={at("e.g. Premium gaming gear, keyboards and tech electronics in Morocco with 24h express delivery and cash on delivery.")}
               className={cn(adminInput, 'min-h-[100px] resize-y py-2.5 leading-relaxed')}
               disabled={seoAiGenerating}
             />
@@ -2810,10 +2778,9 @@ export default function AdminSettingsPage() {
           <div className="rounded-xl bg-purple-50/70 border border-purple-100 p-3.5 text-xs text-purple-900 space-y-1.5">
             <p className="font-bold flex items-center gap-1.5 text-purple-700">
               <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-              Powered by Puter AI
-            </p>
+              {at("Powered by Puter AI")}</p>
             <p className="text-purple-600 leading-relaxed font-normal">
-              No API keys needed. Generates a click-worthy browser title, punchy tagline, and high-converting meta description customized for {form.storeName || 'your store'}.
+              {at("No API keys needed. Generates a click-worthy browser title, punchy tagline, and high-converting meta description customized for")}{form.storeName || 'your store'}.
             </p>
           </div>
         </div>
@@ -2831,15 +2798,16 @@ function SecurityNote({
   title: string;
   body: string;
 }) {
+  const at = useAdminTranslation();
   return (
     <li className="flex gap-3">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0">
-        <span className="block text-[12.5px] font-black text-slate-900">{title}</span>
+        <span className="block text-[12.5px] font-black text-slate-900">{at(title)}</span>
         <span className="block text-[11.5px] font-medium leading-relaxed text-slate-400">
-          {body}
+          {at(body)}
         </span>
       </span>
     </li>

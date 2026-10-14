@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -69,6 +71,7 @@ function getFolderFromUrl(url: string): string {
 }
 
 export default function AdminMediaPage() {
+  const at = useAdminTranslation();
   const [items, setItems] = useState<DbMediaAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeFolder, setActiveFolder] = useState('all');
@@ -249,7 +252,7 @@ export default function AdminMediaPage() {
             onClick={() => void copy(asset)}
             aria-label={`Copy URL for ${asset.name}`}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-purple-600"
-            title="Copy URL"
+            title={at("Copy URL")}
           >
             {copied === asset.id ? (
               <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -262,7 +265,7 @@ export default function AdminMediaPage() {
             onClick={() => setDetail(asset)}
             aria-label={`Details for ${asset.name}`}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-purple-600"
-            title="View details"
+            title={at("View details")}
           >
             <Link2 className="h-3.5 w-3.5" />
           </button>
@@ -271,7 +274,7 @@ export default function AdminMediaPage() {
             onClick={() => void deleteSingle(asset.id)}
             aria-label={`Delete ${asset.name}`}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
-            title="Delete file"
+            title={at("Delete file")}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -283,7 +286,7 @@ export default function AdminMediaPage() {
   return (
     <div>
       <AdminPageHeader
-        title="Media Library"
+        title={at("Media Library")}
         subtitle={`${formatNumber(items.length)} assets · ${totalSize} total storage · organized by category folders`}
         actions={
           <button
@@ -292,16 +295,15 @@ export default function AdminMediaPage() {
             className={adminButton.primary}
           >
             <Upload className="h-4 w-4" />
-            Upload files
-          </button>
+            {at("Upload files")}</button>
         }
       />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Total assets" value={String(items.length)} icon={ImageIcon} />
-        <StatCard label="Storage used" value={totalSize} icon={Folder} />
+        <StatCard label={at("Total assets")} value={String(items.length)} icon={ImageIcon} />
+        <StatCard label={at("Storage used")} value={totalSize} icon={Folder} />
         <StatCard
-          label="Active folder"
+          label={at("Active folder")}
           value={FOLDERS.find((f) => f.id === activeFolder)?.label || 'All'}
           icon={Folder}
         />
@@ -342,13 +344,13 @@ export default function AdminMediaPage() {
       <AdminCard bodyClassName="p-0">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
-              placeholder="Search by filename or alt text…"
+              placeholder={at("Search by filename or alt text…")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className={cn(adminInput, 'pl-9')}
+              className={cn(adminInput, 'ps-9')}
             />
           </div>
 
@@ -385,11 +387,11 @@ export default function AdminMediaPage() {
         ) : filteredAssets.length === 0 ? (
           <div className="p-8">
             <EmptyState
-              title="No media found"
+              title={at("No media found")}
               body={
                 query
-                  ? 'Try searching with different keywords.'
-                  : 'Upload images or photos to organize your store media.'
+                  ? at("Try searching with different keywords.")
+                  : at("Upload images or photos to organize your store media.")
               }
               action={
                 <button
@@ -398,8 +400,7 @@ export default function AdminMediaPage() {
                   className={adminButton.primary}
                 >
                   <Upload className="h-4 w-4" />
-                  Upload new file
-                </button>
+                  {at("Upload new file")}</button>
               }
             />
           </div>
@@ -426,12 +427,12 @@ export default function AdminMediaPage() {
                     {formatBytes(asset.sizeBytes)} · {getFolderFromUrl(asset.url)}
                   </p>
                 </div>
-                <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <div className="absolute end-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                   <button
                     type="button"
                     onClick={() => void copy(asset)}
                     className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 text-slate-700 shadow-xs hover:text-purple-600"
-                    title="Copy URL"
+                    title={at("Copy URL")}
                   >
                     {copied === asset.id ? (
                       <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -443,7 +444,7 @@ export default function AdminMediaPage() {
                     type="button"
                     onClick={() => setDetail(asset)}
                     className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 text-slate-700 shadow-xs hover:text-purple-600"
-                    title="Details"
+                    title={at("Details")}
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                   </button>
@@ -451,7 +452,7 @@ export default function AdminMediaPage() {
                     type="button"
                     onClick={() => void deleteSingle(asset.id)}
                     className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 text-slate-700 shadow-xs hover:text-rose-600"
-                    title="Delete"
+                    title={at("Delete")}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -472,8 +473,8 @@ export default function AdminMediaPage() {
       <Modal
         open={uploadOpen}
         onClose={() => setUploadOpen(false)}
-        title="Upload Media"
-        subtitle="Files will be saved in organized folders and named with clean item identifiers."
+        title={at("Upload Media")}
+        subtitle={at("Files will be saved in organized folders and named with clean item identifiers.")}
         footer={
           <>
             <button
@@ -481,8 +482,7 @@ export default function AdminMediaPage() {
               onClick={() => setUploadOpen(false)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={handleUploadSubmit}
@@ -492,12 +492,11 @@ export default function AdminMediaPage() {
               {uploading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Uploading…
-                </>
+                  {at("Uploading…")}</>
               ) : (
                 <>
                   <Upload className="h-4 w-4" />
-                  Upload {uploadFiles.length > 0 ? `(${uploadFiles.length})` : ''}
+                  {at("Upload")}{uploadFiles.length > 0 ? `(${uploadFiles.length})` : ''}
                 </>
               )}
             </button>
@@ -505,27 +504,27 @@ export default function AdminMediaPage() {
         }
       >
         <form onSubmit={handleUploadSubmit} className="space-y-4">
-          <FormField label="Target folder" required>
+          <FormField label={at("Target folder")} required>
             <select
               value={uploadFolder}
               onChange={(e) => setUploadFolder(e.target.value)}
               className={adminInput}
             >
-              <option value="products">Products (/uploads/products/)</option>
-              <option value="categories">Categories (/uploads/categories/)</option>
-              <option value="blog">Blog & Content (/uploads/blog/)</option>
-              <option value="promos">Promos & Banners (/uploads/promos/)</option>
-              <option value="general">General Media (/uploads/general/)</option>
+              <option value="products">{at("Products (/uploads/products/)")}</option>
+              <option value="categories">{at("Categories (/uploads/categories/)")}</option>
+              <option value="blog">{at("Blog & Content (/uploads/blog/)")}</option>
+              <option value="promos">{at("Promos & Banners (/uploads/promos/)")}</option>
+              <option value="general">{at("General Media (/uploads/general/)")}</option>
             </select>
           </FormField>
 
           <FormField
-            label="Item name / title"
-            hint="Files will be named cleanly based on this title (e.g. 'Air Max 270' → 'air-max-270-1.webp')."
+            label={at("Item name / title")}
+            hint={at("Files will be named cleanly based on this title (e.g. 'Air Max 270' → 'air-max-270-1.webp').")}
           >
             <input
               type="text"
-              placeholder="e.g. Nike Air Max 270"
+              placeholder={at("e.g. Nike Air Max 270")}
               value={uploadItemName}
               onChange={(e) => setUploadItemName(e.target.value)}
               className={adminInput}
@@ -552,11 +551,10 @@ export default function AdminMediaPage() {
             <p className="text-xs font-bold text-slate-800">
               {uploadFiles.length > 0
                 ? `${uploadFiles.length} file(s) selected`
-                : 'Click or drop files to upload'}
+                : at("Click or drop files to upload")}
             </p>
             <p className="mt-1 text-[11px] text-slate-400">
-              JPG, PNG, WebP, AVIF, GIF, SVG up to 15 MB · MP4, WebM up to 100 MB
-            </p>
+              {at("JPG, PNG, WebP, AVIF, GIF, SVG up to 15 MB · MP4, WebM up to 100 MB")}</p>
           </div>
 
           {uploadError && (
@@ -581,16 +579,14 @@ export default function AdminMediaPage() {
               className={adminButton.danger}
             >
               <Trash2 className="h-4 w-4" />
-              Delete file
-            </button>
+              {at("Delete file")}</button>
             <button
               type="button"
               onClick={() => detail && void copy(detail)}
               className={adminButton.primary}
             >
               <Copy className="h-4 w-4" />
-              Copy URL
-            </button>
+              {at("Copy URL")}</button>
           </>
         }
       >
@@ -605,15 +601,15 @@ export default function AdminMediaPage() {
             </div>
             <dl className="grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-xl bg-slate-50 p-3">
-                <dt className="text-slate-400 font-medium">Folder</dt>
+                <dt className="text-slate-400 font-medium">{at("Folder")}</dt>
                 <dd className="font-bold text-slate-800 mt-0.5">{getFolderFromUrl(detail.url)}</dd>
               </div>
               <div className="rounded-xl bg-slate-50 p-3">
-                <dt className="text-slate-400 font-medium">File size</dt>
+                <dt className="text-slate-400 font-medium">{at("File size")}</dt>
                 <dd className="font-bold text-slate-800 mt-0.5">{formatBytes(detail.sizeBytes)}</dd>
               </div>
               <div className="col-span-2 rounded-xl bg-slate-50 p-3">
-                <dt className="text-slate-400 font-medium">Public URL</dt>
+                <dt className="text-slate-400 font-medium">{at("Public URL")}</dt>
                 <dd className="font-mono text-[11px] font-bold text-slate-800 mt-0.5 break-all">
                   {detail.url}
                 </dd>

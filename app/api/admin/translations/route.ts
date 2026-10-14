@@ -1,3 +1,4 @@
+import { getAdminSessionUser } from '@/lib/db/admin-session';
 import { NextResponse } from 'next/server';
 import { listTranslations, upsertTranslation } from '@/lib/db/queries';
 
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!(await getAdminSessionUser())?.email) return NextResponse.json({ error: 'Sign in as an admin.' }, { status: 401 });
   let body: {
     tableName: string;
     recordId: string | number;

@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 /**
  * One provider from `lib/integrations.ts`, rendered as an editable card.
  *
@@ -56,6 +58,7 @@ export function IntegrationCard({
   storedOnly?: boolean;
   onSave: (patch: Partial<SiteSettings>) => void;
 }) {
+  const at = useAdminTranslation();
   const external = useMemo(() => draftFrom(integration, settings), [integration, settings]);
   const [draft, setDraft] = useState<Draft>(external);
   const [saved, setSaved] = useState(false);
@@ -116,11 +119,11 @@ export function IntegrationCard({
               {integration.name}
             </h3>
             <StatusBadge
-              label={connected ? 'Connected' : 'Not connected'}
+              label={connected ? at("Connected") : at("Not connected")}
               tone={connected ? 'emerald' : 'slate'}
               dot
             />
-            {storedOnly && <StatusBadge label="Stored only" tone="amber" />}
+            {storedOnly && <StatusBadge label={at("Stored only")} tone="amber" />}
           </div>
           <p className="mt-1 text-[11.5px] font-medium leading-relaxed text-slate-400">
             {integration.description}
@@ -134,21 +137,18 @@ export function IntegrationCard({
             <div className="flex items-center gap-2 mb-1">
               <Sparkles className="h-4 w-4 text-emerald-600" />
               <span className="text-[12px] font-black text-emerald-800">
-                Puter.js AI Active (Zero Config)
-              </span>
+                {at("Puter.js AI Active (Zero Config)")}</span>
             </div>
             <p className="text-[11.5px] font-medium leading-relaxed text-emerald-700">
-              Multi-language translations will be processed via{' '}
+              {at("Multi-language translations will be processed via")}{' '}
               <a
                 href="https://docs.puter.com/getting-started/"
                 target="_blank"
                 rel="noreferrer"
                 className="font-bold underline decoration-emerald-300 underline-offset-2 hover:text-emerald-900"
               >
-                docs.puter.com
-              </a>
-              . Third-party API keys (OpenAI, Google Gemini, OpenRouter) are bypassed and hidden.
-            </p>
+                {at("docs.puter.com")}</a>
+              {at(". Third-party API keys (OpenAI, Google Gemini, OpenRouter) are bypassed and hidden.")}</p>
           </div>
         )}
 
@@ -175,7 +175,7 @@ export function IntegrationCard({
                 key={String(field.key)}
                 checked={value === true}
                 onChange={(next) => set(String(field.key), next)}
-                label={field.label}
+                label={at(field.label)}
                 description={field.help}
               />
             );
@@ -183,7 +183,7 @@ export function IntegrationCard({
 
           if (field.kind === 'select') {
             return (
-              <FormField key={String(field.key)} label={field.label} hint={field.help}>
+              <FormField key={String(field.key)} label={at(field.label)} hint={field.help}>
                 <select
                   value={typeof value === 'string' ? value : ''}
                   onChange={(event) => set(String(field.key), event.target.value)}
@@ -191,7 +191,7 @@ export function IntegrationCard({
                 >
                   {(field.options ?? []).map((option) => (
                     <option key={option.value} value={option.value}>
-                      {option.label}
+                      {at(option.label)}
                     </option>
                   ))}
                 </select>
@@ -200,7 +200,7 @@ export function IntegrationCard({
           }
 
           return (
-            <FormField key={String(field.key)} label={field.label} hint={field.help}>
+            <FormField key={String(field.key)} label={at(field.label)} hint={field.help}>
               <input
                 value={typeof value === 'string' ? value : ''}
                 onChange={(event) => set(String(field.key), event.target.value)}
@@ -219,31 +219,27 @@ export function IntegrationCard({
           href={integration.docsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="mr-auto inline-flex items-center gap-1.5 text-[11.5px] font-bold text-slate-400 transition-colors hover:text-purple-600"
+          className="me-auto inline-flex items-center gap-1.5 text-[11.5px] font-bold text-slate-400 transition-colors hover:text-purple-600"
         >
-          Setup guide
-          <ExternalLink className="h-3 w-3" />
+          {at("Setup guide")}<ExternalLink className="h-3 w-3" />
         </a>
 
         {saved && !dirty && (
           <span className="inline-flex items-center gap-1 text-[11.5px] font-black text-emerald-600">
             <Check className="h-3.5 w-3.5" />
-            Saved
-          </span>
+            {at("Saved")}</span>
         )}
 
         {connected && !dirty && (
           <button type="button" onClick={disconnect} className={adminButton.ghost}>
             <Unplug className="h-4 w-4" />
-            Disconnect
-          </button>
+            {at("Disconnect")}</button>
         )}
 
         {dirty && (
           <button type="button" onClick={revert} className={adminButton.ghost}>
             <RotateCcw className="h-4 w-4" />
-            Revert
-          </button>
+            {at("Revert")}</button>
         )}
 
         <button
@@ -253,8 +249,7 @@ export function IntegrationCard({
           className={cn(adminButton.primary, !dirty && 'opacity-40')}
         >
           <Save className="h-4 w-4" />
-          Save
-        </button>
+          {at("Save")}</button>
       </div>
     </div>
   );

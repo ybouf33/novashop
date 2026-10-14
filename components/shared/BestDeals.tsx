@@ -38,7 +38,6 @@ interface BestDealsProps extends SectionProps {
   products?: Product[];
   /** Grid columns. The dashboard is narrower, so it asks for four. */
   columnsClass?: string;
-  showDots?: boolean;
   /** Anchor id. Overridden when two rows share a page, so ids stay unique. */
   sectionId?: string;
   /** Ids pre-filled as wishlisted. */
@@ -55,8 +54,7 @@ export function BestDeals({
   title,
   viewAllHref = '/deals',
   products: initialProducts,
-  columnsClass = 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6',
-  showDots = true,
+  columnsClass = 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4',
   sectionId = 'deals',
   initialLiked = [1, 3],
   bare = false,
@@ -83,7 +81,7 @@ export function BestDeals({
           : '/api/products/deals';
 
         const params = new URLSearchParams();
-        params.set('count', '6');
+        params.set('count', '8');
         params.set('locale', locale);
         if (excludeIds.length > 0) params.set('excludeIds', excludeIds.join(','));
 
@@ -177,14 +175,6 @@ export function BestDeals({
         ))}
       </div>
 
-      {/* 3 Pagination Carousel Dots */}
-      {showDots && (
-        <div className="flex items-center justify-center gap-2 mt-6">
-          <span className="w-2 h-2 rounded-full bg-[#5b4fe8]" />
-          <span className="w-2 h-2 rounded-full bg-[#e0e0ff]" />
-          <span className="w-2 h-2 rounded-full bg-[#e0e0ff]" />
-        </div>
-      )}
     </section>
   );
 }

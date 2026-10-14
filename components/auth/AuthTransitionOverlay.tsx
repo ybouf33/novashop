@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { useT } from '@/context/LocaleContext';
 
@@ -16,6 +17,10 @@ import { useT } from '@/context/LocaleContext';
 export function AuthTransitionOverlay() {
   const { isSigningIn, isSigningOut } = useCustomerAuth();
   const t = useT();
+  const { settings } = useStoreSettings();
+  const [failedLogo, setFailedLogo] = useState<string | null>(null);
+  const logoUrl = settings.logoUrl?.trim();
+  const showLogo = !!logoUrl && failedLogo !== logoUrl;
 
   const active = isSigningIn || isSigningOut;
   const messageKey = isSigningOut ? 'auth.signingOut' : 'auth.signingIn';
@@ -42,14 +47,20 @@ export function AuthTransitionOverlay() {
                 scale: { duration: 2, repeat: Infinity, ease: "easeInOut" },
                 opacity: { duration: 0.4 }
               }}
-              className="relative flex h-20 w-20 items-center justify-center rounded-[2rem] bg-gradient-to-br from-purple-600 to-indigo-700 shadow-2xl shadow-purple-200"
+              className={`relative flex items-center justify-center ${showLogo ? 'h-24 w-48 max-w-[70vw]' : 'h-20 w-20 rounded-[2rem] bg-gradient-to-br from-purple-600 to-indigo-700 shadow-2xl shadow-purple-200'}`}
             >
-              <span className="text-3xl font-black text-white italic">N</span>
-              <motion.div
+              {showLogo ? (
+                // Uploaded logos can use any aspect ratio; keep the entire image visible.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoUrl} alt={settings.storeName} className="h-full w-full object-contain" onError={() => setFailedLogo(logoUrl!)} />
+              ) : (
+                <span className="text-3xl font-black text-white">{settings.storeName.trim().charAt(0).toUpperCase() || 'S'}</span>
+              )}
+              {!showLogo && <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
                 className="absolute inset-0 border-2 border-dashed border-white/20 rounded-[2rem]"
-              />
+              />}
               <Sparkles className="absolute -top-1 -right-1 h-5 w-5 text-amber-300 drop-shadow-sm" />
             </motion.div>
 
@@ -61,7 +72,7 @@ export function AuthTransitionOverlay() {
               className="mt-8 flex flex-col items-center gap-3"
             >
               <span className="text-[15px] font-black tracking-tight text-slate-900">
-                {t(messageKey as any)}
+                {t(messageKey)}
               </span>
 
               {/* Minimalist Progress Indicator */}

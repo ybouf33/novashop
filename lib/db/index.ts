@@ -18,8 +18,26 @@ import { BLOG_POSTS } from '@/lib/content';
 /** Scrypt, from `node:crypto` — no bcrypt dependency needed. */
 import { hashPassword } from './password';
 
-const DB_DIR = path.join(process.cwd(), 'data');
-const DB_PATH = path.join(DB_DIR, 'novashop.db');
+export function resolveDbPath(): string {
+  if (process.env.DB_PATH) return path.resolve(process.env.DB_PATH);
+  if (process.env.DATABASE_PATH) return path.resolve(process.env.DATABASE_PATH);
+  if (process.env.NOVASHOP_DB_PATH) return path.resolve(process.env.NOVASHOP_DB_PATH);
+
+  const cwd = process.cwd();
+  // Handle Next.js standalone server (.next/standalone)
+  if (cwd.includes('.next') && cwd.includes('standalone')) {
+    const projectRoot = path.resolve(cwd, '..', '..');
+    const rootDataDb = path.join(projectRoot, 'data', 'novashop.db');
+    if (fs.existsSync(rootDataDb) || fs.existsSync(path.join(projectRoot, 'data'))) {
+      return rootDataDb;
+    }
+  }
+
+  return path.join(cwd, 'data', 'novashop.db');
+}
+
+export const DB_PATH = resolveDbPath();
+export const DB_DIR = path.dirname(DB_PATH);
 
 /**
  * `node:sqlite` rejects booleans, so every flag column is an INTEGER 0/1.
@@ -93,13 +111,18 @@ function open() {
   try {
     fs.mkdirSync(DB_DIR, { recursive: true });
     const db = new DatabaseSync(DB_PATH);
+    console.log('[Database] Connected to SQLite database at:', DB_PATH);
 
-    // Set pragmas for multi-threaded/concurrent safety during Next.js builds & requests
+    // Set pragmas for multi-threaded/concurrent safety and persistent storage
     try { db.exec('PRAGMA busy_timeout = 30000'); } catch { }
     try { db.exec('PRAGMA journal_mode = WAL'); } catch { }
     try { db.exec('PRAGMA synchronous = NORMAL'); } catch { }
+    try { db.exec('PRAGMA wal_autocheckpoint = 1'); } catch { }
     try { db.exec('PRAGMA cache_size = 10000'); } catch { }
     try { db.exec('PRAGMA foreign_keys = ON'); } catch { }
+
+    // Run initial checkpoint to flush any pending WAL frames into novashop.db
+    try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch { }
 
     // Execute schema statements
     SCHEMA_STATEMENTS.forEach(stmt => {
@@ -111,6 +134,7 @@ function open() {
     });
 
     // Migrations
+    try { db.exec('ALTER TABLE smtp_settings ADD COLUMN ignore_tls INTEGER NOT NULL DEFAULT 0'); } catch { }
     try { db.exec('ALTER TABLE categories ADD COLUMN icon TEXT NOT NULL DEFAULT ""'); } catch { }
     try { db.exec('ALTER TABLE customers ADD COLUMN avatar TEXT NOT NULL DEFAULT ""'); } catch { }
     try { db.exec('ALTER TABLE customers ADD COLUMN is_verified INTEGER NOT NULL DEFAULT 0'); } catch { }
@@ -236,6 +260,31 @@ export function getDb() {
   }
 
   return globalThis.__novashopDb;
+}
+
+/**
+ * Forces SQLite to flush all pages from the WAL log directly into the main `.db` file
+ * and truncate the WAL file. This ensures that novashop.db is always self-contained
+ * and up-to-date when copied or downloaded from a server/VPS.
+ */
+export function checkpointDb() {
+  try {
+    const db = globalThis.__novashopDb;
+    if (db && typeof db.exec === 'function') {
+      db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    }
+  } catch (err) {
+    console.warn('[Database] WAL checkpoint skipped or error:', err);
+  }
+}
+
+if (typeof process !== 'undefined' && typeof process.on === 'function') {
+  const onProcessExit = () => {
+    checkpointDb();
+  };
+  process.on('SIGINT', onProcessExit);
+  process.on('SIGTERM', onProcessExit);
+  process.on('beforeExit', onProcessExit);
 }
 
 /* ------------------------------------------------------------------ seed -- */

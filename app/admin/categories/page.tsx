@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, ExternalLink, FolderPlus, Pencil, RefreshCw, Trash2, Upload, Loader2, Sparkles, Globe } from 'lucide-react';
@@ -70,6 +72,7 @@ const EMPTY: Draft = {
 };
 
 export default function AdminCategoriesPage() {
+  const at = useAdminTranslation();
   const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -230,8 +233,8 @@ export default function AdminCategoriesPage() {
   return (
     <>
       <AdminPageHeader
-        title="Categories"
-        subtitle="The same seven groups the storefront browses by. Saved to the SQLite database."
+        title={at("Categories")}
+        subtitle={at("The same seven groups the storefront browses by. Saved to the SQLite database.")}
         actions={
           <div className="flex gap-2">
             <button
@@ -245,8 +248,7 @@ export default function AdminCategoriesPage() {
               ) : (
                 <Sparkles className="h-4 w-4 text-purple-600" />
               )}
-              Translate All
-            </button>
+              {at("Translate All")}</button>
             <button
               type="button"
               onClick={() => void load()}
@@ -254,8 +256,7 @@ export default function AdminCategoriesPage() {
               disabled={loading}
             >
               <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-              Refresh
-            </button>
+              {at("Refresh")}</button>
             <button
               type="button"
               onClick={() => {
@@ -265,8 +266,7 @@ export default function AdminCategoriesPage() {
               className={adminButton.primary}
             >
               <FolderPlus className="h-4 w-4" />
-              New category
-            </button>
+              {at("New category")}</button>
           </div>
         }
       />
@@ -284,19 +284,18 @@ export default function AdminCategoriesPage() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label="Categories" value={formatNumber(categories.length)} hint="in the database" />
+        <StatCard label={at("Categories")} value={formatNumber(categories.length)} hint={at("in the database")} />
         <StatCard
-          label="Best performing"
+          label={at("Best performing")}
           value={busiest ? busiest.name : '—'}
           hint={busiest ? `${formatNumber(busiest.unitsSold)} units sold (${formatCurrency(busiest.revenue)})` : undefined}
         />
-        <StatCard label="Units sold" value={formatNumber(totalUnits)} hint="all categories" />
+        <StatCard label={at("Units sold")} value={formatNumber(totalUnits)} hint={at("all categories")} />
       </div>
 
       {loading ? (
         <p className="mt-4 rounded-2xl bg-slate-100 px-4 py-6 text-center text-[12.5px] font-bold text-slate-500">
-          Reading categories…
-        </p>
+          {at("Reading categories…")}</p>
       ) : (
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {categories.map((category) => {
@@ -318,14 +317,14 @@ export default function AdminCategoriesPage() {
                     <img src={category.image} alt="" className="h-full w-full object-cover" />
                   )}
                   <span className="absolute inset-0 bg-gradient-to-t from-slate-900/70 to-transparent" />
-                  <span className="absolute bottom-2.5 left-3 flex items-center gap-2">
+                  <span className="absolute bottom-2.5 start-3 flex items-center gap-2">
                     <span className="text-[15px] font-black text-white">{category.name}</span>
                     <StatusBadge
-                      label={category.active ? 'Visible' : 'Hidden'}
+                      label={category.active ? at("Visible") : at("Hidden")}
                       tone={category.active ? 'emerald' : 'slate'}
                     />
                   </span>
-                  <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-white/20 text-white backdrop-blur">
+                  <span className="absolute end-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-white/20 text-white backdrop-blur">
                     <DynamicIcon
                       name={category.icon}
                       className="h-3.5 w-3.5"
@@ -336,14 +335,14 @@ export default function AdminCategoriesPage() {
 
                 <div className="p-4">
                   <dl className="grid grid-cols-3 gap-2 text-center">
-                    <Metric label="Products" value={formatNumber(category.productCount)} />
-                    <Metric label="In stock" value={formatNumber(category.stock)} />
-                    <Metric label="Sold" value={formatNumber(sales?.unitsSold ?? 0)} />
+                    <Metric label={at("Products")} value={formatNumber(category.productCount)} />
+                    <Metric label={at("In stock")} value={formatNumber(category.stock)} />
+                    <Metric label={at("Sold")} value={formatNumber(sales?.unitsSold ?? 0)} />
                   </dl>
 
                   <div className="mt-3">
                     <div className="flex items-center justify-between text-[11px] font-bold text-slate-400">
-                      <span>Share of units</span>
+                      <span>{at("Share of units")}</span>
                       <span>{(share * 100).toFixed(1)}%</span>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
@@ -389,8 +388,7 @@ export default function AdminCategoriesPage() {
                       className={cn(adminButton.secondary, 'flex-1 justify-center')}
                     >
                       <Pencil className="h-3.5 w-3.5" />
-                      Edit
-                    </button>
+                      {at("Edit")}</button>
                     <button
                       type="button"
                       onClick={() => setDeleting(category)}
@@ -412,7 +410,7 @@ export default function AdminCategoriesPage() {
                     <Toggle
                       checked={category.active}
                       onChange={(next) => void toggleActive(category, next)}
-                      label="Show on the storefront"
+                      label={at("Show on the storefront")}
                     />
                   </div>
                 </div>
@@ -423,8 +421,8 @@ export default function AdminCategoriesPage() {
       )}
 
       <AdminCard
-        title="Revenue by category"
-        subtitle="Price × units sold, live from the product catalog database"
+        title={at("Revenue by category")}
+        subtitle={at("Price × units sold, live from the product catalog database")}
         className="mt-3"
         bodyClassName="p-0"
       >
@@ -443,7 +441,7 @@ export default function AdminCategoriesPage() {
                       style={{ width: `${Math.max(pct, rev > 0 ? 2 : 0)}%` }}
                     />
                   </span>
-                  <span className="w-32 shrink-0 text-right text-[12px] font-black text-slate-900">
+                  <span className="w-32 shrink-0 text-end text-[12px] font-black text-slate-900">
                     {formatCurrency(rev)}
                   </span>
                 </li>
@@ -458,8 +456,8 @@ export default function AdminCategoriesPage() {
           setDraft(null);
           setEditingSlug(null);
         }}
-        title={editingSlug ? `Edit ${draft?.name}` : 'New category'}
-        subtitle="Saved to the categories table in the SQLite database."
+        title={editingSlug ? `Edit ${draft?.name}` : at("New category")}
+        subtitle={at("Saved to the categories table in the SQLite database.")}
         footer={
           <div className="flex w-full items-center justify-between gap-2">
             <div>
@@ -486,15 +484,14 @@ export default function AdminCategoriesPage() {
                 }}
                 className={adminButton.secondary}
               >
-                Cancel
-              </button>
+                {at("Cancel")}</button>
               <button
                 type="button"
                 onClick={() => void save()}
                 disabled={busy || !draft?.name.trim()}
                 className={adminButton.primary}
               >
-                {busy ? 'Saving…' : 'Save category'}
+                {busy ? at("Saving…") : at("Save category")}
               </button>
             </div>
           </div>
@@ -504,36 +501,36 @@ export default function AdminCategoriesPage() {
           const meta = CATEGORY_META[draft.name as CategoryGroup];
           return (
             <div className="space-y-3.5">
-              <FormField label="Name" required>
+              <FormField label={at("Name")} required>
                 <input
                   value={draft.name}
                   onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                  placeholder="e.g. Outdoor"
+                  placeholder={at("e.g. Outdoor")}
                   className={adminInput}
                 />
               </FormField>
               <FormField
-                label="URL slug"
+                label={at("URL slug")}
                 hint={
                   editingSlug
-                    ? 'Changing this creates a new row — the old slug stays until you delete it.'
-                    : 'Generated from the name if you leave it blank.'
+                    ? at("Changing this creates a new row — the old slug stays until you delete it.")
+                    : at("Generated from the name if you leave it blank.")
                 }
               >
                 <input
                   value={draft.slug}
                   onChange={(event) => setDraft({ ...draft, slug: event.target.value })}
-                  placeholder="outdoor"
+                  placeholder={at("outdoor")}
                   className={adminInput}
                 />
               </FormField>
               <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label="Cover image" hint="Background banner.">
+                <FormField label={at("Cover image")} hint={at("Background banner.")}>
                   <div className="flex gap-2">
                     <input
                       value={draft.image}
                       onChange={(event) => setDraft({ ...draft, image: event.target.value })}
-                      placeholder="https://…"
+                      placeholder={at("https://…")}
                       className={adminInput}
                     />
                     <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition-colors hover:bg-purple-50 hover:text-purple-600">
@@ -557,8 +554,8 @@ export default function AdminCategoriesPage() {
                       <button
                         type="button"
                         onClick={() => setDraft({ ...draft, image: '' })}
-                        className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition-colors"
-                        title="Remove cover"
+                        className="absolute end-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition-colors"
+                        title={at("Remove cover")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -566,14 +563,14 @@ export default function AdminCategoriesPage() {
                   )}
                 </FormField>
 
-                <FormField label="Icon" hint="Search 1,000+ open-source icons or upload custom.">
+                <FormField label={at("Icon")} hint={at("Search 1,000+ open-source icons or upload custom.")}>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => setIconPickerOpen(true)}
                       className={cn(
                         adminInput,
-                        'flex flex-1 items-center justify-between gap-2 px-3 text-left transition-colors hover:border-purple-300 active:scale-[0.99]'
+                        'flex flex-1 items-center justify-between gap-2 px-3 text-start transition-colors hover:border-purple-300 active:scale-[0.99]'
                       )}
                     >
                       <span className="flex items-center gap-2.5 truncate">
@@ -585,13 +582,12 @@ export default function AdminCategoriesPage() {
                         </span>
                       </span>
                       <span className="shrink-0 rounded-lg bg-purple-100 px-2 py-0.5 text-[10px] font-black text-purple-700">
-                        Browse Icons
-                      </span>
+                        {at("Browse Icons")}</span>
                     </button>
 
                     <label
                       className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition-colors hover:bg-purple-50 hover:text-purple-600"
-                      title="Upload custom icon image"
+                      title={at("Upload custom icon image")}
                     >
                       {uploading === 'icon' ? (
                         <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
@@ -609,12 +605,12 @@ export default function AdminCategoriesPage() {
                   </div>
                 </FormField>
               </div>
-              <FormField label="Short description">
+              <FormField label={at("Short description")}>
                 <textarea
                   rows={3}
                   value={draft.description}
                   onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                  placeholder="One or two lines describing what belongs in this group."
+                  placeholder={at("One or two lines describing what belongs in this group.")}
                   className={cn(adminInput, 'min-h-20 resize-y py-2.5 leading-relaxed')}
                 />
               </FormField>
@@ -622,13 +618,12 @@ export default function AdminCategoriesPage() {
                 <Toggle
                   checked={draft.active}
                   onChange={(next) => setDraft({ ...draft, active: next })}
-                  label="Show on the storefront"
-                  description="Products stay live but the group disappears from navigation."
+                  label={at("Show on the storefront")}
+                  description={at("Products stay live but the group disappears from navigation.")}
                 />
               </div>
               <p className="rounded-xl bg-amber-50 px-3.5 py-3 text-[11.5px] font-bold leading-relaxed text-amber-800">
-                Translations will be automatically generated by AI in all active store languages.
-              </p>
+                {at("Translations will be automatically generated by AI in all active store languages.")}</p>
             </div>
           );
         })()}
@@ -637,13 +632,12 @@ export default function AdminCategoriesPage() {
       <Modal
         open={deleting != null}
         onClose={() => setDeleting(null)}
-        title={deleting ? `Delete ${deleting.name}?` : 'Delete category'}
-        subtitle="This action cannot be undone."
+        title={deleting ? `Delete ${deleting.name}?` : at("Delete category")}
+        subtitle={at("This action cannot be undone.")}
         footer={
           <>
             <button type="button" onClick={() => setDeleting(null)} className={adminButton.secondary}>
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={() => void remove()}
@@ -651,7 +645,7 @@ export default function AdminCategoriesPage() {
               className={adminButton.danger}
             >
               <Trash2 className="h-4 w-4" />
-              {busy ? 'Deleting…' : 'Delete category'}
+              {busy ? at("Deleting…") : at("Delete category")}
             </button>
           </>
         }
@@ -659,7 +653,7 @@ export default function AdminCategoriesPage() {
         <p className="text-[12.5px] font-medium leading-relaxed text-slate-600">
           {deleting && deleting.productCount > 0
             ? `${deleting.productCount} product(s) still use this category. Move them to another group first — the database will refuse the delete otherwise.`
-            : 'No products use this category, so deleting it is safe.'}
+            : at("No products use this category, so deleting it is safe.")}
         </p>
       </Modal>
 
@@ -676,9 +670,10 @@ export default function AdminCategoriesPage() {
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
+  const at = useAdminTranslation();
   return (
     <div className="rounded-xl bg-slate-50 py-2">
-      <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</dt>
+      <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{at(label)}</dt>
       <dd className="text-[13px] font-black text-slate-900">{value}</dd>
     </div>
   );

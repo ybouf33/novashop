@@ -1,12 +1,13 @@
-import type { Metadata } from 'next';
-import { LegalDocument } from '@/components/content/LegalDocument';
-import { TERMS_UPDATED } from '@/lib/content';
-
-export const metadata: Metadata = {
-  title: 'Terms of Service — VegasTech',
-  description: `The agreement between you and VegasTech: orders, prices, delivery, returns, reviews and liability. Last updated ${TERMS_UPDATED}.`,
-};
-
-export default function TermsPage() {
-  return <LegalDocument kind="terms" />;
+import DefaultPage from './DefaultPage';
+import { publishedPage } from '@/lib/managed-pages';
+import { getLocaleFromServer } from '@/lib/i18n/server';
+import { ManagedPage } from '@/components/content/ManagedPage';
+export const dynamic = 'force-dynamic';
+export async function generateMetadata() {
+  const page = publishedPage('/terms', await getLocaleFromServer());
+  return { title: page?.title || 'Terms — VegasTech', description: page?.description, alternates: { canonical: 'https://www.vegastech.store/terms' }, robots: { index: page?.indexable ?? true, follow: true } };
+}
+export default async function Page() {
+  const page = publishedPage('/terms', await getLocaleFromServer());
+  return page ? <ManagedPage page={page} /> : <DefaultPage />;
 }

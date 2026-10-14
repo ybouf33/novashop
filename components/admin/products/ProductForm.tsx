@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -147,6 +149,7 @@ const PRESET_COLORS = [
 ];
 
 export function ProductForm({ product }: { product?: CatalogProduct }) {
+  const at = useAdminTranslation();
   const editing = Boolean(product);
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(product ? toDraft(product) : EMPTY);
@@ -429,15 +432,14 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
         className="mb-3 inline-flex items-center gap-1.5 text-[12px] font-bold text-slate-400 transition-colors hover:text-purple-600"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        All products
-      </Link>
+        {at("All products")}</Link>
 
       <AdminPageHeader
-        title={editing ? draft.title || 'Untitled product' : 'New product'}
+        title={editing ? draft.title || 'Untitled product' : at("New product")}
         subtitle={
           editing
             ? `${draft.sku} · added ${product ? product.createdAt : ''}`
-            : 'Fill in the essentials — you can publish later from the status card.'
+            : at("Fill in the essentials — you can publish later from the status card.")
         }
         actions={
           <>
@@ -448,12 +450,11 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                 className={adminButton.danger}
               >
                 <Trash2 className="h-4 w-4" />
-                Delete
-              </button>
+                {at("Delete")}</button>
             )}
             <button type="submit" disabled={busy} className={adminButton.primary}>
               <Save className="h-4 w-4" />
-              {busy ? 'Saving…' : editing ? 'Save changes' : 'Create product'}
+              {busy ? at("Saving…") : editing ? at("Save changes") : at("Create product")}
             </button>
           </>
         }
@@ -476,13 +477,15 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
       <div className="grid gap-3 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
           <AdminCard
-            title="Basics"
+            title={at("Basics")}
             actions={
               <TranslateButton
                 tableName="products"
+                freeOnly
                 recordId={product?.id}
                 fields={{
                   title: draft.title,
+                  category: draft.category,
                   description: draft.description,
                   features: JSON.stringify(draft.features),
                 }}
@@ -493,7 +496,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
             }
           >
             <div className="space-y-3.5">
-              <FormField label="Product name" required error={errors.title}>
+              <FormField label={at("Product name")} required error={errors.title}>
                 <input
                   value={draft.title}
                   onChange={(event) => {
@@ -506,132 +509,131 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                     }));
                     setSaved(null);
                   }}
-                  placeholder="e.g. Air Max 270 React"
+                  placeholder={at("e.g. Air Max 270 React")}
                   className={adminInput}
                 />
               </FormField>
 
-              <FormField label="URL slug" hint={`/products/${draft.slug || 'your-product'}`}>
+              <FormField label={at("URL slug")} hint={`/products/${draft.slug || 'your-product'}`}>
                 <input
                   value={draft.slug}
                   onChange={(event) => set('slug', slugify(event.target.value))}
-                  placeholder="air-max-270-react"
+                  placeholder={at("air-max-270-react")}
                   className={adminInput}
                 />
               </FormField>
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-[12.5px] font-bold text-slate-700">Description</label>
+                  <label className="text-[12.5px] font-bold text-slate-700">{at("Description")}</label>
                   <button
                     type="button"
                     onClick={handleGenerateDescription}
                     disabled={generatingDesc}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-2.5 py-1 rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-2xs"
-                    title="Generate professional description using Puter AI"
+                    title={at("Generate professional description using Puter AI")}
                   >
                     {generatingDesc ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
                       <Sparkles className="w-3.5 h-3.5 text-purple-600" />
                     )}
-                    <span>{generatingDesc ? 'Generating...' : 'AI Generate Description'}</span>
+                    <span>{generatingDesc ? at("Generating...") : at("AI Generate Description")}</span>
                   </button>
                 </div>
                 <textarea
                   value={draft.description}
                   onChange={(event) => set('description', event.target.value)}
                   rows={5}
-                  placeholder="What is it, what is it made of, and who is it for?"
+                  placeholder={at("What is it, what is it made of, and who is it for?")}
                   className={cn(adminInput, 'min-h-32 resize-y py-2.5 leading-relaxed')}
                 />
-                <p className="text-[11.5px] text-slate-400">Shown on the product page, above the specs.</p>
+                <p className="text-[11.5px] text-slate-400">{at("Shown on the product page, above the specs.")}</p>
               </div>
             </div>
           </AdminCard>
 
           <AdminCard
-            title="Product Type & Affiliate Link"
-            subtitle="Configure standard local sales or direct affiliate partner referrals."
+            title={at("Product Type & Affiliate Link")}
+            subtitle={at("Configure standard local sales or direct affiliate partner referrals.")}
           >
             <div className="space-y-4">
               <Toggle
                 checked={draft.isAffiliate}
                 onChange={(value) => set('isAffiliate', value)}
-                label="Affiliate Product (External Purchase Link)"
-                description="When enabled, shoppers will see a direct partner buy button instead of 'Add to Bag' and 'Buy Now'."
+                label={at("Affiliate Product (External Purchase Link)")}
+                description={at("When enabled, shoppers will see a direct partner buy button instead of 'Add to Bag' and 'Buy Now'.")}
               />
 
               {draft.isAffiliate && (
                 <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4.5 space-y-4 animate-in fade-in duration-200">
                   <div className="grid gap-3.5 sm:grid-cols-2">
                     <FormField
-                      label="Affiliate / External Buy URL"
+                      label={at("Affiliate / External Buy URL")}
                       required
                       error={errors.affiliateUrl}
-                      hint="Where the customer is sent to buy (e.g. Amazon, Nike, or partner store)"
+                      hint={at("Where the customer is sent to buy (e.g. Amazon, Nike, or partner store)")}
                     >
                       <input
                         value={draft.affiliateUrl}
                         onChange={(event) => set('affiliateUrl', event.target.value)}
-                        placeholder="https://partner-store.com/product/123?aff=yourid"
+                        placeholder={at("https://partner-store.com/product/123?aff=yourid")}
                         className={adminInput}
                       />
                     </FormField>
 
                     <FormField
-                      label="Button Call-to-Action Text"
-                      hint="Custom button text on the product detail page"
+                      label={at("Button Call-to-Action Text")}
+                      hint={at("Custom button text on the product detail page")}
                     >
                       <input
                         value={draft.affiliateButtonText}
                         onChange={(event) => set('affiliateButtonText', event.target.value)}
-                        placeholder="Buy on Partner Site"
+                        placeholder={at("Buy on Partner Site")}
                         className={adminInput}
                       />
                     </FormField>
                   </div>
 
                   <p className="text-[11.5px] font-medium text-amber-800 leading-relaxed">
-                    💡 <strong>Affiliate Mode Active:</strong> Standard local bag additions and checkout are disabled for this product. The product detail page will display a prominent partner badge, external link button, and redirection notice.
-                  </p>
+                    💡 <strong>{at("Affiliate Mode Active:")}</strong> {at("Standard local bag additions and checkout are disabled for this product. The product detail page will display a prominent partner badge, external link button, and redirection notice.")}</p>
                 </div>
               )}
             </div>
           </AdminCard>
 
-          <AdminCard title="Pricing">
+          <AdminCard title={at("Pricing")}>
             <div className="grid gap-3.5 sm:grid-cols-2">
-              <FormField label="Price" required error={errors.price}>
+              <FormField label={at("Price")} required error={errors.price}>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
+                  <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
                     {getCurrencySymbol()}
                   </span>
                   <input
                     value={draft.price}
                     onChange={(event) => set('price', event.target.value)}
                     inputMode="decimal"
-                    placeholder="129.99"
-                    className={cn(adminInput, 'pl-7')}
+                    placeholder={at("129.99")}
+                    className={cn(adminInput, 'ps-7')}
                   />
                 </div>
               </FormField>
 
               <FormField
-                label="Compare at"
-                hint="Leave blank if it is not on sale."
+                label={at("Compare at")}
+                hint={at("Leave blank if it is not on sale.")}
                 error={errors.originalPrice}
               >
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
+                  <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
                     {getCurrencySymbol()}
                   </span>
                   <input
                     value={draft.originalPrice}
                     onChange={(event) => set('originalPrice', event.target.value)}
                     inputMode="decimal"
-                    placeholder="199.00"
-                    className={cn(adminInput, 'pl-7')}
+                    placeholder={at("199.00")}
+                    className={cn(adminInput, 'ps-7')}
                   />
                 </div>
               </FormField>
@@ -639,28 +641,27 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
 
             {discount && (
               <p className="mt-3 rounded-xl bg-purple-50 px-3.5 py-2.5 text-[12px] font-bold text-purple-700">
-                Storefront will show a {discount} badge — a{' '}
-                {formatCurrency(original - price)} saving.
-              </p>
+                {at("Storefront will show a")}{discount} {" " + at("badge — a")}{' '}
+                {formatCurrency(original - price)} {at("saving.")}</p>
             )}
 
             <div className="mt-3.5 space-y-2.5 border-t border-slate-100 pt-3.5">
               <Toggle
                 checked={draft.taxable}
                 onChange={(value) => set('taxable', value)}
-                label="Charge tax on this product"
-                description="Uses the store tax rate from Settings → Taxes."
+                label={at("Charge tax on this product")}
+                description={at("Uses the store tax rate from Settings → Taxes.")}
               />
               <Toggle
                 checked={draft.featured}
                 onChange={(value) => set('featured', value)}
-                label="Feature on the home page"
-                description="Adds it to the Trending row."
+                label={at("Feature on the home page")}
+                description={at("Adds it to the Trending row.")}
               />
             </div>
 
             <div className="mt-4 grid gap-3.5 sm:grid-cols-3 border-t border-slate-100 pt-4">
-              <FormField label="Rating" hint="0.0 to 5.0">
+              <FormField label={at("Rating")} hint={at("0.0 to 5.0")}>
                 <input
                   value={draft.rating}
                   onChange={(event) => set('rating', event.target.value)}
@@ -668,7 +669,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                   className={adminInput}
                 />
               </FormField>
-              <FormField label="Reviews" hint="Total count">
+              <FormField label={at("Reviews")} hint={at("Total count")}>
                 <input
                   value={draft.reviews}
                   onChange={(event) => set('reviews', event.target.value.replace(/[^0-9]/g, ''))}
@@ -676,7 +677,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                   className={adminInput}
                 />
               </FormField>
-              <FormField label="Units Sold" hint="Total sales">
+              <FormField label={at("Units Sold")} hint={at("Total sales")}>
                 <input
                   value={draft.unitsSold}
                   onChange={(event) => set('unitsSold', event.target.value.replace(/[^0-9]/g, ''))}
@@ -687,17 +688,17 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
             </div>
           </AdminCard>
 
-          <AdminCard title="Inventory">
+          <AdminCard title={at("Inventory")}>
             <div className="grid gap-3.5 sm:grid-cols-2">
-              <FormField label="SKU" required error={errors.sku}>
+              <FormField label={at("SKU")} required error={errors.sku}>
                 <input
                   value={draft.sku}
                   onChange={(event) => set('sku', event.target.value.toUpperCase())}
-                  placeholder="NS-SHO-001"
+                  placeholder={at("NS-SHO-001")}
                   className={adminInput}
                 />
               </FormField>
-              <FormField label="Stock on hand">
+              <FormField label={at("Stock on hand")}>
                 <input
                   value={draft.stock}
                   onChange={(event) => set('stock', event.target.value.replace(/[^0-9]/g, ''))}
@@ -710,25 +711,24 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
               <Toggle
                 checked={draft.trackInventory}
                 onChange={(value) => set('trackInventory', value)}
-                label="Track inventory"
-                description="Stops sales when stock reaches zero."
+                label={at("Track inventory")}
+                description={at("Stops sales when stock reaches zero.")}
               />
             </div>
           </AdminCard>
 
-          <AdminCard title="Variants" subtitle="Sizes and colours shown on the product page">
-            <FormField label="Sizes">
+          <AdminCard title={at("Variants")} subtitle={at("Sizes and colours shown on the product page")}>
+            <FormField label={at("Sizes")}>
               <ChipInput
                 values={draft.sizes}
                 onChange={(values) => set('sizes', values)}
-                placeholder="Add a size, then press Enter"
+                placeholder={at("Add a size, then press Enter")}
               />
             </FormField>
 
             <div className="mt-3.5">
               <p className="mb-1.5 text-[11.5px] font-black uppercase tracking-wider text-slate-500">
-                Quick-pick Colours
-              </p>
+                {at("Quick-pick Colours")}</p>
               <div className="flex flex-wrap gap-2 mb-4">
                 {PRESET_COLORS.map((preset) => {
                   const isSelected = draft.colors.some((c) => c.hex.toLowerCase() === preset.hex.toLowerCase());
@@ -766,8 +766,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
               </div>
 
               <p className="mb-1.5 text-[11.5px] font-black uppercase tracking-wider text-slate-500">
-                Colours & Stock
-              </p>
+                {at("Colours & Stock")}</p>
               <ul className="space-y-2">
                 {draft.colors.map((color, index) => (
                   <li key={`${color.name}-${index}`} className="flex items-center gap-2">
@@ -790,7 +789,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                           next[index] = { ...next[index], name: event.target.value };
                           set('colors', next);
                         }}
-                        placeholder="Colour name"
+                        placeholder={at("Colour name")}
                         className={adminInput}
                       />
                     </div>
@@ -806,7 +805,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                           const total = next.reduce((sum, c) => sum + (Number(c.stock) || 0), 0);
                           set('stock', total.toString());
                         }}
-                        placeholder="Stock"
+                        placeholder={at("Stock")}
                         inputMode="numeric"
                         className={adminInput}
                       />
@@ -833,25 +832,23 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                 className={cn(adminButton.secondary, 'mt-2.5')}
               >
                 <Plus className="h-4 w-4" />
-                Add colour
-              </button>
+                {at("Add colour")}</button>
             </div>
           </AdminCard>
 
-          <AdminCard title="Details" subtitle="Bullet features and the spec table">
-            <FormField label="Features">
+          <AdminCard title={at("Details")} subtitle={at("Bullet features and the spec table")}>
+            <FormField label={at("Features")}>
               <ChipInput
                 values={draft.features}
                 onChange={(values) => set('features', values)}
-                placeholder="e.g. Full-length React foam midsole"
+                placeholder={at("e.g. Full-length React foam midsole")}
                 block
               />
             </FormField>
 
             <div className="mt-3.5">
               <p className="mb-1.5 text-[11.5px] font-black uppercase tracking-wider text-slate-500">
-                Specifications
-              </p>
+                {at("Specifications")}</p>
               <ul className="space-y-2">
                 {draft.specs.map((spec, index) => (
                   <li key={`${spec.label}-${index}`} className="flex flex-col gap-2 sm:flex-row">
@@ -862,7 +859,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                         next[index] = { ...next[index], label: event.target.value };
                         set('specs', next);
                       }}
-                      placeholder="Label"
+                      placeholder={at("Label")}
                       className={cn(adminInput, 'sm:w-2/5')}
                     />
                     <span className="flex gap-2">
@@ -873,13 +870,13 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                           next[index] = { ...next[index], value: event.target.value };
                           set('specs', next);
                         }}
-                        placeholder="Value"
+                        placeholder={at("Value")}
                         className={adminInput}
                       />
                       <button
                         type="button"
                         onClick={() => set('specs', draft.specs.filter((_, i) => i !== index))}
-                        aria-label="Remove specification"
+                        aria-label={at("Remove specification")}
                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
                       >
                         <X className="h-4 w-4" />
@@ -894,15 +891,14 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                 className={cn(adminButton.secondary, 'mt-2.5')}
               >
                 <Plus className="h-4 w-4" />
-                Add specification
-              </button>
+                {at("Add specification")}</button>
             </div>
           </AdminCard>
         </div>
 
         {/* Sidebar: status, organisation, media */}
         <div className="space-y-3">
-          <AdminCard title="Status">
+          <AdminCard title={at("Status")}>
             <div className="space-y-1.5">
               {STATUSES.map((option) => {
                 const active = draft.status === option.key;
@@ -912,7 +908,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                     type="button"
                     onClick={() => set('status', option.key)}
                     className={cn(
-                      'w-full rounded-xl border px-3 py-2.5 text-left transition-colors',
+                      'w-full rounded-xl border px-3 py-2.5 text-start transition-colors',
                       active
                         ? 'border-purple-600 bg-purple-50'
                         : 'border-slate-200 bg-white hover:border-purple-200'
@@ -924,7 +920,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                         active ? 'text-purple-700' : 'text-slate-700'
                       )}
                     >
-                      {option.label}
+                      {at(option.label)}
                     </span>
                     <span className="mt-0.5 block text-[11px] font-medium text-slate-400">
                       {option.hint}
@@ -935,20 +931,19 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
             </div>
           </AdminCard>
 
-          <AdminCard title="Organisation">
+          <AdminCard title={at("Organisation")}>
             <div className="space-y-3.5">
               <FormField
-                label="Brand"
+                label={at("Brand")}
                 hint={
                   <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px]">
-                    <span>Select from database brands or enter custom.</span>
+                    <span>{at("Select from database brands or enter custom.")}</span>
                     <Link
                       href="/admin/brands"
                       target="_blank"
                       className="font-bold text-purple-600 hover:text-purple-700"
                     >
-                      Manage Brands →
-                    </Link>
+                      {at("Manage Brands →")}</Link>
                   </span>
                 }
               >
@@ -973,13 +968,13 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                     }}
                     className={adminInput}
                   >
-                    <option value="">— Select Brand from Database —</option>
+                    <option value="">{at("— Select Brand from Database —")}</option>
                     {dbBrands.map((brand) => (
                       <option key={brand.slug || brand.name} value={brand.name}>
                         {brand.name} {brand.category ? `(${brand.category})` : ''}
                       </option>
                     ))}
-                    <option value="__custom__">+ Enter custom brand name…</option>
+                    <option value="__custom__">{at("+ Enter custom brand name…")}</option>
                   </select>
 
                   {/* Show text input if custom / unlisted brand or when creating with custom option */}
@@ -988,7 +983,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                     <input
                       value={draft.brand}
                       onChange={(event) => set('brand', event.target.value)}
-                      placeholder="e.g. Nike, Apple, or custom brand name"
+                      placeholder={at("e.g. Nike, Apple, or custom brand name")}
                       className={adminInput}
                     />
                   )}
@@ -996,17 +991,16 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
               </FormField>
 
               <FormField
-                label="Category group"
+                label={at("Category group")}
                 hint={
                   <span className="mt-0.5 flex items-center justify-between gap-2 text-[11px]">
-                    <span>Category from your database categories table.</span>
+                    <span>{at("Category from your database categories table.")}</span>
                     <Link
                       href="/admin/categories"
                       target="_blank"
                       className="font-bold text-purple-600 hover:text-purple-700"
                     >
-                      Manage Categories →
-                    </Link>
+                      {at("Manage Categories →")}</Link>
                   </span>
                 }
               >
@@ -1021,7 +1015,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                   }}
                   className={adminInput}
                 >
-                  <option value="">— Select Category from Database —</option>
+                  <option value="">{at("— Select Category from Database —")}</option>
                   {dbCategories.map((cat) => (
                     <option key={cat.slug || cat.name} value={cat.name}>
                       {cat.name}
@@ -1030,7 +1024,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                 </select>
               </FormField>
 
-              <FormField label="Display category" hint="The label shown on cards.">
+              <FormField label={at("Display category")} hint={at("The label shown on cards.")}>
                 <input
                   value={draft.category}
                   onChange={(event) => set('category', event.target.value)}
@@ -1041,35 +1035,35 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-[12.5px] font-bold text-slate-700">Tags</label>
+                  <label className="text-[12.5px] font-bold text-slate-700">{at("Tags")}</label>
                   <button
                     type="button"
                     onClick={handleGenerateTags}
                     disabled={generatingTags}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-2.5 py-1 rounded-xl transition-all disabled:opacity-50 cursor-pointer shadow-2xs"
-                    title="Generate relevant product tags using Puter AI"
+                    title={at("Generate relevant product tags using Puter AI")}
                   >
                     {generatingTags ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
                       <Sparkles className="w-3.5 h-3.5 text-purple-600" />
                     )}
-                    <span>{generatingTags ? 'Generating...' : 'AI Generate Tags'}</span>
+                    <span>{generatingTags ? at("Generating...") : at("AI Generate Tags")}</span>
                   </button>
                 </div>
                 <ChipInput
                   values={draft.tags}
                   onChange={(values) => set('tags', values)}
-                  placeholder="new, sale, trending…"
+                  placeholder={at("new, sale, trending…")}
                 />
-                <p className="text-[11.5px] text-slate-400">Used by collections and search.</p>
+                <p className="text-[11.5px] text-slate-400">{at("Used by collections and search.")}</p>
               </div>
             </div>
           </AdminCard>
 
           <AdminCard
-            title="Media"
-            subtitle="Upload photos and videos — the first image is the card thumbnail"
+            title={at("Media")}
+            subtitle={at("Upload photos and videos — the first image is the card thumbnail")}
             actions={
               <button
                 type="button"
@@ -1080,10 +1074,10 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                   setAiImageModalOpen(true);
                 }}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-xl transition-all shadow-2xs cursor-pointer"
-                title="Generate product photo with Puter AI"
+                title={at("Generate product photo with Puter AI")}
               >
                 <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-                <span>Generate with Puter AI</span>
+                <span>{at("Generate with Puter AI")}</span>
               </button>
             }
           >
@@ -1099,8 +1093,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
 
             <div className="mt-3.5 border-t border-slate-100 pt-3.5">
               <p className="mb-2 text-[11px] font-black uppercase tracking-wider text-slate-500">
-                Or add by URL
-              </p>
+                {at("Or add by URL")}</p>
               {draft.images.length > 0 && (
                 <ul className="mb-2 grid grid-cols-3 gap-2">
                   {draft.images.map((url, index) => (
@@ -1111,15 +1104,14 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
                         className="aspect-square w-full rounded-xl bg-slate-50 object-cover"
                       />
                       {index === 0 && (
-                        <span className="absolute left-1 top-1 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white">
-                          Main
-                        </span>
+                        <span className="absolute start-1 top-1 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white">
+                          {at("Main")}</span>
                       )}
                       <button
                         type="button"
                         onClick={() => set('images', draft.images.filter((_, i) => i !== index))}
                         aria-label={`Remove image ${index + 1}`}
-                        className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-lg bg-white/90 text-slate-500 opacity-0 transition-opacity hover:text-rose-600 group-hover:opacity-100 focus-visible:opacity-100"
+                        className="absolute end-1 top-1 flex h-6 w-6 items-center justify-center rounded-lg bg-white/90 text-slate-500 opacity-0 transition-opacity hover:text-rose-600 group-hover:opacity-100 focus-visible:opacity-100"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -1135,23 +1127,21 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
               href="/admin/media"
               className="mt-2.5 block text-center text-[11.5px] font-bold text-purple-600 hover:text-purple-700"
             >
-              Browse the media library
-            </Link>
+              {at("Browse the media library")}</Link>
           </AdminCard>
 
           {/* A small storefront-shaped preview so pricing edits are checkable */}
-          <AdminCard title="Storefront preview">
+          <AdminCard title={at("Storefront preview")}>
             <div className="overflow-hidden rounded-2xl border border-slate-100">
               <div className="relative aspect-square bg-slate-50">
                 {allImages[0] ? (
                   <img src={allImages[0]} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <span className="flex h-full items-center justify-center text-[11px] font-bold text-slate-300">
-                    No image
-                  </span>
+                    {at("No image")}</span>
                 )}
                 {discount && (
-                  <span className="absolute left-2 top-2 rounded-lg bg-purple-600 px-2 py-0.5 text-[10px] font-black text-white">
+                  <span className="absolute start-2 top-2 rounded-lg bg-purple-600 px-2 py-0.5 text-[10px] font-black text-white">
                     {discount}
                   </span>
                 )}
@@ -1182,11 +1172,10 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
       {/* Sticky save bar on phones, where the header buttons scroll away */}
       <div className="sticky bottom-0 -mx-4 mt-4 flex gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:hidden">
         <Link href="/admin/products" className={cn(adminButton.secondary, 'flex-1 justify-center')}>
-          Cancel
-        </Link>
+          {at("Cancel")}</Link>
         <button type="submit" disabled={busy} className={cn(adminButton.primary, 'flex-1 justify-center')}>
           <Save className="h-4 w-4" />
-          {busy ? 'Saving…' : editing ? 'Save' : 'Create'}
+          {busy ? at("Saving…") : editing ? at("Save") : at("Create")}
         </button>
       </div>
 
@@ -1194,7 +1183,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
         title={`Delete ${draft.title || 'this product'}?`}
-        subtitle="Removes it from the storefront. Order history keeps its line items."
+        subtitle={at("Removes it from the storefront. Order history keeps its line items.")}
         footer={
           <>
             <button
@@ -1202,8 +1191,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
               onClick={() => setDeleteOpen(false)}
               className={adminButton.secondary}
             >
-              Keep it
-            </button>
+              {at("Keep it")}</button>
             <button
               type="button"
               onClick={() => void destroy()}
@@ -1211,32 +1199,29 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
               className={adminButton.danger}
             >
               <Trash2 className="h-4 w-4" />
-              {busy ? 'Deleting…' : 'Delete product'}
+              {busy ? at("Deleting…") : at("Delete product")}
             </button>
           </>
         }
       >
         <p className="text-[12.5px] font-medium leading-relaxed text-slate-500">
-          The product disappears from the storefront and from search immediately. The
-          database row is kept and marked deleted so past orders still show the right
-          name and image — you can restore it from the products list.
-        </p>
+          {at("The product disappears from the storefront and from search immediately. The database row is kept and marked deleted so past orders still show the right name and image — you can restore it from the products list.")}</p>
       </Modal>
 
       {/* Puter AI Image Generator Modal */}
       <Modal
         open={aiImageModalOpen}
         onClose={() => setAiImageModalOpen(false)}
-        title="Generate Product Photo with Puter AI"
-        subtitle="Zero-config text-to-image generator powered by Puter.com AI"
+        title={at("Generate Product Photo with Puter AI")}
+        subtitle={at("Zero-config text-to-image generator powered by Puter.com AI")}
       >
         <div className="space-y-4">
-          <FormField label="Image Prompt" hint="Describe the product appearance, angle, and background">
+          <FormField label={at("Image Prompt")} hint={at("Describe the product appearance, angle, and background")}>
             <textarea
               value={aiImagePrompt}
               onChange={(e) => setAiImagePrompt(e.target.value)}
               rows={3}
-              placeholder="e.g. Professional high-end photo of gaming mechanical keyboard with RGB backlighting, sleek black background..."
+              placeholder={at("e.g. Professional high-end photo of gaming mechanical keyboard with RGB backlighting, sleek black background...")}
               className={cn(adminInput, 'min-h-24 resize-y py-2')}
             />
           </FormField>
@@ -1253,8 +1238,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
               onClick={() => setAiImageModalOpen(false)}
               className={adminButton.ghost}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={handleGenerateImage}
@@ -1262,7 +1246,7 @@ export function ProductForm({ product }: { product?: CatalogProduct }) {
               className={cn(adminButton.primary, 'flex items-center gap-2')}
             >
               {generatingImage && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              {generatingImage ? 'Generating Image...' : 'Generate Photo'}
+              {generatingImage ? at("Generating Image...") : at("Generate Photo")}
             </button>
           </div>
         </div>
@@ -1286,6 +1270,7 @@ function ChipInput({
   placeholder?: string;
   block?: boolean;
 }) {
+  const at = useAdminTranslation();
   const [entry, setEntry] = useState('');
 
   const commit = () => {
@@ -1338,7 +1323,7 @@ function ChipInput({
           type="button"
           onClick={commit}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition-colors hover:bg-purple-50 hover:text-purple-600"
-          aria-label="Add"
+          aria-label={at("Add")}
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -1348,6 +1333,7 @@ function ChipInput({
 }
 
 function ImageAdder({ onAdd }: { onAdd: (url: string) => void }) {
+  const at = useAdminTranslation();
   const [url, setUrl] = useState('');
 
   return (
@@ -1362,7 +1348,7 @@ function ImageAdder({ onAdd }: { onAdd: (url: string) => void }) {
           onAdd(url.trim());
           setUrl('');
         }}
-        placeholder="https://…"
+        placeholder={at("https://…")}
         className={adminInput}
       />
       <button
@@ -1373,7 +1359,7 @@ function ImageAdder({ onAdd }: { onAdd: (url: string) => void }) {
           setUrl('');
         }}
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition-colors hover:bg-purple-50 hover:text-purple-600"
-        aria-label="Add image"
+        aria-label={at("Add image")}
       >
         <Plus className="h-4 w-4" />
       </button>

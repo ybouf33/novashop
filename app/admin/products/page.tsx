@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, Package, PackagePlus, Pencil, RefreshCw, RotateCcw, Trash2, Sparkles, Globe, Loader2 } from 'lucide-react';
@@ -70,6 +72,7 @@ function stockTone(stock: number) {
 }
 
 export default function AdminProductsPage() {
+  const at = useAdminTranslation();
   const [products, setProducts] = useState<ApiProduct[]>([]);
   const [status, setStatus] = useState<ProductStatus | 'all'>('all');
   const [showDeleted, setShowDeleted] = useState(false);
@@ -205,7 +208,7 @@ export default function AdminProductsPage() {
             </Link>
             <span className="block truncate text-[11px] text-slate-400">
               {product.sku}
-              {product.deletedAt ? ' · deleted' : ''}
+              {product.deletedAt ? at(" · deleted") : ''}
             </span>
             {product.translations && product.translations.length > 0 && (
               <span className="mt-1 flex flex-wrap gap-1">
@@ -244,7 +247,7 @@ export default function AdminProductsPage() {
         <span className="whitespace-nowrap">
           <span className="font-black text-slate-900">{formatCurrency(product.price)}</span>
           {product.originalPrice ? (
-            <span className="ml-1.5 text-[11px] font-medium text-slate-400 line-through">
+            <span className="ms-1.5 text-[11px] font-medium text-slate-400 line-through">
               {formatCurrency(product.originalPrice)}
             </span>
           ) : null}
@@ -263,7 +266,7 @@ export default function AdminProductsPage() {
             stockTone(product.stock)
           )}
         >
-          {product.stock === 0 ? 'Out' : product.stock}
+          {product.stock === 0 ? at("Out") : product.stock}
         </span>
       ),
     },
@@ -281,7 +284,7 @@ export default function AdminProductsPage() {
       sortValue: (product) => product.status,
       render: (product) => (
         <StatusBadge
-          label={product.deletedAt ? 'deleted' : product.status}
+          label={product.deletedAt ? at("deleted") : product.status}
           tone={product.deletedAt ? 'rose' : STATUS_TONE[product.status]}
           dot
           className="capitalize"
@@ -334,10 +337,10 @@ export default function AdminProductsPage() {
   return (
     <>
       <AdminPageHeader
-        title="Products"
+        title={at("Products")}
         subtitle={
           loading
-            ? 'Reading the database…'
+            ? at("Reading the database…")
             : `${products.length} products across ${new Set(products.map((p) => p.group)).size} categories.`
         }
         actions={
@@ -353,8 +356,7 @@ export default function AdminProductsPage() {
               ) : (
                 <Sparkles className="h-4 w-4 text-purple-600" />
               )}
-              Translate All
-            </button>
+              {at("Translate All")}</button>
             <button
               type="button"
               onClick={() => void load()}
@@ -362,12 +364,10 @@ export default function AdminProductsPage() {
               disabled={loading}
             >
               <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-              Refresh
-            </button>
+              {at("Refresh")}</button>
             <Link href="/admin/products/new" className={adminButton.primary}>
               <PackagePlus className="h-4 w-4" />
-              New product
-            </Link>
+              {at("New product")}</Link>
           </>
         }
       />
@@ -386,16 +386,16 @@ export default function AdminProductsPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Live products"
+          label={at("Live products")}
           value={formatNumber(counts.active)}
-          hint="visible in the storefront"
+          hint={at("visible in the storefront")}
         />
-        <StatCard label="Drafts" value={formatNumber(counts.draft)} hint="not yet published" />
-        <StatCard label="Out of stock" value={formatNumber(outOfStock)} hint="needs a restock" />
+        <StatCard label={at("Drafts")} value={formatNumber(counts.draft)} hint={at("not yet published")} />
+        <StatCard label={at("Out of stock")} value={formatNumber(outOfStock)} hint={at("needs a restock")} />
         <StatCard
-          label="Inventory value"
+          label={at("Inventory value")}
           value={formatCurrency(inventory)}
-          hint="price × stock on hand"
+          hint={at("price × stock on hand")}
         />
       </div>
 
@@ -413,7 +413,7 @@ export default function AdminProductsPage() {
                 : 'border-slate-200 bg-white text-slate-500 hover:border-purple-200 hover:text-purple-600'
             )}
           >
-            {filter.label}
+            {at(filter.label)}
             <span
               className={cn(
                 'rounded-full px-1.5 text-[10px] font-black',
@@ -425,12 +425,12 @@ export default function AdminProductsPage() {
           </button>
         ))}
         <span className="ms-auto hidden shrink-0 items-center sm:flex">
-          <Toggle checked={showDeleted} onChange={setShowDeleted} label="Show deleted" />
+          <Toggle checked={showDeleted} onChange={setShowDeleted} label={at("Show deleted")} />
         </span>
       </div>
 
       <div className="mb-3 sm:hidden">
-        <Toggle checked={showDeleted} onChange={setShowDeleted} label="Show deleted products" />
+        <Toggle checked={showDeleted} onChange={setShowDeleted} label={at("Show deleted products")} />
       </div>
 
       <DataTable
@@ -440,19 +440,18 @@ export default function AdminProductsPage() {
         searchable={(product) =>
           `${product.title} ${product.brand} ${product.sku} ${product.group} ${product.tags.join(' ')}`
         }
-        searchPlaceholder="Search by name, brand, SKU or tag…"
+        searchPlaceholder={at("Search by name, brand, SKU or tag…")}
         pageSize={12}
         initialSort={{ key: 'unitsSold', dir: 'desc' }}
         empty={
           <EmptyState
             icon={Package}
-            title={loading ? 'Reading products…' : 'Nothing here yet'}
-            body="No product matches this status and search."
+            title={loading ? at("Reading products…") : at("Nothing here yet")}
+            body={at("No product matches this status and search.")}
             action={
               <Link href="/admin/products/new" className={adminButton.primary}>
                 <PackagePlus className="h-4 w-4" />
-                New product
-              </Link>
+                {at("New product")}</Link>
             }
           />
         }
@@ -480,10 +479,10 @@ export default function AdminProductsPage() {
                     stockTone(product.stock)
                   )}
                 >
-                  {product.stock === 0 ? 'Out of stock' : `${product.stock} in stock`}
+                  {product.stock === 0 ? at("Out of stock") : `${product.stock} in stock`}
                 </span>
                 <StatusBadge
-                  label={product.deletedAt ? 'deleted' : product.status}
+                  label={product.deletedAt ? at("deleted") : product.status}
                   tone={product.deletedAt ? 'rose' : STATUS_TONE[product.status]}
                   className="capitalize"
                 />
@@ -494,8 +493,7 @@ export default function AdminProductsPage() {
                   className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-[12px] font-bold text-slate-600"
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                  Edit
-                </Link>
+                  {at("Edit")}</Link>
                 {product.deletedAt ? (
                   <button
                     type="button"
@@ -503,8 +501,7 @@ export default function AdminProductsPage() {
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-[12px] font-bold text-emerald-700"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    Restore
-                  </button>
+                    {at("Restore")}</button>
                 ) : (
                   <button
                     type="button"
@@ -515,8 +512,7 @@ export default function AdminProductsPage() {
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-[12px] font-bold text-rose-700"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Delete
-                  </button>
+                    {at("Delete")}</button>
                 )}
               </span>
             </span>
@@ -531,7 +527,7 @@ export default function AdminProductsPage() {
           setHardDelete(false);
         }}
         title={`Delete ${deleting?.title ?? 'product'}?`}
-        subtitle="This writes to the database."
+        subtitle={at("This writes to the database.")}
         footer={
           <>
             <button
@@ -542,8 +538,7 @@ export default function AdminProductsPage() {
               }}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={() => void remove()}
@@ -551,7 +546,7 @@ export default function AdminProductsPage() {
               className={adminButton.danger}
             >
               <Trash2 className="h-4 w-4" />
-              {busy ? 'Deleting…' : hardDelete ? 'Delete permanently' : 'Delete product'}
+              {busy ? at("Deleting…") : hardDelete ? at("Delete permanently") : at("Delete product")}
             </button>
           </>
         }
@@ -567,22 +562,19 @@ export default function AdminProductsPage() {
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-black text-slate-900">{deleting.title}</p>
                 <p className="text-[11.5px] font-medium text-slate-500">
-                  {deleting.sku} · {formatNumber(deleting.unitsSold)} sold
-                </p>
+                  {deleting.sku} · {formatNumber(deleting.unitsSold)} {at("sold")}</p>
               </div>
             </div>
 
             <p className="text-[12.5px] font-medium leading-relaxed text-slate-600">
-              The product disappears from the storefront immediately. By default the row is kept and
-              marked deleted, so past orders that contain it still show the right name and image.
-            </p>
+              {at("The product disappears from the storefront immediately. By default the row is kept and marked deleted, so past orders that contain it still show the right name and image.")}</p>
 
             <div className="border-t border-slate-100 pt-3.5">
               <Toggle
                 checked={hardDelete}
                 onChange={setHardDelete}
-                label="Delete permanently"
-                description="Removes the row entirely. Only do this for a product that was never ordered — order history referencing it will lose its details."
+                label={at("Delete permanently")}
+                description={at("Removes the row entirely. Only do this for a product that was never ordered — order history referencing it will lose its details.")}
               />
             </div>
           </div>

@@ -8,7 +8,8 @@
  * Server-only — reached from `app/api/*` route handlers and server components.
  */
 
-import { getDb, toBool, toInt } from './index';
+import { getDb, toBool, toInt, checkpointDb } from './index';
+export { checkpointDb } from './index';
 import { hashPassword, newSessionToken, verifyPassword } from './password';
 import { BLOG_POSTS, type BlogPost } from '@/lib/content';
 import { PRODUCTS, CATEGORY_GROUPS, filterProducts, type CatalogProduct, type CategoryGroup, type ProductStatus } from '@/lib/products';
@@ -1615,54 +1616,80 @@ export function createOrder(input: OrderInput) {
   const total = Math.round((subtotal + shipping - discount + tax) * 100) / 100;
 
   // Sequential, human-readable reference in the same NS-#### shape as the demo data.
-  const last = db.prepare("SELECT id FROM orders WHERE id LIKE 'NS-%' ORDER BY id DESC").get() as
-    | { id: string }
-    | undefined;
-  const nextNumber = last ? Number(last.id.replace('NS-', '')) + 1 : 24_200;
-  const id = `NS-${nextNumber}`;
+  const allIds = db.prepare("SELECT id FROM orders WHERE id LIKE 'NS-%'").all() as { id: string }[];
+  let maxNum = 24199;
+  for (const row of allIds) {
+    const num = parseInt(row.id.replace(/^NS-/, ''), 10);
+    if (!isNaN(num) && num > maxNum) {
+      maxNum = num;
+    }
+  }
+  const id = `NS-${maxNum + 1}`;
 
-  db.prepare(
-    `INSERT INTO orders (
-       id, customer_id, customer_name, customer_email, customer_phone, status, placed_at,
-       subtotal, shipping, discount, tax, total, payment_method, shipping_address,
-       carrier, tracking_number, estimated_delivery, accepted_at
-     ) VALUES (?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,'','','',NULL)`
-  ).run(
-    id,
-    input.customerId ?? null,
-    input.customer.name,
-    input.customer.email,
-    input.customer.phone || '',
-    today,
-    subtotal,
-    shipping,
-    discount,
-    tax,
-    total,
-    input.paymentMethod || 'Credit Card',
-    JSON.stringify(input.shippingAddress ?? [])
-  );
+  const resolvedCustomerId =
+    input.customerId ??
+    (db.prepare('SELECT id FROM customers WHERE LOWER(email) = LOWER(?)').get(input.customer.email) as { id: number } | undefined)?.id ??
+    null;
 
-  const insertItem = db.prepare(
-    `INSERT INTO order_items (order_id, product_id, title, variant, image, price, qty)
-     VALUES (?,?,?,?,?,?,?)`
-  );
-  priced.forEach((line) =>
-    insertItem.run(id, line.productId, line.title, line.variant, line.image, line.price, line.qty)
-  );
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.prepare(
+      `INSERT INTO orders (
+         id, customer_id, customer_name, customer_email, customer_phone, status, placed_at,
+         subtotal, shipping, discount, tax, total, payment_method, shipping_address,
+         carrier, tracking_number, estimated_delivery, accepted_at
+       ) VALUES (?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,'','','',NULL)`
+    ).run(
+      id,
+      resolvedCustomerId,
+      input.customer.name,
+      input.customer.email,
+      input.customer.phone || '',
+      today,
+      subtotal,
+      shipping,
+      discount,
+      tax,
+      total,
+      input.paymentMethod || 'Credit Card',
+      JSON.stringify(input.shippingAddress ?? [])
+    );
 
-  const insertEvent = db.prepare(
-    `INSERT INTO order_timeline (order_id, label, description, date, time, done, step)
-     VALUES (?,?,?,?,?,?,?)`
-  );
-  [
-    ['Order placed', 'We received your order and payment authorisation.', today, 1],
-    ['Order accepted', 'Waiting for the store to confirm and start packing.', '', 0],
-    ['Shipped', 'Handed to the carrier.', '', 0],
-    ['Delivered', 'Signed for at the delivery address.', '', 0],
-  ].forEach(([label, description, date, done], step) =>
-    insertEvent.run(id, label as string, description as string, date as string, '', Number(done), step)
-  );
+    const insertItem = db.prepare(
+      `INSERT INTO order_items (order_id, product_id, title, variant, image, price, qty)
+       VALUES (?,?,?,?,?,?,?)`
+    );
+    priced.forEach((line) =>
+      insertItem.run(id, line.productId, line.title, line.variant, line.image, line.price, line.qty)
+    );
+
+    const insertEvent = db.prepare(
+      `INSERT INTO order_timeline (order_id, label, description, date, time, done, step)
+       VALUES (?,?,?,?,?,?,?)`
+    );
+    [
+      ['Order placed', 'We received your order and payment authorisation.', today, 1],
+      ['Order accepted', 'Waiting for the store to confirm and start packing.', '', 0],
+      ['Shipped', 'Handed to the carrier.', '', 0],
+      ['Delivered', 'Signed for at the delivery address.', '', 0],
+    ].forEach(([label, description, date, done], step) =>
+      insertEvent.run(id, label as string, description as string, date as string, '', Number(done), step)
+    );
+
+    if (resolvedCustomerId) {
+      db.prepare(
+        `UPDATE customers SET orders_count = orders_count + 1, spent = spent + ?, last_order_at = ? WHERE id = ?`
+      ).run(total, today, resolvedCustomerId);
+    }
+
+    db.exec('COMMIT');
+  } catch (err) {
+    try { db.exec('ROLLBACK'); } catch { }
+    throw err;
+  }
+
+  // Flush WAL directly to novashop.db on disk immediately
+  checkpointDb();
 
   return getOrder(id)!;
 }
@@ -1674,7 +1701,7 @@ export const ACCEPTABLE_FROM: OrderStatus[] = ['pending'];
  * Accepting an order moves it to `processing`, stamps `accepted_at`, ticks the
  * "Order accepted" timeline step and decrements stock for every line.
  */
-export function acceptOrder(id: string) {
+export function acceptOrder(id: string, options: { checkpoint?: boolean } = {}) {
   const db = getDb();
   const order = getOrder(id);
   if (!order) return { ok: false as const, error: 'Order not found.' };
@@ -1700,6 +1727,9 @@ export function acceptOrder(id: string) {
     'UPDATE products SET stock = MAX(0, stock - ?), units_sold = units_sold + ? WHERE id = ?'
   );
   order.items.forEach((item) => decrement.run(item.qty, item.qty, item.productId));
+
+  // Flush WAL directly to novashop.db on disk immediately
+  if (options.checkpoint !== false) checkpointDb();
 
   return { ok: true as const, order: getOrder(id)! };
 }
@@ -1732,11 +1762,16 @@ export function setOrderStatus(id: string, status: OrderStatus, extra: { carrier
       'UPDATE order_timeline SET done = 1, date = ?, time = ? WHERE order_id = ? AND label = ?'
     ).run(now.toISOString().slice(0, 10), now.toISOString().slice(11, 16), id, label);
   }
+
+  // Flush WAL directly to novashop.db on disk immediately
+  checkpointDb();
+
   return getOrder(id);
 }
 
 export function deleteOrder(id: string) {
   const result = getDb().prepare('DELETE FROM orders WHERE id = ?').run(id);
+  checkpointDb();
   return Number(result.changes) > 0;
 }
 
@@ -1879,9 +1914,6 @@ export function signInCustomer(email: string, password: string) {
     return { ok: false as const, error: 'Email or password is incorrect.' };
   }
   const customer = toCustomer(row);
-  if (!customer.isVerified) {
-    return { ok: false as const, error: 'Please verify your email address.', field: 'email' as const, unverified: true };
-  }
   return { ok: true as const, customer, session: issueSession(customer.id) };
 }
 
@@ -3309,6 +3341,7 @@ export interface SmtpSettings {
   fromName: string;
   fromEmail: string;
   secure: boolean;
+  ignoreTLS?: boolean;
 }
 
 export function getSmtpSettings(): SmtpSettings | null {
@@ -3322,14 +3355,15 @@ export function getSmtpSettings(): SmtpSettings | null {
     fromName: S(row.from_name),
     fromEmail: S(row.from_email),
     secure: toBool(row.secure),
+    ignoreTLS: toBool(row.ignore_tls),
   };
 }
 
 export function upsertSmtpSettings(input: SmtpSettings) {
   const db = getDb();
   db.prepare(`
-    INSERT INTO smtp_settings (id, host, port, user, pass, from_name, from_email, secure)
-    VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO smtp_settings (id, host, port, user, pass, from_name, from_email, secure, ignore_tls)
+    VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       host = excluded.host,
       port = excluded.port,
@@ -3337,7 +3371,8 @@ export function upsertSmtpSettings(input: SmtpSettings) {
       pass = excluded.pass,
       from_name = excluded.from_name,
       from_email = excluded.from_email,
-      secure = excluded.secure
+      secure = excluded.secure,
+      ignore_tls = excluded.ignore_tls
   `).run(
     S(input.host),
     N(input.port),
@@ -3345,7 +3380,8 @@ export function upsertSmtpSettings(input: SmtpSettings) {
     S(input.pass),
     S(input.fromName),
     S(input.fromEmail),
-    toInt(input.secure)
+    toInt(input.secure),
+    toInt(input.ignoreTLS === true)
   );
   return getSmtpSettings()!;
 }

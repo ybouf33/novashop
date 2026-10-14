@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 /**
  * Admin navigation model + dark sidebar.
  *
@@ -13,10 +15,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BadgePercent,
-  BarChart3,
+  Mail,
+  Truck,
+  ClipboardList,
+  Shapes,
+  Award,
+  Image as ImageIcon,
   Boxes,
   FileText,
-  Image as ImageIcon,
   LayoutDashboard,
   Layers,
   type LucideIcon,
@@ -27,10 +33,7 @@ import {
   Palette,
   Plug,
   Settings,
-  ShoppingCart,
-  Sparkles,
   Store,
-  Tags,
   Users,
   Zap,
 } from 'lucide-react';
@@ -54,10 +57,11 @@ export const ADMIN_NAV: AdminNavSection[] = [
     title: 'Store',
     items: [
       { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
-      { name: 'Orders', href: '/admin/orders', icon: ShoppingCart },
+      { name: 'Ameex', href: '/admin/ameex', icon: Truck },
+      { name: 'Orders', href: '/admin/orders', icon: ClipboardList },
       { name: 'Products', href: '/admin/products', icon: Package },
-      { name: 'Categories', href: '/admin/categories', icon: Tags },
-      { name: 'Brands', href: '/admin/brands', icon: Store },
+      { name: 'Categories', href: '/admin/categories', icon: Shapes },
+      { name: 'Brands', href: '/admin/brands', icon: Award },
       { name: 'Customers', href: '/admin/customers', icon: Users },
       { name: 'Discounts', href: '/admin/discounts', icon: BadgePercent },
       { name: 'Reviews', href: '/admin/reviews', icon: MessageSquareQuote },
@@ -67,6 +71,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
   {
     title: 'Content',
     items: [
+      { name: 'Store sections', href: '/admin/settings/home-sections', icon: Palette },
       { name: 'Collections', href: '/admin/collections', icon: Layers },
       { name: 'Pages', href: '/admin/content/pages', icon: FileText },
       { name: 'Blog', href: '/admin/content/blog', icon: Newspaper },
@@ -75,8 +80,9 @@ export const ADMIN_NAV: AdminNavSection[] = [
   {
     title: 'Growth',
     items: [
+      { name: 'Newsletter', href: '/admin/newsletter', icon: Mail },
       { name: 'Marketing', href: '/admin/marketing', icon: Megaphone },
-      { name: 'Hero Slider', href: '/admin/settings/hero', icon: Sparkles },
+      { name: 'Hero Slider', href: '/admin/settings/hero', icon: ImageIcon },
       { name: 'Promo Cards', href: '/admin/settings/promos', icon: Palette },
       { name: 'Top Deals Cards', href: '/admin/settings/top-deals', icon: Zap },
       { name: 'Integrations', href: '/admin/integrations', icon: Plug },
@@ -109,6 +115,7 @@ export function adminRouteLabel(pathname: string) {
 }
 
 export function AdminSidebar() {
+  const at = useAdminTranslation();
   const pathname = usePathname() ?? '';
   const activeHref = resolveAdminActiveHref(pathname);
 
@@ -151,17 +158,16 @@ export function AdminSidebar() {
         <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-600 text-[13px] font-black text-white">
           N
         </span>
-        <span className="text-[15px] font-black tracking-tight text-white">VegasTech</span>
+        <span className="text-[15px] font-black tracking-tight text-white">{at("VegasTech")}</span>
         <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[9.5px] font-black uppercase tracking-wider text-slate-300">
-          Admin
-        </span>
+          {at("Admin")}</span>
       </div>
 
       <nav className="flex-1 px-3 pb-6">
         {ADMIN_NAV.map((section) => (
           <div key={section.title} className="mt-5 first:mt-1">
             <p className="px-3 pb-2 text-[9.5px] font-black uppercase tracking-[0.14em] text-slate-500">
-              {section.title}
+              {at(section.title)}
             </p>
             <ul className="space-y-0.5">
               {section.items.map((item) => (
@@ -180,8 +186,7 @@ export function AdminSidebar() {
           className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[12.5px] font-bold text-slate-400 transition-colors hover:bg-white/5 hover:text-white"
         >
           <Store className="h-4 w-4" />
-          View storefront
-        </Link>
+          {at("View storefront")}</Link>
       </div>
     </aside>
   );
@@ -196,6 +201,7 @@ export function AdminNavLink({
   active: boolean;
   onNavigate?: () => void;
 }) {
+  const at = useAdminTranslation();
   return (
     <Link
       href={item.href}
@@ -208,8 +214,8 @@ export function AdminNavLink({
           : 'text-slate-400 hover:bg-white/5 hover:text-white'
       )}
     >
-      <item.icon className={cn('h-4 w-4 shrink-0', active ? 'text-white' : 'text-slate-500 group-hover:text-slate-300')} />
-      <span className="flex-1 truncate">{item.name}</span>
+      <item.icon size={18} strokeWidth={1.8} aria-hidden="true" className={cn('shrink-0', active ? 'text-white' : 'text-slate-400 group-hover:text-white')} />
+      <span className="flex-1 truncate">{at(item.name)}</span>
       {item.badge && (
         <span
           className={cn(

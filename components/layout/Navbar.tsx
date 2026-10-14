@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ShoppingBag, Search, Heart, Bell, Menu, X } from 'lucide-react';
 import { MobileDrawer } from './MobileDrawer';
+import { ThemeToggle } from './ThemeToggle';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { UserMenu } from './UserMenu';
 import { useT } from '@/context/LocaleContext';
@@ -216,6 +217,7 @@ export function Navbar({ wishlistCount: propWishlistCount, cartCount: propCartCo
                 {searchOpen ? <X className="w-5 h-5" /> : <Search className="w-5 h-5 stroke-[2]" />}
               </button>
 
+              <ThemeToggle />
               <LanguageSwitcher variant="compact" className="hidden sm:flex" />
 
               {/* Wishlist and notifications belong to an account, so they only

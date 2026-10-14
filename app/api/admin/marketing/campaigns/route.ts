@@ -1,3 +1,4 @@
+import { mailboxSettings } from '@/lib/mailboxes';
 import { NextResponse } from 'next/server';
 import {
   listMarketingCampaigns,
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
     const errors: string[] = [];
 
     if (channel === 'email') {
-      const smtp = getSmtpSettings();
+      const smtp = mailboxSettings('marketing');
       if (!smtp || !smtp.host || !smtp.user) {
         return NextResponse.json(
           {
@@ -112,6 +113,7 @@ export async function POST(request: Request) {
           `;
 
           await sendEmail({
+            purpose: 'marketing',
             to: r.email,
             subject: emailSubject,
             body: `${message}\n\n${linkUrl ? `${buttonText || 'Link'}: ${linkUrl}` : ''}`,

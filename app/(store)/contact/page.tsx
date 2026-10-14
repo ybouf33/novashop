@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
@@ -17,9 +17,24 @@ import {
   Headphones,
   ArrowRight
 } from 'lucide-react';
+import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { motion } from 'motion/react';
 
 export default function ContactPage() {
+  const { settings } = useStoreSettings();
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState(false);
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (sending) return;
+    const form = event.currentTarget;
+    setSending(true); setError(''); setSent(false);
+    try {
+      const response = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+      const result = await response.json(); if (!response.ok) throw new Error(result.error);
+      form.reset(); setSent(true);
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not send your message.'); } finally { setSending(false); }
+  }
   return (
     <div className="flex flex-col min-h-screen bg-white">
       <Navbar minimal={false} />
@@ -49,9 +64,9 @@ export default function ContactPage() {
               {/* Sidebar Info */}
               <div className="space-y-6">
                  {[
-                   { icon: Mail, title: 'Email Us', val: 'support@novashop.id', desc: 'Response within 24 hours' },
-                   { icon: Phone, title: 'Call Us', val: '+62 800 123 4567', desc: 'Mon - Fri, 9am - 6pm' },
-                   { icon: MapPin, title: 'Visit Us', val: 'Nova Tower, Jakarta', desc: '10th Floor, Kuningan District' }
+                   { icon: Mail, title: 'Email Us', val: settings.supportEmail || 'Contact us using the form', desc: 'Customer support' },
+                   { icon: Phone, title: 'Call Us', val: settings.supportPhone || 'Not listed', desc: '' },
+                   { icon: MapPin, title: 'Visit Us', val: settings.address || 'Online store', desc: '' }
                  ].map((item, i) => (
                    <div key={i} className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm hover:shadow-md transition-all space-y-4">
                       <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-purple-600">
@@ -75,25 +90,27 @@ export default function ContactPage() {
                        </div>
                        <div>
                           <h2 className="text-2xl font-bold text-slate-900">Send a Message</h2>
-                          <p className="text-sm text-slate-400 font-medium">We usually respond in less than 12 hours.</p>
+                          <p className="text-sm text-slate-400 font-medium">Send your question to our team.</p>
                        </div>
                     </div>
 
-                    <form className="space-y-6">
+                    <form onSubmit={submit} className="space-y-6">
+                       {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
+                       {sent && <p role="status" className="text-sm text-emerald-700">Your message was sent to our team.</p>}
                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                           <div className="space-y-2">
                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Full Name</label>
-                             <input type="text" placeholder="John Doe" className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-600/10 focus:bg-white transition-all" />
+                             <input name="name" required maxLength={120} type="text" placeholder="Your name" className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-600/10 focus:bg-white transition-all" />
                           </div>
                           <div className="space-y-2">
                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Email Address</label>
-                             <input type="email" placeholder="john@example.com" className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-600/10 focus:bg-white transition-all" />
+                             <input name="email" required maxLength={254} type="email" placeholder="you@example.com" className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-600/10 focus:bg-white transition-all" />
                           </div>
                        </div>
 
                        <div className="space-y-2">
                           <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Subject</label>
-                          <select className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-600/10 focus:bg-white transition-all appearance-none cursor-pointer">
+                          <select name="subject" className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-600/10 focus:bg-white transition-all appearance-none cursor-pointer">
                              <option>General Inquiry</option>
                              <option>Order Status</option>
                              <option>Returns & Refunds</option>
@@ -103,11 +120,11 @@ export default function ContactPage() {
 
                        <div className="space-y-2">
                           <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Message</label>
-                          <textarea rows={5} placeholder="How can we help you today?" className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-600/10 focus:bg-white transition-all resize-none"></textarea>
+                          <textarea name="message" required maxLength={5000} rows={5} placeholder="How can we help you today?" className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-600/10 focus:bg-white transition-all resize-none"></textarea>
                        </div>
 
-                       <button className="w-full sm:w-auto bg-purple-600 text-white px-10 py-4 rounded-[2rem] font-bold text-base shadow-xl shadow-purple-200 hover:bg-purple-700 transition-all flex items-center justify-center gap-3 group active:scale-95">
-                          <span>Send Message</span>
+                       <button type="submit" disabled={sending} className="w-full sm:w-auto bg-purple-600 text-white px-10 py-4 rounded-[2rem] font-bold text-base shadow-xl shadow-purple-200 hover:bg-purple-700 transition-all flex items-center justify-center gap-3 group active:scale-95">
+                          <span>{sending ? 'Sending…' : 'Send Message'}</span>
                           <Send className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
                        </button>
                     </form>

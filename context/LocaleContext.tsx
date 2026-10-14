@@ -3,10 +3,7 @@
 /**
  * Locale state for the storefront.
  *
- * The admin panel is intentionally English-only: `useT()` returns the English
- * dictionary on `/admin` routes no matter what the shopper picked, and the
- * switcher is not rendered there. That keeps one operational vocabulary for
- * whoever runs the store while shoppers get their own language.
+ * Admin English/Arabic preferences are stored separately from the storefront.
  *
  * Preference is stored twice on purpose — `localStorage` for the client, and a
  * cookie so a server component could read it on the first request without a
@@ -29,7 +26,6 @@ import {
   LOCALE_COOKIE,
   LOCALE_STORAGE_KEY,
   isLocaleCode,
-  localeDef,
   type LocaleDef,
 } from '@/lib/i18n/locales';
 
@@ -63,6 +59,7 @@ export function LocaleProvider({
 
   // Start with the server-provided locale if valid, otherwise fallback.
   const [stored, setStored] = useState(initialLocale);
+  const [adminLocale, setAdminLocale] = useState('en');
   const [isHydrated, setIsHydrated] = useState(false);
   const [dbLocales, setDbLocales] = useState<LocaleDef[]>([]);
 
@@ -73,8 +70,8 @@ export function LocaleProvider({
         const data = await response.json();
         if (data.languages) {
           const mapped = data.languages
-            .filter((l: any) => l.active)
-            .map((l: any) => ({
+            .filter((l: { active: boolean; code: string; name: string; nativeName: string; dir: 'ltr' | 'rtl'; currency: string }) => l.active)
+            .map((l: { active: boolean; code: string; name: string; nativeName: string; dir: 'ltr' | 'rtl'; currency: string }) => ({
               code: l.code,
               label: l.name,
               nativeLabel: l.nativeName,
@@ -90,6 +87,8 @@ export function LocaleProvider({
     }
 
     try {
+      const adminSaved = window.localStorage.getItem('novashop_admin_locale');
+      if (adminSaved === 'en' || adminSaved === 'ar') setAdminLocale(adminSaved);
       const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
       if (isLocaleCode(saved)) setStored(saved);
     } catch {
@@ -104,13 +103,14 @@ export function LocaleProvider({
     return STATIC_LOCALES;
   }, [dbLocales]);
 
-  const locale = isAdminRoute ? DEFAULT_LOCALE : stored;
+  const locale = isAdminRoute ? adminLocale : stored;
 
   const def = useMemo(() => {
+    if (isAdminRoute) return STATIC_LOCALES.find(l => l.code === adminLocale) || STATIC_LOCALES[0];
     const found = locales.find((l) => l.code === locale);
     if (found) return found;
     return locales.find((l) => l.code === DEFAULT_LOCALE) ?? STATIC_LOCALES[0];
-  }, [locale, locales]);
+  }, [locale, locales, isAdminRoute, adminLocale]);
 
   // `<html>` attributes are set here rather than in the server layout because the
   // choice only exists on the client.
@@ -121,6 +121,12 @@ export function LocaleProvider({
   }, [def]);
 
   const setLocale = useCallback((code: string) => {
+    if (isAdminRoute) {
+      if (code !== 'en' && code !== 'ar') return;
+      setAdminLocale(code);
+      try { window.localStorage.setItem('novashop_admin_locale', code); } catch {}
+      return;
+    }
     if (!isLocaleCode(code)) return;
     setStored(code);
     try {
@@ -130,7 +136,7 @@ export function LocaleProvider({
     }
     // One year, readable by the server, no sensitive content.
     document.cookie = `${LOCALE_COOKIE}=${code}; path=/; max-age=31536000; samesite=lax`;
-  }, []);
+  }, [isAdminRoute]);
 
   const t = useCallback<Translate>(
     (key, values) => translate(locale, key, values),

@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 /**
  * Free-form code block for `<head>` or the end of `<body>`.
  *
@@ -31,6 +33,7 @@ export function CodeInjectField({
   value: string;
   onSave: (next: string) => void;
 }) {
+  const at = useAdminTranslation();
   const [draft, setDraft] = useState(value);
   const [saved, setSaved] = useState(false);
 
@@ -52,14 +55,14 @@ export function CodeInjectField({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] font-black tracking-tight text-slate-900">{label}</span>
+            <span className="text-[13px] font-black tracking-tight text-slate-900">{at(label)}</span>
             <StatusBadge
-              label={target === 'head' ? 'in <head>' : 'before </body>'}
+              label={target === 'head' ? at("in <head>") : at("before </body>")}
               tone="slate"
             />
           </span>
           <span className="mt-0.5 block text-[11.5px] font-medium leading-relaxed text-slate-400">
-            {hint}
+            {at(hint)}
           </span>
         </span>
       </div>
@@ -74,7 +77,7 @@ export function CodeInjectField({
           rows={7}
           spellCheck={false}
           placeholder={placeholder}
-          aria-label={label}
+          aria-label={at(label)}
           className={cn(
             adminInput,
             'min-h-40 resize-y bg-slate-900 py-3 font-mono text-[11.5px] leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-purple-500'
@@ -83,26 +86,24 @@ export function CodeInjectField({
 
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold text-slate-400">
           <span>
-            {lines} line{lines === 1 ? '' : 's'}
+            {lines} {" " + at("line")}{lines === 1 ? '' : 's'}
           </span>
-          <span>{draft.length} characters</span>
+          <span>{draft.length} {" " + at("characters")}</span>
           {hasScript && (
             <span className="inline-flex items-center gap-1 text-amber-600">
               <AlertTriangle className="h-3 w-3" />
-              Contains a script tag — it will execute on every storefront page
-            </span>
+              {at("Contains a script tag — it will execute on every storefront page")}</span>
           )}
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-4 py-3 sm:px-5">
-        {/* Always present so the buttons stay right-aligned. */}
-        <span className="mr-auto inline-flex items-center gap-1 text-[11.5px] font-black text-emerald-600">
+        {/* Always present so the buttons stay end-aligned. */}
+        <span className="me-auto inline-flex items-center gap-1 text-[11.5px] font-black text-emerald-600">
           {saved && !dirty && (
             <>
               <Check className="h-3.5 w-3.5" />
-              Saved and live on the storefront
-            </>
+              {at("Saved and live on the storefront")}</>
           )}
         </span>
 
@@ -116,8 +117,7 @@ export function CodeInjectField({
             className={adminButton.ghost}
           >
             <Eraser className="h-4 w-4" />
-            Clear
-          </button>
+            {at("Clear")}</button>
         )}
 
         {dirty && (
@@ -130,8 +130,7 @@ export function CodeInjectField({
             className={adminButton.ghost}
           >
             <RotateCcw className="h-4 w-4" />
-            Revert
-          </button>
+            {at("Revert")}</button>
         )}
 
         <button
@@ -144,8 +143,7 @@ export function CodeInjectField({
           className={cn(adminButton.primary, !dirty && 'opacity-40')}
         >
           <Save className="h-4 w-4" />
-          Save
-        </button>
+          {at("Save")}</button>
       </div>
     </div>
   );

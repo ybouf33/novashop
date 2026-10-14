@@ -4,7 +4,7 @@ import { getStoreSettings } from '@/lib/db/queries';
 
 export const dynamic = 'force-dynamic';
 
-const FALLBACK_SITE_URL = 'https://novashop.example';
+const FALLBACK_SITE_URL = 'https://www.vegastech.store';
 
 export function getSiteUrl(): string {
   let storeUrl = '';

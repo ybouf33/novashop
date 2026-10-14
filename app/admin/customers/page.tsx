@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -64,6 +66,7 @@ const FILTERS: { key: CustomerTier | 'all'; label: string }[] = [
 ];
 
 export default function AdminCustomersPage() {
+  const at = useAdminTranslation();
   const [customers, setCustomers] = useState<DbCustomer[]>([]);
   const [loading, setLoading] = useState(true);
   const [tier, setTier] = useState<CustomerTier | 'all'>('all');
@@ -301,7 +304,7 @@ export default function AdminCustomersPage() {
       sortValue: (c) => c.tier,
       render: (c) => {
         const meta = TIER_META[c.tier] || { label: c.tier || 'New', tone: 'emerald' };
-        return <StatusBadge label={meta.label} tone={meta.tone} dot />;
+        return <StatusBadge label={at(meta.label)} tone={meta.tone} dot />;
       },
     },
     {
@@ -338,7 +341,7 @@ export default function AdminCustomersPage() {
             type="button"
             onClick={() => setEditCustomer(c)}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-purple-50 hover:text-purple-600"
-            title="Edit customer"
+            title={at("Edit customer")}
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -346,7 +349,7 @@ export default function AdminCustomersPage() {
             type="button"
             onClick={() => setDeleteCustomer(c)}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
-            title="Delete customer"
+            title={at("Delete customer")}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -358,7 +361,7 @@ export default function AdminCustomersPage() {
   return (
     <>
       <AdminPageHeader
-        title="Customers"
+        title={at("Customers")}
         subtitle={`${customers.length} registered customer accounts in database, ${formatNumber(totalOrders)} orders placed.`}
         actions={
           <>
@@ -369,16 +372,14 @@ export default function AdminCustomersPage() {
               className={adminButton.secondary}
             >
               <Download className="h-4 w-4" />
-              Export CSV
-            </button>
+              {at("Export CSV")}</button>
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
               className={adminButton.primary}
             >
               <UserPlus className="h-4 w-4" />
-              Add customer
-            </button>
+              {at("Add customer")}</button>
           </>
         }
       />
@@ -398,24 +399,24 @@ export default function AdminCustomersPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Total customers"
+          label={at("Total customers")}
           value={formatNumber(customers.length)}
           hint={`${counts.vip || 0} VIP shoppers`}
         />
         <StatCard
-          label="Lifetime spend"
+          label={at("Lifetime spend")}
           value={formatCurrency(lifetimeSpent)}
-          hint="Across all database accounts"
+          hint={at("Across all database accounts")}
         />
         <StatCard
-          label="Completed orders"
+          label={at("Completed orders")}
           value={formatNumber(totalOrders)}
-          hint="From registered customers"
+          hint={at("From registered customers")}
         />
         <StatCard
-          label="Avg. customer value"
+          label={at("Avg. customer value")}
           value={formatCurrency(avgSpend)}
-          hint="Lifetime value ÷ customers"
+          hint={at("Lifetime value ÷ customers")}
         />
       </div>
 
@@ -437,7 +438,7 @@ export default function AdminCustomersPage() {
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 )}
               >
-                <span>{f.label}</span>
+                <span>{at(f.label)}</span>
                 <span
                   className={cn(
                     'rounded-full px-1.5 py-0.2 text-[10px] font-black',
@@ -453,19 +454,19 @@ export default function AdminCustomersPage() {
 
         {/* Search input */}
         <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
-            placeholder="Search customers…"
+            placeholder={at("Search customers…")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className={cn(adminInput, 'pl-9 text-xs')}
+            className={cn(adminInput, 'ps-9 text-xs')}
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -488,11 +489,11 @@ export default function AdminCustomersPage() {
         ) : (
           <EmptyState
             icon={Users}
-            title="No customers found"
+            title={at("No customers found")}
             body={
               query
                 ? `No customer matching "${query}". Try another search term.`
-                : 'No customer accounts registered yet in this category.'
+                : at("No customer accounts registered yet in this category.")
             }
           />
         )}
@@ -502,8 +503,8 @@ export default function AdminCustomersPage() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Add New Customer"
-        subtitle="Create a customer account directly in the database."
+        title={at("Add New Customer")}
+        subtitle={at("Create a customer account directly in the database.")}
         footer={
           <>
             <button
@@ -511,8 +512,7 @@ export default function AdminCustomersPage() {
               onClick={() => setCreateOpen(false)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={handleCreateCustomer}
@@ -520,44 +520,43 @@ export default function AdminCustomersPage() {
               className={adminButton.primary}
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-              Create customer
-            </button>
+              {at("Create customer")}</button>
           </>
         }
       >
         <form onSubmit={handleCreateCustomer} className="space-y-3.5">
-          <FormField label="Full Name">
+          <FormField label={at("Full Name")}>
             <input
               required
-              placeholder="Jane Doe"
+              placeholder={at("Jane Doe")}
               value={newForm.name}
               onChange={(e) => setNewForm({ ...newForm, name: e.target.value })}
               className={adminInput}
             />
           </FormField>
-          <FormField label="Email Address">
+          <FormField label={at("Email Address")}>
             <input
               type="email"
               required
-              placeholder="jane@example.com"
+              placeholder={at("jane@example.com")}
               value={newForm.email}
               onChange={(e) => setNewForm({ ...newForm, email: e.target.value })}
               className={adminInput}
             />
           </FormField>
           <div className="grid grid-cols-2 gap-3">
-            <FormField label="Phone Number">
+            <FormField label={at("Phone Number")}>
               <input
                 type="tel"
-                placeholder="+1 (555) 000-0000"
+                placeholder={at("+1 (555) 000-0000")}
                 value={newForm.phone}
                 onChange={(e) => setNewForm({ ...newForm, phone: e.target.value })}
                 className={adminInput}
               />
             </FormField>
-            <FormField label="Location / City">
+            <FormField label={at("Location / City")}>
               <input
-                placeholder="New York, NY"
+                placeholder={at("New York, NY")}
                 value={newForm.location}
                 onChange={(e) => setNewForm({ ...newForm, location: e.target.value })}
                 className={adminInput}
@@ -565,21 +564,21 @@ export default function AdminCustomersPage() {
             </FormField>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <FormField label="Initial Tier">
+            <FormField label={at("Initial Tier")}>
               <select
                 value={newForm.tier}
                 onChange={(e) => setNewForm({ ...newForm, tier: e.target.value as CustomerTier })}
                 className={adminInput}
               >
-                <option value="new">New</option>
-                <option value="returning">Returning</option>
-                <option value="vip">VIP</option>
+                <option value="new">{at("New")}</option>
+                <option value="returning">{at("Returning")}</option>
+                <option value="vip">{at("VIP")}</option>
               </select>
             </FormField>
-            <FormField label="Temporary Password" hint="Optional, default provided.">
+            <FormField label={at("Temporary Password")} hint={at("Optional, default provided.")}>
               <input
                 type="password"
-                placeholder="NovaCustomer123!"
+                placeholder={at("NovaCustomer123!")}
                 value={newForm.password}
                 onChange={(e) => setNewForm({ ...newForm, password: e.target.value })}
                 className={adminInput}
@@ -593,8 +592,8 @@ export default function AdminCustomersPage() {
       <Modal
         open={editCustomer != null}
         onClose={() => setEditCustomer(null)}
-        title={editCustomer ? `Edit ${editCustomer.name}` : 'Edit Customer'}
-        subtitle="Update customer profile information and tier."
+        title={editCustomer ? `Edit ${editCustomer.name}` : at("Edit Customer")}
+        subtitle={at("Update customer profile information and tier.")}
         footer={
           <>
             <button
@@ -602,8 +601,7 @@ export default function AdminCustomersPage() {
               onClick={() => setEditCustomer(null)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={handleUpdateCustomer}
@@ -611,14 +609,13 @@ export default function AdminCustomersPage() {
               className={adminButton.primary}
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Save changes
-            </button>
+              {at("Save changes")}</button>
           </>
         }
       >
         {editCustomer && (
           <form onSubmit={handleUpdateCustomer} className="space-y-3.5">
-            <FormField label="Full Name">
+            <FormField label={at("Full Name")}>
               <input
                 required
                 value={editCustomer.name}
@@ -626,7 +623,7 @@ export default function AdminCustomersPage() {
                 className={adminInput}
               />
             </FormField>
-            <FormField label="Email Address">
+            <FormField label={at("Email Address")}>
               <input
                 type="email"
                 required
@@ -636,25 +633,25 @@ export default function AdminCustomersPage() {
               />
             </FormField>
             <div className="grid grid-cols-2 gap-3">
-              <FormField label="Phone Number">
+              <FormField label={at("Phone Number")}>
                 <input
                   type="tel"
                   value={editCustomer.phone || ''}
                   onChange={(e) => setEditCustomer({ ...editCustomer, phone: e.target.value })}
-                  placeholder="+1 (555) 000-0000"
+                  placeholder={at("+1 (555) 000-0000")}
                   className={adminInput}
                 />
               </FormField>
-              <FormField label="Location / City">
+              <FormField label={at("Location / City")}>
                 <input
                   value={editCustomer.location || ''}
                   onChange={(e) => setEditCustomer({ ...editCustomer, location: e.target.value })}
-                  placeholder="San Francisco, CA"
+                  placeholder={at("San Francisco, CA")}
                   className={adminInput}
                 />
               </FormField>
             </div>
-            <FormField label="Customer Tier">
+            <FormField label={at("Customer Tier")}>
               <select
                 value={editCustomer.tier}
                 onChange={(e) =>
@@ -662,9 +659,9 @@ export default function AdminCustomersPage() {
                 }
                 className={adminInput}
               >
-                <option value="new">New</option>
-                <option value="returning">Returning</option>
-                <option value="vip">VIP</option>
+                <option value="new">{at("New")}</option>
+                <option value="returning">{at("Returning")}</option>
+                <option value="vip">{at("VIP")}</option>
               </select>
             </FormField>
           </form>
@@ -675,8 +672,8 @@ export default function AdminCustomersPage() {
       <Modal
         open={deleteCustomer != null}
         onClose={() => setDeleteCustomer(null)}
-        title={deleteCustomer ? `Delete ${deleteCustomer.name}?` : 'Delete Customer'}
-        subtitle="This action will permanently delete this customer account from the database."
+        title={deleteCustomer ? `Delete ${deleteCustomer.name}?` : at("Delete Customer")}
+        subtitle={at("This action will permanently delete this customer account from the database.")}
         footer={
           <>
             <button
@@ -684,8 +681,7 @@ export default function AdminCustomersPage() {
               onClick={() => setDeleteCustomer(null)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={handleDeleteCustomer}
@@ -693,15 +689,12 @@ export default function AdminCustomersPage() {
               className={adminButton.danger}
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-              Delete customer
-            </button>
+              {at("Delete customer")}</button>
           </>
         }
       >
         <p className="text-xs font-medium text-slate-600">
-          Are you sure you want to delete <strong className="text-slate-900">{deleteCustomer?.email}</strong>?
-          All customer data and authentication sessions will be removed permanently.
-        </p>
+          {at("Are you sure you want to delete")}<strong className="text-slate-900">{deleteCustomer?.email}</strong>{at("? All customer data and authentication sessions will be removed permanently.")}</p>
       </Modal>
     </>
   );

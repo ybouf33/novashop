@@ -1,3 +1,4 @@
+import { getAdminSessionUser } from '@/lib/db/admin-session';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BlogArticle } from '@/components/content/BlogArticle';
@@ -12,7 +13,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const locale = await getServerLocale();
   const post = getBlogPostBySlug(slug, locale);
-  if (!post) return { title: 'Article not found — VegasTech' };
+  if (!post || (post.status !== 'published' && !(await getAdminSessionUser())?.email)) return { title: 'Article not found — VegasTech' };
 
   return {
     title: `${post.title} — VegasTech`,
@@ -36,7 +37,7 @@ export default async function BlogPostPage({
   const { slug } = await params;
   const locale = await getServerLocale();
   const post = getBlogPostBySlug(slug, locale);
-  if (!post) notFound();
+  if (!post || (post.status !== 'published' && !(await getAdminSessionUser())?.email)) notFound();
 
   const related = listRelatedBlogPosts(slug, post.category, { locale });
 

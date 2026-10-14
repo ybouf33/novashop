@@ -1,12 +1,13 @@
-import type { Metadata } from 'next';
-import { ReturnsPolicy } from '@/components/content/ReturnsPolicy';
-
-export const metadata: Metadata = {
-  title: 'Returns & Refunds — VegasTech',
-  description:
-    'VegasTech returns policy: 30 days to change your mind, free domestic return shipping, what we can accept back, and how long refunds take.',
-};
-
-export default function ReturnsPage() {
-  return <ReturnsPolicy />;
+import DefaultPage from './DefaultPage';
+import { publishedPage } from '@/lib/managed-pages';
+import { getLocaleFromServer } from '@/lib/i18n/server';
+import { ManagedPage } from '@/components/content/ManagedPage';
+export const dynamic = 'force-dynamic';
+export async function generateMetadata() {
+  const page = publishedPage('/returns', await getLocaleFromServer());
+  return { title: page?.title || 'Returns — VegasTech', description: page?.description, alternates: { canonical: 'https://www.vegastech.store/returns' }, robots: { index: page?.indexable ?? true, follow: true } };
+}
+export default async function Page() {
+  const page = publishedPage('/returns', await getLocaleFromServer());
+  return page ? <ManagedPage page={page} /> : <DefaultPage />;
 }

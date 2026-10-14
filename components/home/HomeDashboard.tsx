@@ -1,5 +1,6 @@
 'use client';
 
+import { StoreSections } from '@/components/home/StoreSections';
 import React, { useMemo, useState, useEffect } from 'react';
 import { HeroBanner } from '@/components/home/HeroBanner';
 import { CategoryGrid } from '@/components/home/CategoryGrid';
@@ -131,7 +132,6 @@ export function HomeDashboard({ promoCards }: { promoCards?: DbPromoCard[] }) {
             viewAllHref="/products"
             products={recommended}
             columnsClass="grid-cols-2 lg:grid-cols-4"
-            showDots={false}
             initialLiked={[]}
             onWishlistChange={(delta) => setWishlistCount((count) => Math.max(0, count + delta))}
             onAddToCart={(product) => {
@@ -140,6 +140,8 @@ export function HomeDashboard({ promoCards }: { promoCards?: DbPromoCard[] }) {
             }}
           />
         )}
+
+        <StoreSections bare />
 
         {settings.showTrustBadges && <TrustBadges bare />}
       </div>

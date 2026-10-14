@@ -26,7 +26,7 @@ export function BlogArticle({
     let cancelled = false;
     async function fetchLocalized() {
       try {
-        const res = await fetch(`/api/blog?slug=${encodeURIComponent(initialPost.slug)}&locale=${locale}`);
+        const res = await fetch(`/api/blog?slug=${encodeURIComponent(initialPost.slug)}&locale=${locale}`, { cache: 'no-store' });
         const data = await res.json();
         if (!cancelled && data.post) {
           setPost(data.post);
@@ -143,6 +143,7 @@ export function BlogArticle({
         <div className="mt-7 space-y-8">
           {post.body.map((section) => (
             <section key={section.heading}>
+              {section.image && <img src={section.image} alt={section.heading} className="mb-5 max-h-[480px] w-full rounded-2xl bg-slate-50 object-contain" loading="lazy" />}
               <h2 className="text-base font-black tracking-tight text-slate-900 sm:text-lg">
                 {section.heading}
               </h2>

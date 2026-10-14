@@ -34,6 +34,7 @@ export async function POST(request: Request) {
 
     try {
       await sendEmail({
+            purpose: 'auth',
         to: email,
         subject: 'Reset your VegasTech password',
         body: `You requested a password reset for your VegasTech account.\n\nClick the link below to set a new password. This link will expire in 30 minutes.\n\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,

@@ -1,12 +1,13 @@
-import type { Metadata } from 'next';
-import { ShippingInfo } from '@/components/content/ShippingInfo';
-
-export const metadata: Metadata = {
-  title: 'Shipping Information — VegasTech',
-  description:
-    'VegasTech delivery options, costs, cut-off times and international shipping zones, with estimated delivery times for 42 countries.',
-};
-
-export default function ShippingPage() {
-  return <ShippingInfo />;
+import DefaultPage from './DefaultPage';
+import { publishedPage } from '@/lib/managed-pages';
+import { getLocaleFromServer } from '@/lib/i18n/server';
+import { ManagedPage } from '@/components/content/ManagedPage';
+export const dynamic = 'force-dynamic';
+export async function generateMetadata() {
+  const page = publishedPage('/shipping', await getLocaleFromServer());
+  return { title: page?.title || 'Shipping — VegasTech', description: page?.description, alternates: { canonical: 'https://www.vegastech.store/shipping' }, robots: { index: page?.indexable ?? true, follow: true } };
+}
+export default async function Page() {
+  const page = publishedPage('/shipping', await getLocaleFromServer());
+  return page ? <ManagedPage page={page} /> : <DefaultPage />;
 }

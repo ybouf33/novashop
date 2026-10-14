@@ -38,6 +38,8 @@ export interface CustomerSession {
 
 export interface AuthResult {
   ok: boolean;
+  needsVerification?: boolean;
+  verificationEmailSent?: boolean;
   error?: string;
   /** Set on field-level failures so the form can highlight the right input. */
   field?: 'email' | 'password' | 'name' | 'phone';
@@ -77,6 +79,8 @@ const CustomerAuthContext = createContext<CustomerAuthContextType | undefined>(u
 
 interface ApiResponse {
   ok?: boolean;
+  needsVerification?: boolean;
+  verificationEmailSent?: boolean;
   user?: CustomerSession | null;
   error?: string;
   field?: string;
@@ -165,6 +169,10 @@ export function CustomerAuthProvider({ children }: { children: React.ReactNode }
       setIsSigningIn(true);
       try {
         const data = await post('/api/auth/register', { name, email, password, phone, avatar, address });
+        if (data.ok && data.needsVerification) {
+          setIsSigningIn(false);
+          return { ok: true, needsVerification: true, verificationEmailSent: data.verificationEmailSent };
+        }
         if (!data.ok || !data.user) {
           setIsSigningIn(false);
           return {

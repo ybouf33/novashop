@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useMemo, useState } from 'react';
 import { Copy, Percent, Plus, Tag, Ticket, Truck } from 'lucide-react';
 import {
@@ -32,6 +34,7 @@ function discountValue(discount: Discount) {
 }
 
 export default function AdminDiscountsPage() {
+  const at = useAdminTranslation();
   /** Active flags can be toggled in-session; the dataset itself is static. */
   const [overrides, setOverrides] = useState<Record<number, boolean>>({});
   const [showInactive, setShowInactive] = useState(true);
@@ -90,8 +93,7 @@ export default function AdminDiscountsPage() {
                 </button>
                 {copied === discount.code && (
                   <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600">
-                    Copied
-                  </span>
+                    {at("Copied")}</span>
                 )}
               </span>
               <span className="block truncate text-[11px] text-slate-400">
@@ -117,7 +119,7 @@ export default function AdminDiscountsPage() {
       align: 'right',
       hideOnMobile: true,
       render: (discount) =>
-        discount.minSpend > 0 ? formatCurrency(discount.minSpend) : <span className="text-slate-400">None</span>,
+        discount.minSpend > 0 ? formatCurrency(discount.minSpend) : <span className="text-slate-400">{at("None")}</span>,
     },
     {
       key: 'used',
@@ -127,7 +129,7 @@ export default function AdminDiscountsPage() {
       render: (discount) => {
         const share = discount.limit > 0 ? discount.used / discount.limit : 0;
         return (
-          <span className="inline-block whitespace-nowrap text-right">
+          <span className="inline-block whitespace-nowrap text-end">
             <span className="block text-[12px] font-black text-slate-900">
               {formatNumber(discount.used)}
               {discount.limit > 0 && (
@@ -168,7 +170,7 @@ export default function AdminDiscountsPage() {
       render: (discount) => (
         <span className="flex items-center justify-end gap-2.5">
           <StatusBadge
-            label={isActive(discount) ? 'Active' : 'Paused'}
+            label={isActive(discount) ? at("Active") : at("Paused")}
             tone={isActive(discount) ? 'emerald' : 'slate'}
             dot
           />
@@ -186,28 +188,27 @@ export default function AdminDiscountsPage() {
   return (
     <>
       <AdminPageHeader
-        title="Discounts"
-        subtitle="Coupon codes shoppers can enter at checkout, plus automatic shipping offers."
+        title={at("Discounts")}
+        subtitle={at("Coupon codes shoppers can enter at checkout, plus automatic shipping offers.")}
         actions={
           <button type="button" onClick={() => setCreateOpen(true)} className={adminButton.primary}>
             <Plus className="h-4 w-4" />
-            New discount
-          </button>
+            {at("New discount")}</button>
         }
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Active codes" value={formatNumber(activeCount)} hint="usable right now" />
-        <StatCard label="Redemptions" value={formatNumber(redemptions)} hint="all time" />
+        <StatCard label={at("Active codes")} value={formatNumber(activeCount)} hint={at("usable right now")} />
+        <StatCard label={at("Redemptions")} value={formatNumber(redemptions)} hint={at("all time")} />
         <StatCard
-          label="Most used"
+          label={at("Most used")}
           value={best ? best.code : '—'}
           hint={best ? `${formatNumber(best.used)} redemptions` : undefined}
         />
         <StatCard
-          label="Total codes"
+          label={at("Total codes")}
           value={formatNumber(DISCOUNTS.length)}
-          hint="including expired"
+          hint={at("including expired")}
         />
       </div>
 
@@ -217,13 +218,13 @@ export default function AdminDiscountsPage() {
           columns={columns}
           rowKey={(discount) => discount.id}
           searchable={(discount) => `${discount.code} ${discount.description}`}
-          searchPlaceholder="Search codes…"
+          searchPlaceholder={at("Search codes…")}
           initialSort={{ key: 'used', dir: 'desc' }}
           empty={
             <EmptyState
               icon={Ticket}
-              title="No discounts match"
-              body="Clear the search, or create a new code."
+              title={at("No discounts match")}
+              body={at("Clear the search, or create a new code.")}
               action={
                 <button
                   type="button"
@@ -231,8 +232,7 @@ export default function AdminDiscountsPage() {
                   className={adminButton.primary}
                 >
                   <Plus className="h-4 w-4" />
-                  New discount
-                </button>
+                  {at("New discount")}</button>
               }
             />
           }
@@ -244,8 +244,7 @@ export default function AdminDiscountsPage() {
                 onChange={(event) => setShowInactive(event.target.checked)}
                 className="h-4 w-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
               />
-              Show paused
-            </label>
+              {at("Show paused")}</label>
           }
           mobileRow={(discount) => {
             const Icon = TYPE_META[discount.type].icon;
@@ -261,7 +260,7 @@ export default function AdminDiscountsPage() {
                         {discount.code}
                       </span>
                       <StatusBadge
-                        label={isActive(discount) ? 'Active' : 'Paused'}
+                        label={isActive(discount) ? at("Active") : at("Paused")}
                         tone={isActive(discount) ? 'emerald' : 'slate'}
                       />
                     </span>
@@ -276,13 +275,12 @@ export default function AdminDiscountsPage() {
                     {discount.minSpend > 0 && (
                       <span className="font-medium text-slate-400">
                         {' '}
-                        over {formatCurrency(discount.minSpend)}
+                        {at("over")}{formatCurrency(discount.minSpend)}
                       </span>
                     )}
                   </span>
                   <span className="text-[11.5px] font-bold text-slate-400">
-                    {formatNumber(discount.used)} used
-                  </span>
+                    {formatNumber(discount.used)} {at("used")}</span>
                 </div>
               </div>
             );
@@ -296,6 +294,7 @@ export default function AdminDiscountsPage() {
 }
 
 function NewDiscountModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const at = useAdminTranslation();
   const [type, setType] = useState<DiscountType>('percent');
   const [code, setCode] = useState('');
   const [value, setValue] = useState('10');
@@ -306,33 +305,30 @@ function NewDiscountModal({ open, onClose }: { open: boolean; onClose: () => voi
     <Modal
       open={open}
       onClose={onClose}
-      title="New discount"
-      subtitle="Demo only — codes are not persisted."
+      title={at("New discount")}
+      subtitle={at("Demo only — codes are not persisted.")}
       footer={
         <>
           <button type="button" onClick={onClose} className={adminButton.secondary}>
-            Cancel
-          </button>
+            {at("Cancel")}</button>
           <button type="button" onClick={onClose} className={adminButton.primary}>
-            Create discount
-          </button>
+            {at("Create discount")}</button>
         </>
       }
     >
       <div className="space-y-3.5">
-        <FormField label="Code" required hint="Shoppers type this at checkout.">
+        <FormField label={at("Code")} required hint={at("Shoppers type this at checkout.")}>
           <input
             value={code}
             onChange={(event) => setCode(event.target.value.toUpperCase().replace(/\s/g, ''))}
-            placeholder="AUTUMN20"
+            placeholder={at("AUTUMN20")}
             className={cn(adminInput, 'font-mono')}
           />
         </FormField>
 
         <div>
           <p className="mb-1.5 text-[11.5px] font-black uppercase tracking-wider text-slate-500">
-            Type
-          </p>
+            {at("Type")}</p>
           <div className="grid grid-cols-3 gap-2">
             {(Object.keys(TYPE_META) as DiscountType[]).map((key) => {
               const meta = TYPE_META[key];
@@ -351,7 +347,7 @@ function NewDiscountModal({ open, onClose }: { open: boolean; onClose: () => voi
                   )}
                 >
                   <Icon className="h-4 w-4" />
-                  {meta.label}
+                  {at(meta.label)}
                 </button>
               );
             })}
@@ -359,47 +355,47 @@ function NewDiscountModal({ open, onClose }: { open: boolean; onClose: () => voi
         </div>
 
         {type !== 'shipping' && (
-          <FormField label={type === 'percent' ? 'Percentage off' : 'Amount off'} required>
+          <FormField label={type === 'percent' ? at("Percentage off") : at("Amount off")} required>
             <div className="relative">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
+              <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
                 {type === 'percent' ? '%' : getCurrencySymbol()}
               </span>
               <input
                 value={value}
                 onChange={(event) => setValue(event.target.value.replace(/[^0-9.]/g, ''))}
                 inputMode="decimal"
-                className={cn(adminInput, 'pl-8')}
+                className={cn(adminInput, 'ps-8')}
               />
             </div>
           </FormField>
         )}
 
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <FormField label="Minimum spend" hint="Leave blank for none.">
+          <FormField label={at("Minimum spend")} hint={at("Leave blank for none.")}>
             <input
               value={minSpend}
               onChange={(event) => setMinSpend(event.target.value.replace(/[^0-9.]/g, ''))}
               inputMode="decimal"
-              placeholder="0"
+              placeholder={at("0")}
               className={adminInput}
             />
           </FormField>
-          <FormField label="Usage limit" hint="Blank means unlimited.">
+          <FormField label={at("Usage limit")} hint={at("Blank means unlimited.")}>
             <input
               value={limit}
               onChange={(event) => setLimit(event.target.value.replace(/[^0-9]/g, ''))}
               inputMode="numeric"
-              placeholder="∞"
+              placeholder={at("∞")}
               className={adminInput}
             />
           </FormField>
         </div>
 
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <FormField label="Starts">
+          <FormField label={at("Starts")}>
             <input type="date" className={adminInput} />
           </FormField>
-          <FormField label="Ends">
+          <FormField label={at("Ends")}>
             <input type="date" className={adminInput} />
           </FormField>
         </div>

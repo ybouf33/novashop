@@ -1,14 +1,17 @@
+import { trackingForOrders } from '@/lib/ameex/order-tracking';
 import { NextResponse } from 'next/server';
 import { createOrder, type OrderInput, createAdminNotification, createCustomerNotification, getCustomerByEmail, listOrders, getStoreSettings } from '@/lib/db/queries';
 import { notifyAdmin } from '@/lib/admin/notifications-stream';
 import { sendEmail } from '@/lib/mail';
+import { formatCurrency } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
     const orders = listOrders();
-    return NextResponse.json({ orders });
+    const tracking = await trackingForOrders(orders, true);
+    return NextResponse.json({ orders: orders.map(order => ({ ...order, ameexTracking: tracking.get(order.id) ? { ...tracking.get(order.id)!, events: tracking.get(order.id)!.events.map(event => ({ ...event, comment: '' })) } : undefined })) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err: any) {
     return NextResponse.json({ error: 'Failed to fetch orders.' }, { status: 500 });
   }
@@ -29,12 +32,16 @@ export async function POST(request: Request) {
     }
 
     const order = createOrder(body);
+    const settings = getStoreSettings();
+    const storeCurrency = settings?.currency || 'USD';
+    const storeLocale = settings?.locale || 'en-US';
+    const formattedTotal = formatCurrency(order.total, storeCurrency, storeLocale);
 
     // Create notification for admin
     const notificationData = {
       kind: 'order',
       title: 'New Order Received',
-      body: `${order.customer.name} placed a new order ${order.id} for ${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(order.total)}.`,
+      body: `${order.customer.name} placed a new order ${order.id} for ${formattedTotal}.`,
       href: `/admin/orders/${order.id}`,
       at: new Date().toISOString(),
     };
@@ -75,6 +82,7 @@ export async function POST(request: Request) {
 
             await Promise.all(settings.newOrderAdminRecipients.map(recipient =>
                 sendEmail({
+            purpose: 'orders',
                     to: recipient,
                     subject: `New Order: ${order.id}`,
                     body: `A new order has been placed on ${settings.storeName}.\n\nOrder ID: ${order.id}\nCustomer: ${order.customer.name}\nTotal: ${formattedTotal}\n\nView details: ${baseUrl}/admin/orders/${order.id}`,

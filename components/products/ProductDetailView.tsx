@@ -6,6 +6,7 @@
  * product on the server so metadata and 404s stay correct.
  */
 
+import { ProductGallery } from '@/components/products/ProductGallery';
 import React, { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -384,9 +385,9 @@ export function ProductDetailView({
         </Link>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:gap-9 w-full">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-9 w-full">
         {/* Gallery */}
-        <Gallery
+        <ProductGallery
           images={images}
           title={product.title}
           discount={product.discount}
@@ -395,7 +396,7 @@ export function ProductDetailView({
         />
 
         {/* Buy Box */}
-        <div className="flex flex-col justify-between w-full">
+        <div className="flex min-w-0 flex-col justify-between w-full">
           <div>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap">
@@ -1152,96 +1153,6 @@ export function ProductDetailView({
               </button>
             </div>
           </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------- gallery */
-
-function Gallery({
-  images,
-  title,
-  discount,
-  active,
-  onChange,
-}: {
-  images: string[];
-  title: string;
-  discount?: string | null;
-  active: number;
-  onChange: (index: number) => void;
-}) {
-  const t = useT();
-  const step = (delta: number) => onChange((active + delta + images.length) % images.length);
-
-  return (
-    <div className="w-full">
-      <div className="group relative overflow-hidden rounded-3xl bg-slate-50 border border-slate-100 shadow-xs">
-        <img
-          src={images[active]}
-          alt={title}
-          className="aspect-square w-full object-cover transition-transform duration-300 select-none"
-        />
-        {discount && (
-          <span className="absolute left-4 top-4 rounded-full bg-[#ec4899] px-3 py-1 text-[11px] font-black text-white shadow-sm">
-            {discount}
-          </span>
-        )}
-
-        {images.length > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={() => step(-1)}
-              aria-label={t('product.prevImage')}
-              className="absolute left-3 top-1/2 flex h-9 w-9 sm:h-10 sm:w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-md transition-opacity hover:bg-white"
-            >
-              <ChevronLeft className="h-4.5 w-4.5 rtl:rotate-180" />
-            </button>
-            <button
-              type="button"
-              onClick={() => step(1)}
-              aria-label={t('product.nextImage')}
-              className="absolute right-3 top-1/2 flex h-9 w-9 sm:h-10 sm:w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-md transition-opacity hover:bg-white"
-            >
-              <ChevronRight className="h-4.5 w-4.5 rtl:rotate-180" />
-            </button>
-            {/* Dots on phones */}
-            <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5 sm:hidden">
-              {images.map((src, index) => (
-                <span
-                  key={`${src}-${index}`}
-                  className={cn(
-                    'h-1.5 rounded-full transition-all',
-                    index === active ? 'w-5 bg-purple-600' : 'w-1.5 bg-white/80'
-                  )}
-                />
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Thumbnails row */}
-      {images.length > 1 && (
-        <div className="mt-3 flex gap-2.5 overflow-x-auto no-scrollbar py-1 w-full">
-          {images.map((src, index) => (
-            <button
-              key={`${src}-${index}`}
-              type="button"
-              onClick={() => onChange(index)}
-              aria-label={t('product.viewImage', { number: index + 1 })}
-              aria-pressed={index === active}
-              className={cn(
-                'w-16 h-16 sm:w-20 sm:h-20 shrink-0 overflow-hidden rounded-2xl bg-slate-50 ring-2 transition-all',
-                index === active ? 'ring-purple-600' : 'ring-transparent hover:ring-slate-200'
-              )}
-            >
-              <img src={src} alt="" className="aspect-square w-full object-cover" />
-            </button>
-          ))}
         </div>
       )}
     </div>

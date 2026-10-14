@@ -4,6 +4,7 @@
  * `buildOrder` so the totals can never drift out of sync with the products.
  */
 
+import type { DeliveryTracking } from './ameex/tracking';
 import { PRODUCTS, type CatalogProduct } from './products';
 
 export type OrderStatus =
@@ -46,6 +47,7 @@ export interface TimelineEvent {
 }
 
 export interface Order {
+  ameexTracking?: DeliveryTracking;
   id: string;
   status: OrderStatus;
   placedAt: string;

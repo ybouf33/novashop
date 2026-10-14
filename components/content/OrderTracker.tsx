@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { ameexOrderLabel } from '@/lib/ameex/localize';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Check,
@@ -12,17 +13,18 @@ import {
   Search,
   Truck,
 } from 'lucide-react';
+import { DeliveryProgress } from '@/components/shared/DeliveryProgress';
 import { ContentPage } from '@/components/ui/ContentPage';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { formatDate } from '@/lib/format';
 import {
-  ORDER_STATUS_META,
   orderItemCount,
   type Order,
 } from '@/lib/orders';
 import { productPathById } from '@/lib/products';
 import { useT } from '@/context/LocaleContext';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
+import { orderStatusView } from '@/lib/ameex/order-status';
 import { cn } from '@/lib/utils';
 
 export function localizeTimelineLabel(label: string, t: any) {
@@ -58,6 +60,7 @@ interface OrderTrackerProps {
 
 export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
   const t = useT();
+  const activeRequest = useRef(0);
   const [reference, setReference] = useState(initialReference);
   const [email, setEmail] = useState('');
   const [order, setOrder] = useState<Order | undefined>();
@@ -67,6 +70,8 @@ export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
 
   const fetchOrder = async (ref: string, mail?: string) => {
     if (!ref.trim()) return;
+    const requestId = ++activeRequest.current;
+    setOrder(undefined);
     setLoading(true);
     setError(null);
     try {
@@ -77,6 +82,7 @@ export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
         cache: 'no-store',
       });
       const data = await response.json();
+      if (requestId !== activeRequest.current) return;
 
       if (response.ok) {
         setOrder(data.order);
@@ -89,10 +95,10 @@ export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
         );
       }
     } catch {
+      if (requestId !== activeRequest.current) return;
       setError(t('tracker.serverError'));
     } finally {
-      setLoading(false);
-      setSearched(true);
+      if (requestId === activeRequest.current) { setLoading(false); setSearched(true); }
     }
   };
 
@@ -191,12 +197,13 @@ export function OrderTracker({ initialReference = '' }: OrderTrackerProps) {
 function TrackedOrder({ order }: { order: Order }) {
   const t = useT();
   const { formatCurrency } = useStoreSettings();
-  const meta = ORDER_STATUS_META[order.status];
+  const meta = orderStatusView(order);
   const itemCount = orderItemCount(order);
   const inTransit = order.status === 'processing' || order.status === 'shipped';
-  const doneCount = order.timeline.filter((event) => event.done).length;
-  const progress = Math.round((doneCount / order.timeline.length) * 100);
-  const localizedStatus = t(`order.status.${order.status}` as any) || meta.label;
+  const stopped = order.status === 'cancelled' || order.status === 'refunded';
+  const progress = { pending: 25, processing: 50, shipped: 75, delivered: 100, cancelled: 0, refunded: 0 }[order.status];
+  const history = stopped ? order.timeline.filter(event => event.done) : order.timeline;
+  const localizedStatus = order.ameexTracking ? ameexOrderLabel(t, order.ameexTracking) : t(`order.status.${order.status}` as any) || meta.label;
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-2 duration-500 space-y-5">
@@ -226,8 +233,8 @@ function TrackedOrder({ order }: { order: Order }) {
         </div>
 
         {/* Progress bar */}
-        <div className="mt-4">
-          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+        {!order.ameexTracking && !stopped && <div className="mt-4">
+          <div role="progressbar" aria-label={localizedStatus} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-2 overflow-hidden rounded-full bg-slate-100">
             <div
               className="h-full rounded-full bg-gradient-to-r from-purple-600 to-purple-400 transition-[width] duration-700 ease-out"
               style={{ width: `${progress}%` }}
@@ -242,6 +249,11 @@ function TrackedOrder({ order }: { order: Order }) {
             })}
           </p>
         </div>
+
+        }
+        {!order.ameexTracking && stopped && <p role="status" className={cn('mt-4 rounded-xl px-4 py-3 text-sm font-semibold', order.status === 'cancelled' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600')}>
+          {t(order.status === 'cancelled' ? 'tracker.cancelledProgress' : 'tracker.refundedProgress')}
+        </p>}
 
         {inTransit && (
           <dl className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3">
@@ -268,7 +280,7 @@ function TrackedOrder({ order }: { order: Order }) {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* Timeline */}
-        <section className="rounded-3xl border border-slate-100 bg-white p-4 sm:p-5">
+        {order.ameexTracking ? <DeliveryProgress tracking={order.ameexTracking} /> : <section className="rounded-3xl border border-slate-100 bg-white p-4 sm:p-5">
           <h3 className="mb-4 text-sm font-black tracking-tight text-slate-900">
             {t('tracker.shipmentHistory')}
           </h3>
@@ -277,7 +289,7 @@ function TrackedOrder({ order }: { order: Order }) {
               className="absolute start-[11px] top-1 bottom-1 w-0.5 rounded-full bg-slate-100"
               aria-hidden="true"
             />
-            {order.timeline.map((event, index) => (
+            {history.map((event, index) => (
               <li
                 key={event.label}
                 className="animate-in fade-in slide-in-from-start-1 fill-mode-backwards relative"
@@ -315,6 +327,8 @@ function TrackedOrder({ order }: { order: Order }) {
             ))}
           </ol>
         </section>
+
+        }
 
         {/* Parcel contents */}
         <section className="overflow-hidden rounded-3xl border border-slate-100 bg-white">

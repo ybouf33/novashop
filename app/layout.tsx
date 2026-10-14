@@ -1,3 +1,4 @@
+import { ThemeProvider } from '@/context/ThemeContext';
 import type { Metadata, Viewport } from 'next';
 import { Cairo, Inter } from 'next/font/google';
 import './globals.css';
@@ -95,6 +96,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('store-theme');document.documentElement.dataset.storeTheme=location.pathname.startsWith('/admin')?'light':(t==='dark'||t==='light'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}})();` }} />
         {settings?.logoUrl ? (
           <>
             <link rel="icon" href={settings.logoUrl} key="favicon" />
@@ -104,7 +106,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : null}
       </head>
       <body className="min-h-full bg-white text-slate-900 antialiased flex flex-col font-sans selection:bg-purple-500 selection:text-white" suppressHydrationWarning>
-        <StoreSettingsProvider initialSettings={settings || undefined}>
+        <ThemeProvider><StoreSettingsProvider initialSettings={settings || undefined}>
           <AdminSettingsProvider>
             <LocaleProvider initialLocale={locale}>
               <CustomerAuthProvider>
@@ -125,7 +127,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </LocaleProvider>
             <SiteScripts />
           </AdminSettingsProvider>
-        </StoreSettingsProvider>
+        </StoreSettingsProvider></ThemeProvider>
       </body>
     </html>
   );

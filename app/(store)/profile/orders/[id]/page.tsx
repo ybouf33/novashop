@@ -1,3 +1,4 @@
+import { withOrderTracking } from '@/lib/ameex/order-tracking';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { OrderDetailView } from '@/components/account/OrderDetailView';
@@ -27,5 +28,5 @@ export default async function ProfileOrderDetailPage({
     notFound();
   }
 
-  return <OrderDetailView order={order} />;
+  return <OrderDetailView order={await withOrderTracking(order)} />;
 }

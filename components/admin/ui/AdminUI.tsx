@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 /**
  * Admin UI primitives. Deliberately separate from `components/ui/**`: the admin
  * panel has its own visual language (dense, slate-on-white, 2xl radii) and
@@ -36,13 +38,14 @@ export function AdminPageHeader({
   actions?: React.ReactNode;
   children?: React.ReactNode;
 }) {
+  const at = useAdminTranslation();
   return (
     <div className="mb-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-black tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
+          <h1 className="text-xl font-black tracking-tight text-slate-900 sm:text-2xl">{at(title)}</h1>
           {subtitle && (
-            <p className="mt-1 text-[13px] font-medium leading-relaxed text-slate-500">{subtitle}</p>
+            <p className="mt-1 text-[13px] font-medium leading-relaxed text-slate-500">{at(subtitle)}</p>
           )}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -69,16 +72,17 @@ export function AdminCard({
   bodyClassName?: string;
   children: React.ReactNode;
 }) {
+  const at = useAdminTranslation();
   return (
     <section className={cn('rounded-2xl border border-slate-200/70 bg-white', className)}>
       {(title || actions) && (
         <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5">
           <div className="min-w-0">
             {title && (
-              <h2 className="text-[13.5px] font-black tracking-tight text-slate-900">{title}</h2>
+              <h2 className="text-[13.5px] font-black tracking-tight text-slate-900">{at(title)}</h2>
             )}
             {subtitle && (
-              <p className="mt-0.5 text-[11.5px] font-medium text-slate-400">{subtitle}</p>
+              <p className="mt-0.5 text-[11.5px] font-medium text-slate-400">{at(subtitle)}</p>
             )}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
@@ -109,6 +113,7 @@ export function StatCard({
   tone?: BadgeTone;
   invertDelta?: boolean;
 }) {
+  const at = useAdminTranslation();
   const good = delta === undefined ? true : invertDelta ? delta <= 0 : delta >= 0;
   const Trend = (delta ?? 0) >= 0 ? TrendingUp : TrendingDown;
 
@@ -126,7 +131,7 @@ export function StatCard({
   return (
     <div className="rounded-2xl border border-slate-200/70 bg-white p-4">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[11.5px] font-black uppercase tracking-wider text-slate-400">{label}</p>
+        <p className="text-[11.5px] font-black uppercase tracking-wider text-slate-400">{at(label)}</p>
         {Icon && (
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
             <Icon className="h-4 w-4" />
@@ -148,7 +153,7 @@ export function StatCard({
             {formatDelta(delta)}
           </span>
         )}
-        {hint && <span className="truncate text-[11px] font-medium text-slate-400">{hint}</span>}
+        {hint && <span className="truncate text-[11px] font-medium text-slate-400">{at(hint)}</span>}
       </div>
     </div>
   );
@@ -178,6 +183,7 @@ export function StatusBadge({
   dot?: boolean;
   className?: string;
 }) {
+  const at = useAdminTranslation();
   return (
     <span
       className={cn(
@@ -187,7 +193,7 @@ export function StatusBadge({
       )}
     >
       {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" />}
-      {label}
+      {at(label)}
     </span>
   );
 }
@@ -220,12 +226,13 @@ export function Toggle({
   description?: string;
   disabled?: boolean;
 }) {
+  const at = useAdminTranslation();
   const control = (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={label}
+      aria-label={at(label)}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
@@ -235,7 +242,7 @@ export function Toggle({
     >
       <span
         className={cn(
-          'absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform',
+          'absolute top-0.5 start-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform',
           checked && 'translate-x-5'
         )}
       />
@@ -247,10 +254,10 @@ export function Toggle({
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
-        <p className="text-[12.5px] font-bold text-slate-900">{label}</p>
+        <p className="text-[12.5px] font-bold text-slate-900">{at(label)}</p>
         {description && (
           <p className="mt-0.5 text-[11.5px] font-medium leading-relaxed text-slate-400">
-            {description}
+            {at(description)}
           </p>
         )}
       </div>
@@ -277,17 +284,18 @@ export function FormField({
   required?: boolean;
   children: React.ReactNode;
 }) {
+  const at = useAdminTranslation();
   return (
     <label className="block">
       <span className="mb-1.5 flex items-baseline gap-1 text-[11.5px] font-black uppercase tracking-wider text-slate-500">
-        {label}
+        {at(label)}
         {required && <span className="text-rose-500">*</span>}
       </span>
       {children}
       {error ? (
         <span className="mt-1 block text-[11px] font-bold text-rose-600">{error}</span>
       ) : (
-        hint && <span className="mt-1 block text-[11px] font-medium text-slate-400">{hint}</span>
+        hint && <span className="mt-1 block text-[11px] font-medium text-slate-400">{at(hint)}</span>
       )}
     </label>
   );
@@ -312,6 +320,7 @@ export function Modal({
   children: React.ReactNode;
   width?: string;
 }) {
+  const at = useAdminTranslation();
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -332,7 +341,7 @@ export function Modal({
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-6">
       <button
         type="button"
-        aria-label="Close dialog"
+        aria-label={at("Close dialog")}
         onClick={onClose}
         className="animate-in fade-in absolute inset-0 bg-slate-900/50 duration-150"
       />
@@ -340,7 +349,7 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-label={at(title)}
         className={cn(
           'animate-in slide-in-from-bottom-4 fade-in relative flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-white duration-200 sm:rounded-3xl',
           width
@@ -348,15 +357,15 @@ export function Modal({
       >
         <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-black tracking-tight text-slate-900">{title}</h2>
+            <h2 className="text-[15px] font-black tracking-tight text-slate-900">{at(title)}</h2>
             {subtitle && (
-              <p className="mt-0.5 text-[12px] font-medium text-slate-400">{subtitle}</p>
+              <p className="mt-0.5 text-[12px] font-medium text-slate-400">{at(subtitle)}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={at("Close")}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
             <X className="h-4 w-4" />
@@ -388,15 +397,16 @@ export function EmptyState({
   icon?: LucideIcon;
   action?: React.ReactNode;
 }) {
+  const at = useAdminTranslation();
   return (
     <div className="px-5 py-14 text-center">
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50">
         <Icon className="h-6 w-6 text-slate-300" />
       </div>
-      <h3 className="mt-4 text-[14.5px] font-black tracking-tight text-slate-900">{title}</h3>
+      <h3 className="mt-4 text-[14.5px] font-black tracking-tight text-slate-900">{at(title)}</h3>
       {body && (
         <p className="mx-auto mt-1.5 max-w-sm text-[12.5px] font-medium leading-relaxed text-slate-400">
-          {body}
+          {at(body)}
         </p>
       )}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
@@ -447,6 +457,7 @@ export function DataTable<T>({
   toolbar,
   empty,
 }: DataTableProps<T>) {
+  const at = useAdminTranslation();
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState(initialSort);
   const [page, setPage] = useState(1);
@@ -492,7 +503,7 @@ export function DataTable<T>({
         <div className="flex flex-col gap-2.5 border-b border-slate-100 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
           {searchable && (
             <div className="relative sm:max-w-xs sm:flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 id={searchId}
                 value={query}
@@ -500,9 +511,9 @@ export function DataTable<T>({
                   setQuery(event.target.value);
                   setPage(1);
                 }}
-                placeholder={searchPlaceholder}
-                aria-label={searchPlaceholder}
-                className={cn(adminInput, 'pl-9')}
+                placeholder={at(searchPlaceholder)}
+                aria-label={at(searchPlaceholder)}
+                className={cn(adminInput, 'ps-9')}
               />
             </div>
           )}
@@ -511,7 +522,7 @@ export function DataTable<T>({
       )}
 
       {visible.length === 0 ? (
-        empty ?? <EmptyState title="Nothing to show" body="Try a different search or filter." />
+        empty ?? <EmptyState title={at("Nothing to show")} body={at("Try a different search or filter.")} />
       ) : (
         <>
           {/* Phones get stacked cards; a 7-column table cannot be made usable at 375px. */}
@@ -543,8 +554,8 @@ export function DataTable<T>({
                       key={column.key}
                       scope="col"
                       className={cn(
-                        'px-4 py-2.5 text-left text-[10.5px] font-black uppercase tracking-wider text-slate-400',
-                        column.align === 'right' && 'text-right',
+                        'px-4 py-2.5 text-start text-[10.5px] font-black uppercase tracking-wider text-slate-400',
+                        column.align === 'right' && 'text-end',
                         column.hideOnMobile && 'hidden md:table-cell'
                       )}
                     >
@@ -557,7 +568,7 @@ export function DataTable<T>({
                             column.align === 'right' && 'flex-row-reverse'
                           )}
                         >
-                          {column.header}
+                          {at(column.header)}
                           {sort?.key === column.key &&
                             (sort.dir === 'asc' ? (
                               <ArrowUp className="h-3 w-3" />
@@ -580,7 +591,7 @@ export function DataTable<T>({
                         key={column.key}
                         className={cn(
                           'px-4 py-3 align-middle text-[12.5px] font-medium text-slate-600',
-                          column.align === 'right' && 'text-right',
+                          column.align === 'right' && 'text-end',
                           column.hideOnMobile && 'hidden md:table-cell',
                           column.className
                         )}
@@ -599,7 +610,7 @@ export function DataTable<T>({
       {pageCount > 1 && (
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
           <p className="text-[11.5px] font-bold text-slate-400">
-            {(current - 1) * pageSize + 1}–{Math.min(current * pageSize, sorted.length)} of{' '}
+            {(current - 1) * pageSize + 1}–{Math.min(current * pageSize, sorted.length)} {" " + at("of")}{' '}
             {sorted.length}
           </p>
           <div className="flex items-center gap-1.5">
@@ -607,7 +618,7 @@ export function DataTable<T>({
               type="button"
               onClick={() => setPage(current - 1)}
               disabled={current === 1}
-              aria-label="Previous page"
+              aria-label={at("Previous page")}
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:text-purple-600 disabled:opacity-40"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -619,7 +630,7 @@ export function DataTable<T>({
               type="button"
               onClick={() => setPage(current + 1)}
               disabled={current === pageCount}
-              aria-label="Next page"
+              aria-label={at("Next page")}
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:text-purple-600 disabled:opacity-40"
             >
               <ChevronRight className="h-4 w-4" />

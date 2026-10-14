@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import {
@@ -120,6 +122,7 @@ const PRESET_IMAGES = [
 ];
 
 export default function AdminTopDealsPage() {
+  const at = useAdminTranslation();
   const [cards, setCards] = useState<DbTopDealsCard[]>([]);
   const [languages, setLanguages] = useState<DbLanguage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -350,7 +353,7 @@ export default function AdminTopDealsPage() {
         return (
           <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-600">
             <Globe className="w-3.5 h-3.5 text-slate-400" />
-            <span>{trCount} translated</span>
+            <span>{trCount} {" " + at("translated")}</span>
           </span>
         );
       },
@@ -369,7 +372,7 @@ export default function AdminTopDealsPage() {
             });
             await load();
           }}
-          label=""
+          label={at("")}
         />
       ),
     },
@@ -382,7 +385,7 @@ export default function AdminTopDealsPage() {
           <button
             type="button"
             onClick={() => translateOne(c)}
-            title="Auto-translate with AI"
+            title={at("Auto-translate with AI")}
             className="p-1.5 text-slate-400 hover:text-purple-600 rounded-lg hover:bg-slate-100 transition-colors"
           >
             <Sparkles className="w-4 h-4" />
@@ -412,14 +415,13 @@ export default function AdminTopDealsPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Top Deals of the Day Cards"
-        subtitle="Manage the 3 highlighted banner category deals shown in the Deals storefront page, with custom banners, images, colors, and translations."
+        title={at("Top Deals of the Day Cards")}
+        subtitle={at("Manage the 3 highlighted banner category deals shown in the Deals storefront page, with custom banners, images, colors, and translations.")}
         actions={
           <div className="flex items-center gap-2">
             <Link href="/admin/settings" className={adminButton.ghost}>
               <ArrowLeft className="w-4 h-4" />
-              Settings
-            </Link>
+              {at("Settings")}</Link>
             <button
               type="button"
               onClick={() => {
@@ -440,8 +442,7 @@ export default function AdminTopDealsPage() {
               className={adminButton.primary}
             >
               <Plus className="w-4 h-4" />
-              Add Deal Card
-            </button>
+              {at("Add Deal Card")}</button>
           </div>
         }
       />
@@ -465,14 +466,14 @@ export default function AdminTopDealsPage() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatCard label="Total Deal Cards" value={String(cards.length)} icon={Zap} />
-        <StatCard label="Active on Deals Page" value={String(activeCount)} icon={Eye} />
-        <StatCard label="Languages Supported" value={String(languages.length)} icon={Globe} />
+        <StatCard label={at("Total Deal Cards")} value={String(cards.length)} icon={Zap} />
+        <StatCard label={at("Active on Deals Page")} value={String(activeCount)} icon={Eye} />
+        <StatCard label={at("Languages Supported")} value={String(languages.length)} icon={Globe} />
       </div>
 
       <AdminCard
-        title="Top Deals Cards List"
-        subtitle="These banners appear prominently on the /deals page to guide shoppers to hot sales."
+        title={at("Top Deals Cards List")}
+        subtitle={at("These banners appear prominently on the /deals page to guide shoppers to hot sales.")}
       >
         <DataTable<DbTopDealsCard>
           columns={columns}
@@ -482,8 +483,8 @@ export default function AdminTopDealsPage() {
           empty={
             <EmptyState
               icon={Zap}
-              title="No Top Deals cards"
-              body="Create your first deal banner to feature on the deals page."
+              title={at("No Top Deals cards")}
+              body={at("Create your first deal banner to feature on the deals page.")}
             />
           }
         />
@@ -494,8 +495,8 @@ export default function AdminTopDealsPage() {
         <Modal
           open={!!editingCard}
           onClose={() => setEditingCard(null)}
-          title={editingCard.id ? 'Edit Top Deals Card' : 'New Top Deals Card'}
-          subtitle="Configure the visual style, category links, and multilingual translations."
+          title={editingCard.id ? at("Edit Top Deals Card") : at("New Top Deals Card")}
+          subtitle={at("Configure the visual style, category links, and multilingual translations.")}
           width="max-w-2xl"
         >
           <form onSubmit={handleSave} className="space-y-5">
@@ -521,7 +522,7 @@ export default function AdminTopDealsPage() {
             {/* Live Preview */}
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
               <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2.5">
-                Live Banner Preview ({selectedLang.toUpperCase()})
+                {at("Live Banner Preview (")}{selectedLang.toUpperCase()})
               </p>
               {(() => {
                 const theme =
@@ -548,7 +549,7 @@ export default function AdminTopDealsPage() {
                       </div>
                     </div>
 
-                    <div className="absolute right-[-5%] bottom-[-5%] w-[60%] h-[95%]">
+                    <div className="absolute end-[-5%] bottom-[-5%] w-[60%] h-[95%]">
                       <img
                         src={editingCard.image || PRESET_IMAGES[0].url}
                         alt=""
@@ -562,54 +563,54 @@ export default function AdminTopDealsPage() {
 
             {/* Content Fields */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField label="Deal Title / Category" required>
+              <FormField label={at("Deal Title / Category")} required>
                 <input
                   type="text"
                   required
                   value={getTranslationVal('title', selectedLang)}
                   onChange={(e) => setTranslationVal('title', selectedLang, e.target.value)}
                   className={adminInput}
-                  placeholder="e.g. Fashion Deals / Electronics Deals"
+                  placeholder={at("e.g. Fashion Deals / Electronics Deals")}
                 />
               </FormField>
 
-              <FormField label="Subtitle / Discount Text" required>
+              <FormField label={at("Subtitle / Discount Text")} required>
                 <input
                   type="text"
                   required
                   value={getTranslationVal('subtitle', selectedLang)}
                   onChange={(e) => setTranslationVal('subtitle', selectedLang, e.target.value)}
                   className={adminInput}
-                  placeholder="e.g. Up to 50% Off"
+                  placeholder={at("e.g. Up to 50% Off")}
                 />
               </FormField>
 
-              <FormField label="CTA Button Text">
+              <FormField label={at("CTA Button Text")}>
                 <input
                   type="text"
                   required
                   value={getTranslationVal('ctaText', selectedLang)}
                   onChange={(e) => setTranslationVal('ctaText', selectedLang, e.target.value)}
                   className={adminInput}
-                  placeholder="Shop Now"
+                  placeholder={at("Shop Now")}
                 />
               </FormField>
 
-              <FormField label="CTA Link Destination" required>
+              <FormField label={at("CTA Link Destination")} required>
                 <input
                   type="text"
                   required
                   value={editingCard.ctaLink || '/products'}
                   onChange={(e) => setEditingCard((prev) => ({ ...prev, ctaLink: e.target.value }))}
                   className={adminInput}
-                  placeholder="/products?category=Fashion or /deals"
+                  placeholder={at("/products?category=Fashion or /deals")}
                 />
               </FormField>
             </div>
 
             {/* Theme & Styling (English only) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-              <FormField label="Color Theme">
+              <FormField label={at("Color Theme")}>
                 <select
                   value={editingCard.bgGradient || 'rose'}
                   onChange={(e) => {
@@ -630,19 +631,19 @@ export default function AdminTopDealsPage() {
                 </select>
               </FormField>
 
-              <FormField label="Accent Text Class">
+              <FormField label={at("Accent Text Class")}>
                 <input
                   type="text"
                   value={editingCard.accentColor || 'text-rose-500'}
                   onChange={(e) => setEditingCard((prev) => ({ ...prev, accentColor: e.target.value }))}
                   className={adminInput}
-                  placeholder="text-rose-500, text-blue-500, text-pink-500"
+                  placeholder={at("text-rose-500, text-blue-500, text-pink-500")}
                 />
               </FormField>
             </div>
 
             {/* Image URL & Upload */}
-            <FormField label="Card Image (URL or Upload)">
+            <FormField label={at("Card Image (URL or Upload)")}>
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -650,7 +651,7 @@ export default function AdminTopDealsPage() {
                   value={editingCard.image || ''}
                   onChange={(e) => setEditingCard((prev) => ({ ...prev, image: e.target.value }))}
                   className={adminInput}
-                  placeholder="https://images.unsplash.com/... or /uploads/..."
+                  placeholder={at("https://images.unsplash.com/... or /uploads/...")}
                 />
                 <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition-colors hover:bg-purple-50 hover:text-purple-600">
                   {uploadingImage ? (
@@ -686,7 +687,7 @@ export default function AdminTopDealsPage() {
               <Toggle
                 checked={editingCard.active ?? true}
                 onChange={(next) => setEditingCard((prev) => ({ ...prev, active: next }))}
-                label="Active on Deals Page"
+                label={at("Active on Deals Page")}
               />
 
               <div className="flex items-center gap-2">
@@ -695,12 +696,10 @@ export default function AdminTopDealsPage() {
                   onClick={() => setEditingCard(null)}
                   className={adminButton.secondary}
                 >
-                  Cancel
-                </button>
+                  {at("Cancel")}</button>
                 <button type="submit" disabled={busy} className={adminButton.primary}>
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  Save Deal Card
-                </button>
+                  {at("Save Deal Card")}</button>
               </div>
             </div>
           </form>

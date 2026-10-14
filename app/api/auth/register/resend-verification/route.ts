@@ -34,6 +34,7 @@ export async function POST(request: Request) {
     const verifyUrl = `${baseUrl}/verify-email?token=${token}`;
 
     await sendEmail({
+            purpose: 'auth',
       to: email,
       subject: 'Verify your VegasTech account',
       body: `Hi ${customer.name},\n\nPlease click the link below to verify your email address and activate your account:\n\n${verifyUrl}\n\nThis link will expire in 24 hours.`,

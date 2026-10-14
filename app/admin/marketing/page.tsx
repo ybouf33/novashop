@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -94,6 +96,7 @@ const AUTOMATIONS: Automation[] = [
 ];
 
 export default function AdminMarketingPage() {
+  const at = useAdminTranslation();
   const [campaigns, setCampaigns] = useState<Campaign[]>(INITIAL_CAMPAIGNS);
   const [customers, setCustomers] = useState<{ id: number; name: string; email: string; tier: string; spent: number }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -206,7 +209,7 @@ export default function AdminMarketingPage() {
       sortValue: (campaign) => campaign.status,
       render: (campaign) => {
         const meta = STATUS_META[campaign.status] || STATUS_META.sent;
-        return <StatusBadge label={meta.label} tone={meta.tone} dot />;
+        return <StatusBadge label={at(meta.label)} tone={meta.tone} dot />;
       },
     },
     {
@@ -260,7 +263,7 @@ export default function AdminMarketingPage() {
   return (
     <>
       <AdminPageHeader
-        title="Marketing & Campaigns"
+        title={at("Marketing & Campaigns")}
         subtitle={`${formatNumber(totalSent)} messages delivered across email and customer push notifications.`}
         actions={
           <div className="flex items-center gap-2">
@@ -270,16 +273,14 @@ export default function AdminMarketingPage() {
               className={adminButton.secondary}
             >
               <Bell className="h-4 w-4" />
-              Broadcast Push
-            </button>
+              {at("Broadcast Push")}</button>
             <button
               type="button"
               onClick={() => setComposeOpen(true)}
               className={adminButton.primary}
             >
               <Plus className="h-4 w-4" />
-              New campaign
-            </button>
+              {at("New campaign")}</button>
           </div>
         }
       />
@@ -310,31 +311,31 @@ export default function AdminMarketingPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Messages sent"
+          label={at("Messages sent")}
           value={formatNumber(totalSent)}
-          hint="across all campaigns"
+          hint={at("across all campaigns")}
         />
         <StatCard
-          label="Avg. open rate"
+          label={at("Avg. open rate")}
           value={totalSent > 0 ? `${((totalOpened / totalSent) * 100).toFixed(1)}%` : '—'}
-          hint="emails and push views"
+          hint={at("emails and push views")}
         />
         <StatCard
-          label="Avg. click rate"
+          label={at("Avg. click rate")}
           value={totalSent > 0 ? `${((totalClicked / totalSent) * 100).toFixed(1)}%` : '—'}
-          hint="taps on links"
+          hint={at("taps on links")}
         />
         <StatCard
-          label="Active audience"
+          label={at("Active audience")}
           value={formatNumber(customers.length)}
-          hint="registered store shoppers"
+          hint={at("registered store shoppers")}
         />
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
           <AdminCard
-            title="Campaigns"
+            title={at("Campaigns")}
             subtitle={`${campaigns.length} marketing broadcasts created`}
             actions={
               <div className="flex gap-1 overflow-x-auto no-scrollbar">
@@ -350,7 +351,7 @@ export default function AdminMarketingPage() {
                         : 'text-slate-500 hover:bg-slate-100'
                     )}
                   >
-                    {key === 'all' ? 'All' : CHANNEL_META[key].label}
+                    {key === 'all' ? at("All") : CHANNEL_META[key].label}
                   </button>
                 ))}
               </div>
@@ -365,8 +366,8 @@ export default function AdminMarketingPage() {
           </AdminCard>
 
           <AdminCard
-            title="Automated flows"
-            subtitle="Triggered automatically by customer actions in the store"
+            title={at("Automated flows")}
+            subtitle={at("Triggered automatically by customer actions in the store")}
           >
             <ul className="divide-y divide-slate-100">
               {AUTOMATIONS.map((flow) => {
@@ -384,9 +385,8 @@ export default function AdminMarketingPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
-                      <span className="hidden sm:block text-right text-[11px] text-slate-400">
-                        <span className="font-bold text-slate-700">{formatNumber(flow.sent)}</span> sent
-                      </span>
+                      <span className="hidden sm:block text-end text-[11px] text-slate-400">
+                        <span className="font-bold text-slate-700">{formatNumber(flow.sent)}</span> {at("sent")}</span>
                       <Toggle
                         checked={active}
                         onChange={(next) => setFlows((prev) => ({ ...prev, [flow.id]: next }))}
@@ -400,7 +400,7 @@ export default function AdminMarketingPage() {
         </div>
 
         <div className="space-y-3">
-          <AdminCard title="Audience Segments" subtitle="Built live from real store accounts">
+          <AdminCard title={at("Audience Segments")} subtitle={at("Built live from real store accounts")}>
             <ul className="space-y-2.5">
               {segments.map((seg) => (
                 <li
@@ -419,30 +419,25 @@ export default function AdminMarketingPage() {
                     onClick={() => setComposeOpen(true)}
                     className="text-[11px] font-bold text-purple-600 hover:text-purple-700"
                   >
-                    Target
-                  </button>
+                    {at("Target")}</button>
                 </li>
               ))}
             </ul>
           </AdminCard>
 
-          <AdminCard title="Tips & Campaign Ideas">
+          <AdminCard title={at("Tips & Campaign Ideas")}>
             <ul className="space-y-2.5 text-xs">
               <li className="rounded-xl bg-purple-50 p-3 text-purple-900">
                 <p className="font-bold flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-purple-600" /> Flash Deals
-                </p>
+                  <Sparkles className="h-3.5 w-3.5 text-purple-600" /> {at("Flash Deals")}</p>
                 <p className="mt-1 text-[11px] text-purple-700 leading-relaxed">
-                  Send limited-time offers with a link to <code>/deals</code> to drive high immediate conversions.
-                </p>
+                  {at("Send limited-time offers with a link to")}<code>{at("/deals")}</code> {at("to drive high immediate conversions.")}</p>
               </li>
               <li className="rounded-xl bg-slate-50 p-3 text-slate-700">
                 <p className="font-bold flex items-center gap-1.5">
-                  <Bell className="h-3.5 w-3.5 text-slate-600" /> Instant Push
-                </p>
+                  <Bell className="h-3.5 w-3.5 text-slate-600" /> {at("Instant Push")}</p>
                 <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
-                  In-app push notifications appear directly in the shopper top bar and customer notification center.
-                </p>
+                  {at("In-app push notifications appear directly in the shopper top bar and customer notification center.")}</p>
               </li>
             </ul>
           </AdminCard>
@@ -453,8 +448,8 @@ export default function AdminMarketingPage() {
       <Modal
         open={composeOpen}
         onClose={() => setComposeOpen(false)}
-        title="New Marketing Campaign"
-        subtitle="Deliver a real marketing email or push notification to customers."
+        title={at("New Marketing Campaign")}
+        subtitle={at("Deliver a real marketing email or push notification to customers.")}
       >
         <ComposeForm
           segments={segments.map((s) => s.name)}
@@ -474,8 +469,8 @@ export default function AdminMarketingPage() {
       <Modal
         open={broadcastOpen}
         onClose={() => setBroadcastOpen(false)}
-        title="Broadcast In-App Push Notification"
-        subtitle="Delivers a real-time notification to all registered customer accounts."
+        title={at("Broadcast In-App Push Notification")}
+        subtitle={at("Delivers a real-time notification to all registered customer accounts.")}
       >
         <BroadcastForm
           onDone={() => {
@@ -499,6 +494,7 @@ function ComposeForm({
   onDone: (msg: string) => void;
   onError: (err: string) => void;
 }) {
+  const at = useAdminTranslation();
   const [channel, setChannel] = useState<CampaignChannel>('email');
   const [name, setName] = useState('');
   const [audience, setAudience] = useState(segments[0] || 'All subscribers');
@@ -545,8 +541,7 @@ function ComposeForm({
     <form onSubmit={handleSubmit} className="space-y-3.5">
       <div>
         <p className="mb-1.5 text-[11.5px] font-black uppercase tracking-wider text-slate-500">
-          Delivery Channel
-        </p>
+          {at("Delivery Channel")}</p>
         <div className="grid grid-cols-3 gap-2">
           {(Object.keys(CHANNEL_META) as CampaignChannel[]).map((key) => {
             const meta = CHANNEL_META[key];
@@ -565,24 +560,24 @@ function ComposeForm({
                 )}
               >
                 <Icon className="h-4 w-4" />
-                {meta.label}
+                {at(meta.label)}
               </button>
             );
           })}
         </div>
       </div>
 
-      <FormField label="Campaign Name" required>
+      <FormField label={at("Campaign Name")} required>
         <input
           required
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="e.g. Flash Autumn Sale"
+          placeholder={at("e.g. Flash Autumn Sale")}
           className={adminInput}
         />
       </FormField>
 
-      <FormField label="Target Audience">
+      <FormField label={at("Target Audience")}>
         <select
           value={audience}
           onChange={(e) => setAudience(e.target.value)}
@@ -597,19 +592,19 @@ function ComposeForm({
       </FormField>
 
       {channel === 'email' && (
-        <FormField label="Email Subject Line" required>
+        <FormField label={at("Email Subject Line")} required>
           <input
             required
             value={subject}
             onChange={(event) => setSubject(event.target.value)}
-            placeholder="Exclusive VIP savings inside — 30% OFF this weekend"
+            placeholder={at("Exclusive VIP savings inside — 30% OFF this weekend")}
             className={adminInput}
           />
         </FormField>
       )}
 
       <FormField
-        label={channel === 'email' ? 'Email Body / Message' : 'Notification Message'}
+        label={channel === 'email' ? at("Email Body / Message") : at("Notification Message")}
         required
       >
         <textarea
@@ -617,37 +612,37 @@ function ComposeForm({
           value={message}
           onChange={(event) => setMessage(event.target.value)}
           rows={4}
-          placeholder="Write the message content sent to customers…"
+          placeholder={at("Write the message content sent to customers…")}
           className={cn(adminInput, 'min-h-24 resize-y py-2.5 leading-relaxed')}
         />
       </FormField>
 
       <div className="grid grid-cols-2 gap-3">
-        <FormField label="Action Button Text">
+        <FormField label={at("Action Button Text")}>
           <input
             value={buttonText}
             onChange={(e) => setButtonText(e.target.value)}
-            placeholder="Shop Sale"
+            placeholder={at("Shop Sale")}
             className={adminInput}
           />
         </FormField>
-        <FormField label="Link Destination">
+        <FormField label={at("Link Destination")}>
           <input
             value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
-            placeholder="/deals"
+            placeholder={at("/deals")}
             className={adminInput}
           />
         </FormField>
       </div>
 
       {channel === 'email' && (
-        <FormField label="Send Test Email (Optional)" hint="Provide your email to test before broadcasting.">
+        <FormField label={at("Send Test Email (Optional)")} hint={at("Provide your email to test before broadcasting.")}>
           <input
             type="email"
             value={testEmail}
             onChange={(e) => setTestEmail(e.target.value)}
-            placeholder="you@domain.com"
+            placeholder={at("you@domain.com")}
             className={adminInput}
           />
         </FormField>
@@ -660,7 +655,7 @@ function ComposeForm({
           className={adminButton.primary}
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          {testEmail ? 'Send Test Email' : 'Dispatch Campaign'}
+          {testEmail ? at("Send Test Email") : at("Dispatch Campaign")}
         </button>
       </div>
     </form>
@@ -668,6 +663,7 @@ function ComposeForm({
 }
 
 function BroadcastForm({ onDone }: { onDone: () => void }) {
+  const at = useAdminTranslation();
   const [kind, setKind] = useState('promo');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -696,47 +692,47 @@ function BroadcastForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form onSubmit={submit} className="space-y-3.5">
-      <FormField label="Category">
+      <FormField label={at("Category")}>
         <select value={kind} onChange={(e) => setKind(e.target.value)} className={adminInput}>
-          <option value="promo">Offer / Promo</option>
-          <option value="order">Order Update</option>
-          <option value="wishlist">Wishlist</option>
-          <option value="account">Account Alert</option>
-          <option value="system">System Message</option>
+          <option value="promo">{at("Offer / Promo")}</option>
+          <option value="order">{at("Order Update")}</option>
+          <option value="wishlist">{at("Wishlist")}</option>
+          <option value="account">{at("Account Alert")}</option>
+          <option value="system">{at("System Message")}</option>
         </select>
       </FormField>
-      <FormField label="Title" required>
+      <FormField label={at("Title")} required>
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Weekend Flash Sale!"
+          placeholder={at("Weekend Flash Sale!")}
           className={adminInput}
           required
         />
       </FormField>
-      <FormField label="Content" required>
+      <FormField label={at("Content")} required>
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Get up to 50% off on all electronics starting tonight..."
+          placeholder={at("Get up to 50% off on all electronics starting tonight...")}
           className={cn(adminInput, 'min-h-24 py-2.5')}
           required
         />
       </FormField>
       <div className="grid grid-cols-2 gap-3">
-        <FormField label="Link Destination">
+        <FormField label={at("Link Destination")}>
           <input
             value={href}
             onChange={(e) => setHref(e.target.value)}
-            placeholder="/deals"
+            placeholder={at("/deals")}
             className={adminInput}
           />
         </FormField>
-        <FormField label="Button Label">
+        <FormField label={at("Button Label")}>
           <input
             value={action}
             onChange={(e) => setAction(e.target.value)}
-            placeholder="See deals"
+            placeholder={at("See deals")}
             className={adminInput}
           />
         </FormField>
@@ -744,8 +740,7 @@ function BroadcastForm({ onDone }: { onDone: () => void }) {
       <div className="flex justify-end pt-3 border-t border-slate-100">
         <button type="submit" disabled={busy} className={adminButton.primary}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          Broadcast to Customers
-        </button>
+          {at("Broadcast to Customers")}</button>
       </div>
     </form>
   );

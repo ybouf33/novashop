@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Globe, Plus, Save, Trash2, Loader2, Check, AlertCircle } from 'lucide-react';
@@ -26,6 +28,7 @@ const BLANK: DbLanguage = {
 };
 
 export default function AdminLanguagesPage() {
+  const at = useAdminTranslation();
   const [languages, setLanguages] = useState<DbLanguage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -117,12 +120,11 @@ export default function AdminLanguagesPage() {
         className="mb-3 inline-flex items-center gap-1.5 text-[12px] font-bold text-slate-400 transition-colors hover:text-purple-600"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        Settings
-      </Link>
+        {at("Settings")}</Link>
 
       <AdminPageHeader
-        title="Languages"
-        subtitle="Manage supported storefront languages and regional settings."
+        title={at("Languages")}
+        subtitle={at("Manage supported storefront languages and regional settings.")}
         actions={
           <button
             type="button"
@@ -130,8 +132,7 @@ export default function AdminLanguagesPage() {
             className={adminButton.primary}
           >
             <Plus className="h-4 w-4" />
-            Add language
-          </button>
+            {at("Add language")}</button>
         }
       />
 
@@ -191,7 +192,7 @@ export default function AdminLanguagesPage() {
                   {lang.dir.toUpperCase()} · {lang.currency}
                 </span>
                 <StatusBadge
-                  label={lang.active ? 'Active' : 'Inactive'}
+                  label={lang.active ? at("Active") : at("Inactive")}
                   tone={lang.active ? 'emerald' : 'slate'}
                 />
               </div>
@@ -203,7 +204,7 @@ export default function AdminLanguagesPage() {
       <Modal
         open={draft !== null}
         onClose={() => setDraft(null)}
-        title={draft?.code ? `Edit ${draft.name}` : 'Add language'}
+        title={draft?.code ? `Edit ${draft.name}` : at("Add language")}
         footer={
           <>
             <button
@@ -211,15 +212,14 @@ export default function AdminLanguagesPage() {
               onClick={() => setDraft(null)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={save}
               disabled={busy || !draft?.code || !draft?.name}
               className={adminButton.primary}
             >
-              {busy ? 'Saving…' : 'Save language'}
+              {busy ? at("Saving…") : at("Save language")}
             </button>
           </>
         }
@@ -227,58 +227,58 @@ export default function AdminLanguagesPage() {
         {draft && (
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="ISO Code" required hint="e.g. en, fr, de, ar">
+              <FormField label={at("ISO Code")} required hint={at("e.g. en, fr, de, ar")}>
                 <input
                   value={draft.code}
                   onChange={(e) => setDraft({ ...draft, code: e.target.value.toLowerCase() })}
-                  placeholder="en"
+                  placeholder={at("en")}
                   className={adminInput}
                   disabled={!!languages.find(l => l.code === draft.code && l !== draft)}
                 />
               </FormField>
-              <FormField label="Display Name" required>
+              <FormField label={at("Display Name")} required>
                 <input
                   value={draft.name}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                  placeholder="English"
+                  placeholder={at("English")}
                   className={adminInput}
                 />
               </FormField>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Native Name" required>
+              <FormField label={at("Native Name")} required>
                 <input
                   value={draft.nativeName}
                   onChange={(e) => setDraft({ ...draft, nativeName: e.target.value })}
-                  placeholder="English"
+                  placeholder={at("English")}
                   className={adminInput}
                 />
               </FormField>
-              <FormField label="Currency">
+              <FormField label={at("Currency")}>
                 <input
                   value={draft.currency}
                   onChange={(e) => setDraft({ ...draft, currency: e.target.value.toUpperCase() })}
-                  placeholder="USD"
+                  placeholder={at("USD")}
                   className={adminInput}
                 />
               </FormField>
             </div>
-            <FormField label="Direction">
+            <FormField label={at("Direction")}>
               <select
                 value={draft.dir}
                 onChange={(e) => setDraft({ ...draft, dir: e.target.value as 'ltr' | 'rtl' })}
                 className={adminInput}
               >
-                <option value="ltr">Left to Right (LTR)</option>
-                <option value="rtl">Right to Left (RTL)</option>
+                <option value="ltr">{at("Left to Right (LTR)")}</option>
+                <option value="rtl">{at("Right to Left (RTL)")}</option>
               </select>
             </FormField>
             <div className="border-t border-slate-100 pt-4">
               <Toggle
                 checked={draft.active}
                 onChange={(active) => setDraft({ ...draft, active })}
-                label="Active"
-                description="Make this language available on the storefront."
+                label={at("Active")}
+                description={at("Make this language available on the storefront.")}
               />
             </div>
           </div>
@@ -296,22 +296,20 @@ export default function AdminLanguagesPage() {
               onClick={() => setDeleting(null)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={remove}
               disabled={busy}
               className={adminButton.danger}
             >
-              {busy ? 'Deleting…' : 'Delete language'}
+              {busy ? at("Deleting…") : at("Delete language")}
             </button>
           </>
         }
       >
         <p className="text-[13px] text-slate-600">
-          This will remove the language and all its translations. This action cannot be undone.
-        </p>
+          {at("This will remove the language and all its translations. This action cannot be undone.")}</p>
       </Modal>
     </>
   );

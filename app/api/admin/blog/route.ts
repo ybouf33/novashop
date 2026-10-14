@@ -1,3 +1,5 @@
+import { getAdminSessionUser } from '@/lib/db/admin-session';
+import { getDb } from '@/lib/db';
 import { NextResponse } from 'next/server';
 import { listBlogPosts, upsertBlogPost, listLanguages, getStoreSettings, upsertTranslation } from '@/lib/db/queries';
 import { translateWithFallback } from '@/lib/ai';
@@ -5,6 +7,7 @@ import { translateWithFallback } from '@/lib/ai';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
+  if (!(await getAdminSessionUser())?.email) return NextResponse.json({ error: 'Sign in as an admin.' }, { status: 401 });
   const { searchParams } = new URL(request.url);
   const includeTranslations = searchParams.get('includeTranslations') === '1';
   const locale = searchParams.get('locale') || undefined;
@@ -13,6 +16,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!(await getAdminSessionUser())?.email) return NextResponse.json({ error: 'Sign in as an admin.' }, { status: 401 });
   try {
     const body = await request.json();
     const post = upsertBlogPost(body);
@@ -34,7 +38,9 @@ export async function POST(request: Request) {
 
     // 2. Auto-translate missing fields if AI is configured
     const settings = getStoreSettings();
-    if (settings) {
+    const sourceTable = getDb().prepare("SELECT name FROM sqlite_master WHERE name='product_blog_sources'").get();
+    const productGenerated = sourceTable && getDb().prepare('SELECT slug FROM product_blog_sources WHERE slug=?').get(post.slug);
+    if (settings && !productGenerated) {
       const activeLanguages = listLanguages().filter((l) => l.code !== 'en' && l.active);
 
       // Get current translations to see what's missing

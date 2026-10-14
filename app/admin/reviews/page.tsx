@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -74,6 +76,7 @@ function looksLikeSpam(review: DbReview) {
 }
 
 export default function AdminReviewsPage() {
+  const at = useAdminTranslation();
   const [reviews, setReviews] = useState<DbReview[]>([]);
   const [products, setProducts] = useState<{ id: number; title: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -348,8 +351,8 @@ export default function AdminReviewsPage() {
   return (
     <>
       <AdminPageHeader
-        title="Reviews Moderation"
-        subtitle="Manage, approve, reject, or edit customer reviews stored directly in the SQLite database."
+        title={at("Reviews Moderation")}
+        subtitle={at("Manage, approve, reject, or edit customer reviews stored directly in the SQLite database.")}
         actions={
           <div className="flex items-center gap-2">
             <button
@@ -359,16 +362,14 @@ export default function AdminReviewsPage() {
               className={adminButton.secondary}
             >
               <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-              Refresh
-            </button>
+              {at("Refresh")}</button>
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
               className={adminButton.primary}
             >
               <Plus className="h-4 w-4" />
-              Add Review
-            </button>
+              {at("Add Review")}</button>
           </div>
         }
       />
@@ -407,24 +408,24 @@ export default function AdminReviewsPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Awaiting review"
+          label={at("Awaiting review")}
           value={formatNumber(counts.pending)}
-          hint="in the pending queue"
+          hint={at("in the pending queue")}
         />
         <StatCard
-          label="Published reviews"
+          label={at("Published reviews")}
           value={formatNumber(counts.approved)}
-          hint="live on the storefront"
+          hint={at("live on the storefront")}
         />
         <StatCard
-          label="Store Avg Rating"
+          label={at("Store Avg Rating")}
           value={averageRating > 0 ? averageRating.toFixed(2) : '—'}
-          hint="across published reviews"
+          hint={at("across published reviews")}
         />
         <StatCard
-          label="Spam flagged"
+          label={at("Spam flagged")}
           value={formatNumber(flagged)}
-          hint="matched link or spam markers"
+          hint={at("matched link or spam markers")}
         />
       </div>
 
@@ -445,7 +446,7 @@ export default function AdminReviewsPage() {
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 )}
               >
-                <span>{option.label}</span>
+                <span>{at(option.label)}</span>
                 <span
                   className={cn(
                     'rounded-full px-1.5 py-0.2 text-[10px] font-black',
@@ -460,19 +461,19 @@ export default function AdminReviewsPage() {
 
           {/* Search Input */}
           <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
-              placeholder="Search author, product, review…"
+              placeholder={at("Search author, product, review…")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className={cn(adminInput, 'pl-9 text-xs')}
+              className={cn(adminInput, 'ps-9 text-xs')}
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -483,7 +484,7 @@ export default function AdminReviewsPage() {
         {/* Rating Filters & Bulk Selection Actions */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs font-bold text-slate-500">
-            <span className="text-[11px] text-slate-400">Rating:</span>
+            <span className="text-[11px] text-slate-400">{at("Rating:")}</span>
             <button
               type="button"
               onClick={() => setRatingFilter('all')}
@@ -494,8 +495,7 @@ export default function AdminReviewsPage() {
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               )}
             >
-              All stars
-            </button>
+              {at("All stars")}</button>
             {[5, 4, 3, 2, 1].map((stars) => (
               <button
                 key={stars}
@@ -518,32 +518,28 @@ export default function AdminReviewsPage() {
           {selectedIds.length > 0 && (
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-600">
-                {selectedIds.length} selected
-              </span>
+                {selectedIds.length} {at("selected")}</span>
               <button
                 type="button"
                 onClick={() => void handleBulkAction('approved')}
                 disabled={busy}
                 className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-700"
               >
-                Bulk Approve
-              </button>
+                {at("Bulk Approve")}</button>
               <button
                 type="button"
                 onClick={() => void handleBulkAction('rejected')}
                 disabled={busy}
                 className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
               >
-                Bulk Reject
-              </button>
+                {at("Bulk Reject")}</button>
               <button
                 type="button"
                 onClick={() => void handleBulkAction('delete')}
                 disabled={busy}
                 className="rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-rose-700"
               >
-                Bulk Delete
-              </button>
+                {at("Bulk Delete")}</button>
             </div>
           )}
         </div>
@@ -560,11 +556,11 @@ export default function AdminReviewsPage() {
           <AdminCard>
             <EmptyState
               icon={MessageSquareQuote}
-              title="No reviews found"
+              title={at("No reviews found")}
               body={
                 query || ratingFilter !== 'all'
-                  ? 'No reviews match your current filter and search criteria.'
-                  : 'Nothing is waiting in this queue.'
+                  ? at("No reviews match your current filter and search criteria.")
+                  : at("Nothing is waiting in this queue.")
               }
             />
           </AdminCard>
@@ -581,9 +577,9 @@ export default function AdminReviewsPage() {
                 ) : (
                   <Square className="h-4 w-4 text-slate-400" />
                 )}
-                <span>Select All ({rows.length})</span>
+                <span>{at("Select All (")}{rows.length})</span>
               </button>
-              <span>Showing {rows.length} reviews</span>
+              <span>{at("Showing") + " "}{rows.length} {" " + at("reviews")}</span>
             </div>
 
             <ul className="space-y-3">
@@ -636,12 +632,11 @@ export default function AdminReviewsPage() {
                                 />
                               ))}
                             </span>
-                            <StatusBadge label={meta.label} tone={meta.tone} dot />
+                            <StatusBadge label={at(meta.label)} tone={meta.tone} dot />
                             {review.verifiedPurchase && (
                               <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-black uppercase tracking-wider text-emerald-600">
                                 <BadgeCheck className="h-3.5 w-3.5" />
-                                Verified Purchase
-                              </span>
+                                {at("Verified Purchase")}</span>
                             )}
                           </div>
                           <p className="mt-1.5 text-[13.5px] font-black text-slate-900">
@@ -655,7 +650,7 @@ export default function AdminReviewsPage() {
                                 ({review.authorEmail})
                               </span>
                             )}{' '}
-                            on{' '}
+                            {at("on")}{' '}
                             <Link
                               href={productPathById(review.productId)}
                               target="_blank"
@@ -677,7 +672,7 @@ export default function AdminReviewsPage() {
                           type="button"
                           onClick={() => setEditingReview(review)}
                           className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-purple-50 hover:text-purple-600"
-                          title="Edit review"
+                          title={at("Edit review")}
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -685,7 +680,7 @@ export default function AdminReviewsPage() {
                           type="button"
                           onClick={() => setDeleting(review)}
                           className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
-                          title="Delete review"
+                          title={at("Delete review")}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -695,8 +690,7 @@ export default function AdminReviewsPage() {
                     {spam && (
                       <p className="mt-3 flex items-start gap-2 rounded-xl bg-rose-50 px-3 py-2.5 text-[11.5px] font-bold leading-relaxed text-rose-700">
                         <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        Flagged automatically: this review contains promotional links or keywords.
-                      </p>
+                        {at("Flagged automatically: this review contains promotional links or keywords.")}</p>
                     )}
 
                     <p className="mt-2.5 text-[12.5px] font-medium leading-relaxed text-slate-600">
@@ -716,7 +710,7 @@ export default function AdminReviewsPage() {
                         )}
                       >
                         <Check className="h-3.5 w-3.5" />
-                        {status === 'approved' ? 'Approved' : 'Approve'}
+                        {status === 'approved' ? at("Approved") : at("Approve")}
                       </button>
                       <button
                         type="button"
@@ -730,7 +724,7 @@ export default function AdminReviewsPage() {
                         )}
                       >
                         <X className="h-3.5 w-3.5" />
-                        {status === 'rejected' ? 'Rejected' : 'Reject'}
+                        {status === 'rejected' ? at("Rejected") : at("Reject")}
                       </button>
                       {status !== 'pending' && (
                         <button
@@ -743,8 +737,7 @@ export default function AdminReviewsPage() {
                           )}
                         >
                           <RotateCcw className="h-3 w-3" />
-                          Set Pending
-                        </button>
+                          {at("Set Pending")}</button>
                       )}
                     </div>
                   </li>
@@ -759,8 +752,8 @@ export default function AdminReviewsPage() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Add Customer Review"
-        subtitle="Directly add or import a verified customer product review to the database."
+        title={at("Add Customer Review")}
+        subtitle={at("Directly add or import a verified customer product review to the database.")}
         footer={
           <>
             <button
@@ -768,8 +761,7 @@ export default function AdminReviewsPage() {
               onClick={() => setCreateOpen(false)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={handleCreateReview}
@@ -777,13 +769,12 @@ export default function AdminReviewsPage() {
               className={adminButton.primary}
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-              Save review
-            </button>
+              {at("Save review")}</button>
           </>
         }
       >
         <form onSubmit={handleCreateReview} className="space-y-3.5">
-          <FormField label="Target Product">
+          <FormField label={at("Target Product")}>
             <select
               value={newForm.productId}
               onChange={(e) => setNewForm({ ...newForm, productId: Number(e.target.value) })}
@@ -798,19 +789,19 @@ export default function AdminReviewsPage() {
           </FormField>
 
           <div className="grid grid-cols-2 gap-3">
-            <FormField label="Author Name">
+            <FormField label={at("Author Name")}>
               <input
                 required
-                placeholder="Sarah M."
+                placeholder={at("Sarah M.")}
                 value={newForm.author}
                 onChange={(e) => setNewForm({ ...newForm, author: e.target.value })}
                 className={adminInput}
               />
             </FormField>
-            <FormField label="Author Email">
+            <FormField label={at("Author Email")}>
               <input
                 type="email"
-                placeholder="sarah@example.com"
+                placeholder={at("sarah@example.com")}
                 value={newForm.authorEmail}
                 onChange={(e) => setNewForm({ ...newForm, authorEmail: e.target.value })}
                 className={adminInput}
@@ -819,47 +810,47 @@ export default function AdminReviewsPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <FormField label="Star Rating">
+            <FormField label={at("Star Rating")}>
               <select
                 value={newForm.rating}
                 onChange={(e) => setNewForm({ ...newForm, rating: Number(e.target.value) })}
                 className={adminInput}
               >
-                <option value={5}>5 Stars ★★★★★</option>
-                <option value={4}>4 Stars ★★★★☆</option>
-                <option value={3}>3 Stars ★★★☆☆</option>
-                <option value={2}>2 Stars ★★☆☆☆</option>
-                <option value={1}>1 Star ★☆☆☆☆</option>
+                <option value={5}>{at("5 Stars ★★★★★")}</option>
+                <option value={4}>{at("4 Stars ★★★★☆")}</option>
+                <option value={3}>{at("3 Stars ★★★☆☆")}</option>
+                <option value={2}>{at("2 Stars ★★☆☆☆")}</option>
+                <option value={1}>{at("1 Star ★☆☆☆☆")}</option>
               </select>
             </FormField>
-            <FormField label="Status">
+            <FormField label={at("Status")}>
               <select
                 value={newForm.status}
                 onChange={(e) => setNewForm({ ...newForm, status: e.target.value as ReviewStatus })}
                 className={adminInput}
               >
-                <option value="approved">Approved (Live)</option>
-                <option value="pending">Pending</option>
-                <option value="rejected">Rejected</option>
+                <option value="approved">{at("Approved (Live)")}</option>
+                <option value="pending">{at("Pending")}</option>
+                <option value="rejected">{at("Rejected")}</option>
               </select>
             </FormField>
           </div>
 
-          <FormField label="Review Headline / Title">
+          <FormField label={at("Review Headline / Title")}>
             <input
               required
-              placeholder="Excellent quality and fast shipping!"
+              placeholder={at("Excellent quality and fast shipping!")}
               value={newForm.title}
               onChange={(e) => setNewForm({ ...newForm, title: e.target.value })}
               className={adminInput}
             />
           </FormField>
 
-          <FormField label="Review Body">
+          <FormField label={at("Review Body")}>
             <textarea
               required
               rows={4}
-              placeholder="Write the review content…"
+              placeholder={at("Write the review content…")}
               value={newForm.body}
               onChange={(e) => setNewForm({ ...newForm, body: e.target.value })}
               className={cn(adminInput, 'min-h-24 resize-y py-2.5 leading-relaxed')}
@@ -873,7 +864,7 @@ export default function AdminReviewsPage() {
               onChange={(e) => setNewForm({ ...newForm, verifiedPurchase: e.target.checked })}
               className="h-4 w-4 rounded-sm border-slate-300 text-purple-600 focus:ring-purple-500"
             />
-            <span>Mark as Verified Purchase</span>
+            <span>{at("Mark as Verified Purchase")}</span>
           </label>
         </form>
       </Modal>
@@ -882,8 +873,8 @@ export default function AdminReviewsPage() {
       <Modal
         open={editingReview != null}
         onClose={() => setEditingReview(null)}
-        title="Edit Customer Review"
-        subtitle="Modify review details and update ratings in the database."
+        title={at("Edit Customer Review")}
+        subtitle={at("Modify review details and update ratings in the database.")}
         footer={
           <>
             <button
@@ -891,8 +882,7 @@ export default function AdminReviewsPage() {
               onClick={() => setEditingReview(null)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={handleSaveEdit}
@@ -900,15 +890,14 @@ export default function AdminReviewsPage() {
               className={adminButton.primary}
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Save changes
-            </button>
+              {at("Save changes")}</button>
           </>
         }
       >
         {editingReview && (
           <form onSubmit={handleSaveEdit} className="space-y-3.5">
             <div className="grid grid-cols-2 gap-3">
-              <FormField label="Author Name">
+              <FormField label={at("Author Name")}>
                 <input
                   required
                   value={editingReview.author}
@@ -916,7 +905,7 @@ export default function AdminReviewsPage() {
                   className={adminInput}
                 />
               </FormField>
-              <FormField label="Author Email">
+              <FormField label={at("Author Email")}>
                 <input
                   type="email"
                   value={editingReview.authorEmail || ''}
@@ -929,7 +918,7 @@ export default function AdminReviewsPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <FormField label="Star Rating">
+              <FormField label={at("Star Rating")}>
                 <select
                   value={editingReview.rating}
                   onChange={(e) =>
@@ -937,14 +926,14 @@ export default function AdminReviewsPage() {
                   }
                   className={adminInput}
                 >
-                  <option value={5}>5 Stars ★★★★★</option>
-                  <option value={4}>4 Stars ★★★★☆</option>
-                  <option value={3}>3 Stars ★★★☆☆</option>
-                  <option value={2}>2 Stars ★★☆☆☆</option>
-                  <option value={1}>1 Star ★☆☆☆☆</option>
+                  <option value={5}>{at("5 Stars ★★★★★")}</option>
+                  <option value={4}>{at("4 Stars ★★★★☆")}</option>
+                  <option value={3}>{at("3 Stars ★★★☆☆")}</option>
+                  <option value={2}>{at("2 Stars ★★☆☆☆")}</option>
+                  <option value={1}>{at("1 Star ★☆☆☆☆")}</option>
                 </select>
               </FormField>
-              <FormField label="Status">
+              <FormField label={at("Status")}>
                 <select
                   value={editingReview.status}
                   onChange={(e) =>
@@ -955,14 +944,14 @@ export default function AdminReviewsPage() {
                   }
                   className={adminInput}
                 >
-                  <option value="approved">Approved</option>
-                  <option value="pending">Pending</option>
-                  <option value="rejected">Rejected</option>
+                  <option value="approved">{at("Approved")}</option>
+                  <option value="pending">{at("Pending")}</option>
+                  <option value="rejected">{at("Rejected")}</option>
                 </select>
               </FormField>
             </div>
 
-            <FormField label="Review Title">
+            <FormField label={at("Review Title")}>
               <input
                 required
                 value={editingReview.title}
@@ -971,7 +960,7 @@ export default function AdminReviewsPage() {
               />
             </FormField>
 
-            <FormField label="Review Body">
+            <FormField label={at("Review Body")}>
               <textarea
                 required
                 rows={4}
@@ -990,7 +979,7 @@ export default function AdminReviewsPage() {
                 }
                 className="h-4 w-4 rounded-sm border-slate-300 text-purple-600 focus:ring-purple-500"
               />
-              <span>Verified Purchase</span>
+              <span>{at("Verified Purchase")}</span>
             </label>
           </form>
         )}
@@ -1002,7 +991,7 @@ export default function AdminReviewsPage() {
           open={!!deleting}
           onClose={() => setDeleting(null)}
           title={`Delete review by “${deleting.author}”?`}
-          subtitle="This permanently deletes the review from the database and updates the product's average rating."
+          subtitle={at("This permanently deletes the review from the database and updates the product's average rating.")}
           footer={
             <>
               <button
@@ -1010,8 +999,7 @@ export default function AdminReviewsPage() {
                 onClick={() => setDeleting(null)}
                 className={adminButton.secondary}
               >
-                Cancel
-              </button>
+                {at("Cancel")}</button>
               <button
                 type="button"
                 disabled={busyId === deleting.id}
@@ -1019,15 +1007,12 @@ export default function AdminReviewsPage() {
                 className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700"
               >
                 {busyId === deleting.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Delete Review
-              </button>
+                {at("Delete Review")}</button>
             </>
           }
         >
           <p className="text-xs font-medium text-slate-600">
-            Are you sure you want to delete this review? Product aggregate rating and review counters
-            will be automatically recalculated.
-          </p>
+            {at("Are you sure you want to delete this review? Product aggregate rating and review counters will be automatically recalculated.")}</p>
         </Modal>
       )}
     </>

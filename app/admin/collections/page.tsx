@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -58,6 +60,7 @@ const PRESET_COVERS = [
 ];
 
 export default function AdminCollectionsPage() {
+  const at = useAdminTranslation();
   const [collections, setCollections] = useState<DbCollection[]>([]);
   const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -204,12 +207,10 @@ export default function AdminCollectionsPage() {
               <span className="font-bold text-xs text-slate-900">{c.name}</span>
               {c.isGlobal ? (
                 <span className="bg-purple-100 text-purple-700 text-[9px] font-black uppercase px-1.5 py-0.2 rounded-sm">
-                  Official
-                </span>
+                  {at("Official")}</span>
               ) : (
                 <span className="bg-slate-100 text-slate-600 text-[9px] font-bold px-1.5 py-0.2 rounded-sm">
-                  User Edit
-                </span>
+                  {at("User Edit")}</span>
               )}
             </div>
             <p className="text-[11px] text-slate-400 font-medium truncate max-w-xs">{c.description}</p>
@@ -229,8 +230,7 @@ export default function AdminCollectionsPage() {
       header: 'Items',
       render: (c) => (
         <span className="text-xs font-bold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full">
-          {c.itemCount || 0} products
-        </span>
+          {c.itemCount || 0} {at("products")}</span>
       ),
     },
     {
@@ -246,7 +246,7 @@ export default function AdminCollectionsPage() {
           )}
         >
           {c.isPublic ? <Globe className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
-          <span>{c.isPublic ? 'Public' : 'Private'}</span>
+          <span>{c.isPublic ? at("Public") : at("Private")}</span>
         </span>
       ),
     },
@@ -259,7 +259,7 @@ export default function AdminCollectionsPage() {
           <Link
             href={`/collections/${c.slug}`}
             target="_blank"
-            title="View Live Page"
+            title={at("View Live Page")}
             className="p-1.5 text-slate-400 hover:text-purple-600 rounded-lg hover:bg-slate-100 transition-colors"
           >
             <ExternalLink className="w-4 h-4" />
@@ -267,7 +267,7 @@ export default function AdminCollectionsPage() {
           <button
             type="button"
             onClick={() => handleEdit(c)}
-            title="Edit Collection"
+            title={at("Edit Collection")}
             className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition-colors"
           >
             <Pencil className="w-4 h-4" />
@@ -275,7 +275,7 @@ export default function AdminCollectionsPage() {
           <button
             type="button"
             onClick={() => handleDelete(c.slug)}
-            title="Delete Collection"
+            title={at("Delete Collection")}
             className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
           >
             <Trash2 className="w-4 h-4" />
@@ -288,8 +288,8 @@ export default function AdminCollectionsPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Collections Manager"
-        subtitle="Create official store edits, manage customer-created community collections, and control public visibility."
+        title={at("Collections Manager")}
+        subtitle={at("Create official store edits, manage customer-created community collections, and control public visibility.")}
         actions={
           <button
             type="button"
@@ -310,8 +310,7 @@ export default function AdminCollectionsPage() {
             className={adminButton.primary}
           >
             <Plus className="w-4 h-4" />
-            Create Global Collection
-          </button>
+            {at("Create Global Collection")}</button>
         }
       />
 
@@ -334,12 +333,12 @@ export default function AdminCollectionsPage() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatCard label="Total Collections" value={String(collections.length)} icon={Layers} />
-        <StatCard label="Official Curated" value={String(globalCount)} icon={Sparkles} />
-        <StatCard label="Community Edits" value={String(communityCount)} icon={Globe} />
+        <StatCard label={at("Total Collections")} value={String(collections.length)} icon={Layers} />
+        <StatCard label={at("Official Curated")} value={String(globalCount)} icon={Sparkles} />
+        <StatCard label={at("Community Edits")} value={String(communityCount)} icon={Globe} />
       </div>
 
-      <AdminCard title="All Collections" subtitle="Manage storefront collections and curated catalogs.">
+      <AdminCard title={at("All Collections")} subtitle={at("Manage storefront collections and curated catalogs.")}>
         <DataTable<DbCollection>
           columns={columns}
           rows={collections}
@@ -348,8 +347,8 @@ export default function AdminCollectionsPage() {
           empty={
             <EmptyState
               icon={Layers}
-              title="No collections"
-              body="Create your first curated collection to organize products."
+              title={at("No collections")}
+              body={at("Create your first curated collection to organize products.")}
             />
           }
         />
@@ -360,46 +359,46 @@ export default function AdminCollectionsPage() {
         <Modal
           open={!!editingColl}
           onClose={() => setEditingColl(null)}
-          title={editingColl.id ? 'Edit Collection' : 'Create Global Collection'}
-          subtitle="Configure the collection name, description, visual gradient, and included products."
+          title={editingColl.id ? at("Edit Collection") : at("Create Global Collection")}
+          subtitle={at("Configure the collection name, description, visual gradient, and included products.")}
           width="max-w-3xl"
         >
           <form onSubmit={handleSave} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField label="Collection Name *">
+              <FormField label={at("Collection Name *")}>
                 <input
                   type="text"
                   required
                   value={editingColl.name || ''}
                   onChange={(e) => setEditingColl({ ...editingColl, name: e.target.value })}
                   className={adminInput}
-                  placeholder="e.g. Summer Essentials"
+                  placeholder={at("e.g. Summer Essentials")}
                 />
               </FormField>
 
-              <FormField label="Tagline / Badge">
+              <FormField label={at("Tagline / Badge")}>
                 <input
                   type="text"
                   value={editingColl.tagline || ''}
                   onChange={(e) => setEditingColl({ ...editingColl, tagline: e.target.value })}
                   className={adminInput}
-                  placeholder="e.g. Just Landed / Trending"
+                  placeholder={at("e.g. Just Landed / Trending")}
                 />
               </FormField>
             </div>
 
-            <FormField label="Description">
+            <FormField label={at("Description")}>
               <textarea
                 rows={2}
                 value={editingColl.description || ''}
                 onChange={(e) => setEditingColl({ ...editingColl, description: e.target.value })}
                 className={adminInput}
-                placeholder="Detailed description of this collection..."
+                placeholder={at("Detailed description of this collection...")}
               />
             </FormField>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField label="Gradient Theme">
+              <FormField label={at("Gradient Theme")}>
                 <select
                   value={editingColl.gradient || GRADIENTS[0].val}
                   onChange={(e) => setEditingColl({ ...editingColl, gradient: e.target.value })}
@@ -413,25 +412,25 @@ export default function AdminCollectionsPage() {
                 </select>
               </FormField>
 
-              <FormField label="Author Display Name">
+              <FormField label={at("Author Display Name")}>
                 <input
                   type="text"
                   value={editingColl.authorName || ''}
                   onChange={(e) => setEditingColl({ ...editingColl, authorName: e.target.value })}
                   className={adminInput}
-                  placeholder="VegasTech Team"
+                  placeholder={at("VegasTech Team")}
                 />
               </FormField>
             </div>
 
             {/* Cover Image & Presets */}
-            <FormField label="Cover Image URL">
+            <FormField label={at("Cover Image URL")}>
               <input
                 type="url"
                 value={editingColl.cover || ''}
                 onChange={(e) => setEditingColl({ ...editingColl, cover: e.target.value })}
                 className={adminInput}
-                placeholder="https://images.unsplash.com/..."
+                placeholder={at("https://images.unsplash.com/...")}
               />
               <div className="mt-2 flex flex-wrap gap-2">
                 {PRESET_COVERS.slice(0, 6).map((preset) => (
@@ -451,16 +450,15 @@ export default function AdminCollectionsPage() {
             <div className="pt-2 border-t border-slate-100 space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-slate-800">
-                  Included Products ({selectedProductIds.length} selected)
-                </label>
+                  {at("Included Products (")}{selectedProductIds.length} {at("selected)")}</label>
                 <div className="relative w-48">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute start-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={prodSearch}
                     onChange={(e) => setProdSearch(e.target.value)}
-                    placeholder="Search products..."
-                    className="w-full pl-8 pr-2.5 py-1 text-[11px] rounded-lg border border-slate-200 focus:outline-none"
+                    placeholder={at("Search products...")}
+                    className="w-full ps-8 pe-2.5 py-1 text-[11px] rounded-lg border border-slate-200 focus:outline-none"
                   />
                 </div>
               </div>
@@ -502,12 +500,12 @@ export default function AdminCollectionsPage() {
                 <Toggle
                   checked={editingColl.isGlobal ?? true}
                   onChange={(next) => setEditingColl({ ...editingColl, isGlobal: next })}
-                  label="Official Curated Edit"
+                  label={at("Official Curated Edit")}
                 />
                 <Toggle
                   checked={editingColl.isPublic ?? true}
                   onChange={(next) => setEditingColl({ ...editingColl, isPublic: next })}
-                  label="Publicly Visible"
+                  label={at("Publicly Visible")}
                 />
               </div>
 
@@ -517,12 +515,10 @@ export default function AdminCollectionsPage() {
                   onClick={() => setEditingColl(null)}
                   className={adminButton.secondary}
                 >
-                  Cancel
-                </button>
+                  {at("Cancel")}</button>
                 <button type="submit" disabled={busy} className={adminButton.primary}>
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  Save Collection
-                </button>
+                  {at("Save Collection")}</button>
               </div>
             </div>
           </form>

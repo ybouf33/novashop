@@ -1,12 +1,13 @@
-import type { Metadata } from 'next';
-import { LegalDocument } from '@/components/content/LegalDocument';
-import { PRIVACY_UPDATED } from '@/lib/content';
-
-export const metadata: Metadata = {
-  title: 'Privacy Policy — VegasTech',
-  description: `What VegasTech collects, why, who we share it with and how to export or delete it. Last updated ${PRIVACY_UPDATED}.`,
-};
-
-export default function PrivacyPage() {
-  return <LegalDocument kind="privacy" />;
+import DefaultPage from './DefaultPage';
+import { publishedPage } from '@/lib/managed-pages';
+import { getLocaleFromServer } from '@/lib/i18n/server';
+import { ManagedPage } from '@/components/content/ManagedPage';
+export const dynamic = 'force-dynamic';
+export async function generateMetadata() {
+  const page = publishedPage('/privacy', await getLocaleFromServer());
+  return { title: page?.title || 'Privacy — VegasTech', description: page?.description, alternates: { canonical: 'https://www.vegastech.store/privacy' }, robots: { index: page?.indexable ?? true, follow: true } };
+}
+export default async function Page() {
+  const page = publishedPage('/privacy', await getLocaleFromServer());
+  return page ? <ManagedPage page={page} /> : <DefaultPage />;
 }

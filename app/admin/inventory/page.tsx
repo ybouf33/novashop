@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, Boxes, Check, Minus, Plus, RefreshCw, RotateCcw } from 'lucide-react';
@@ -42,6 +44,7 @@ function stockState(stock: number): { label: string; tone: BadgeTone } {
 }
 
 export default function AdminInventoryPage() {
+  const at = useAdminTranslation();
   const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -225,7 +228,7 @@ export default function AdminInventoryPage() {
   return (
     <>
       <AdminPageHeader
-        title="Inventory"
+        title={at("Inventory")}
         subtitle={`Reorder point is ${LOW_STOCK} units; anything at ${CRITICAL_STOCK} or below is critical.`}
         actions={
           <>
@@ -236,16 +239,14 @@ export default function AdminInventoryPage() {
               disabled={loading}
             >
               <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-              Refresh
-            </button>
+              {at("Refresh")}</button>
             <button
               type="button"
               onClick={() => setRestockOpen(true)}
               className={adminButton.primary}
             >
               <Boxes className="h-4 w-4" />
-              Bulk restock
-            </button>
+              {at("Bulk restock")}</button>
           </>
         }
       />
@@ -258,10 +259,10 @@ export default function AdminInventoryPage() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Units on hand" value={formatNumber(units)} hint="across all products" />
-        <StatCard label="Stock value" value={formatCurrency(value)} hint="price × units" />
-        <StatCard label="Low stock" value={formatNumber(lowCount)} hint={`at or below ${LOW_STOCK}`} />
-        <StatCard label="Out of stock" value={formatNumber(outCount)} hint="cannot be sold" />
+        <StatCard label={at("Units on hand")} value={formatNumber(units)} hint={at("across all products")} />
+        <StatCard label={at("Stock value")} value={formatCurrency(value)} hint={at("price × units")} />
+        <StatCard label={at("Low stock")} value={formatNumber(lowCount)} hint={`at or below ${LOW_STOCK}`} />
+        <StatCard label={at("Out of stock")} value={formatNumber(outCount)} hint={at("cannot be sold")} />
       </div>
 
       <div className="-mx-4 mt-4 mb-3 flex gap-2 overflow-x-auto no-scrollbar px-4 sm:mx-0 sm:flex-wrap sm:px-0">
@@ -278,7 +279,7 @@ export default function AdminInventoryPage() {
                 : 'border-slate-200 bg-white text-slate-500 hover:border-purple-200 hover:text-purple-600'
             )}
           >
-            {option.label}
+            {at(option.label)}
           </button>
         ))}
       </div>
@@ -288,14 +289,14 @@ export default function AdminInventoryPage() {
         columns={columns}
         rowKey={(product) => product.id}
         searchable={(product) => `${product.title} ${product.sku} ${product.brand} ${product.group}`}
-        searchPlaceholder="Search by name, SKU or brand…"
+        searchPlaceholder={at("Search by name, SKU or brand…")}
         pageSize={12}
         initialSort={{ key: 'stock', dir: 'asc' }}
         empty={
           <EmptyState
             icon={Check}
-            title="Nothing in this bucket"
-            body="No product currently matches this stock filter."
+            title={at("Nothing in this bucket")}
+            body={at("No product currently matches this stock filter.")}
           />
         }
         mobileRow={(product) => {
@@ -323,8 +324,7 @@ export default function AdminInventoryPage() {
               </div>
               <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2.5">
                 <span className="text-[11.5px] font-bold text-slate-400">
-                  {formatCurrency(product.price * stock)} value
-                </span>
+                  {formatCurrency(product.price * stock)} {at("value")}</span>
                 <span className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -354,8 +354,8 @@ export default function AdminInventoryPage() {
       />
 
       <AdminCard
-        title="Needs attention first"
-        subtitle="Lowest stock, highest demand"
+        title={at("Needs attention first")}
+        subtitle={at("Lowest stock, highest demand")}
         className="mt-3"
         bodyClassName="p-0"
       >
@@ -382,8 +382,7 @@ export default function AdminInventoryPage() {
                       {product.title}
                     </Link>
                     <span className="block text-[11px] font-medium text-slate-400">
-                      {formatNumber(product.unitsSold)} sold all time
-                    </span>
+                      {formatNumber(product.unitsSold)} {at("sold all time")}</span>
                   </span>
                   <button
                     type="button"
@@ -392,7 +391,7 @@ export default function AdminInventoryPage() {
                   >
                     +{Number(restockAmount) || 25}
                   </button>
-                  <span className="w-10 shrink-0 text-right text-[12.5px] font-black text-slate-900 tabular-nums">
+                  <span className="w-10 shrink-0 text-end text-[12.5px] font-black text-slate-900 tabular-nums">
                     {stock}
                   </span>
                 </li>
@@ -404,7 +403,7 @@ export default function AdminInventoryPage() {
       <Modal
         open={restockOpen}
         onClose={() => setRestockOpen(false)}
-        title="Bulk restock"
+        title={at("Bulk restock")}
         subtitle={`Adds units to every product at or below ${LOW_STOCK}.`}
         footer={
           <>
@@ -413,20 +412,19 @@ export default function AdminInventoryPage() {
               onClick={() => setRestockOpen(false)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={() => void handleBulkRestock()}
               disabled={busy}
               className={adminButton.primary}
             >
-              {busy ? 'Restocking...' : `Restock ${lowCount + outCount} products`}
+              {busy ? at("Restocking...") : `Restock ${lowCount + outCount} products`}
             </button>
           </>
         }
       >
-        <FormField label="Units to add" hint="Applied to every low or out-of-stock product.">
+        <FormField label={at("Units to add")} hint={at("Applied to every low or out-of-stock product.")}>
           <input
             value={restockAmount}
             onChange={(event) => setRestockAmount(event.target.value.replace(/[^0-9]/g, ''))}

@@ -1,10 +1,21 @@
 import { NextResponse } from 'next/server';
-import { listAdminNotifications, markAdminNotificationRead } from '@/lib/db/queries';
+import { listAdminNotifications, markAdminNotificationRead, getStoreSettings } from '@/lib/db/queries';
+import { formatNotificationText } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  return NextResponse.json({ notifications: listAdminNotifications() });
+  const settings = getStoreSettings();
+  const currency = settings?.currency || 'USD';
+  const locale = settings?.locale || 'en-US';
+
+  const raw = listAdminNotifications();
+  const notifications = raw.map((n) => ({
+    ...n,
+    body: formatNotificationText(n.body, currency, locale),
+  }));
+
+  return NextResponse.json({ notifications });
 }
 
 export async function PATCH(request: Request) {

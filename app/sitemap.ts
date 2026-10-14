@@ -1,3 +1,4 @@
+import { publishedPageEntries } from '@/lib/managed-pages';
 import type { MetadataRoute } from 'next';
 import { dynamicSiteEntries, indexableSitePages } from '@/lib/site-pages';
 import { getSiteUrl } from './robots';
@@ -20,5 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: entry.priority,
   }));
 
-  return [...statics, ...dynamics];
+  const managed = new Map(publishedPageEntries().map(page => [page.path, page]));
+  const existing = [...statics, ...dynamics].filter(entry => !managed.has(new URL(entry.url).pathname));
+  return [...existing, ...[...managed.values()].filter(page => page.indexable).map(page => ({ url: `${siteUrl}${page.path}`, lastModified: new Date(page.updatedAt), changeFrequency: 'monthly' as const, priority: 0.6 }))];
 }

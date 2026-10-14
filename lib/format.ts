@@ -72,6 +72,31 @@ export function formatTextCurrency(text: string, currency = currencyCode, locale
   });
 }
 
+/**
+ * Replaces any price mentions in notification text (e.g. "$320.00", "for $54.98", "for MAD 100")
+ * with the store's currently configured currency and locale.
+ */
+export function formatNotificationText(text: string, currency = currencyCode, locale = localeCode): string {
+  if (!text) return '';
+  return text
+    .replace(
+      /(for\s+)(?:[A-Za-z]{1,4}\s*|\$|€|£)?\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?)(?:\s*[A-Za-z]{1,4})?/gi,
+      (match, prefix, numStr) => {
+        const val = parseFloat(numStr.replace(/,/g, ''));
+        if (isNaN(val)) return match;
+        return prefix + formatCurrency(val, currency, locale);
+      }
+    )
+    .replace(
+      /\$([0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?)/g,
+      (match, numStr) => {
+        const val = parseFloat(numStr.replace(/,/g, ''));
+        if (isNaN(val)) return match;
+        return formatCurrency(val, currency, locale);
+      }
+    );
+}
+
 /** `48912` -> `"48.9K"` — for KPI tiles where space is tight. */
 export function formatCompact(value: number, locale = localeCode) {
   try {

@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -16,6 +18,7 @@ import {
 import { cn } from '@/lib/utils';
 
 export function AdminSetupAccountView() {
+  const at = useAdminTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
@@ -99,7 +102,7 @@ export function AdminSetupAccountView() {
   };
 
   const inputClass =
-    'min-h-12 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-[13.5px] font-medium text-slate-900 transition-colors placeholder:text-slate-300 focus:border-purple-400 focus:outline-none focus:ring-4 focus:ring-purple-50';
+    'min-h-12 w-full rounded-xl border border-slate-200 bg-white ps-10 pe-4 text-[13.5px] font-medium text-slate-900 transition-colors placeholder:text-slate-300 focus:border-purple-400 focus:outline-none focus:ring-4 focus:ring-purple-50';
 
   if (pending) {
     return (
@@ -117,11 +120,10 @@ export function AdminSetupAccountView() {
             <ShieldCheck className="h-7 w-7" />
           </span>
           <h1 className="mt-6 text-2xl font-black tracking-tight text-slate-900">
-            Set up your staff account
-          </h1>
+            {at("Set up your staff account")}</h1>
           <p className="mt-2 text-[14px] font-medium leading-relaxed text-slate-500">
             {success
-              ? 'Your account has been created successfully.'
+              ? at("Your account has been created successfully.")
               : `Join VegasTech Admin as ${role || 'Staff'}.`}
           </p>
         </div>
@@ -132,39 +134,35 @@ export function AdminSetupAccountView() {
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                 <CheckCircle2 className="h-6 w-6" />
               </span>
-              <p className="mt-4 text-[15px] font-bold text-slate-900">Ready to go!</p>
+              <p className="mt-4 text-[15px] font-bold text-slate-900">{at("Ready to go!")}</p>
               <p className="mt-1 text-[13px] font-medium text-slate-500">
-                Redirecting you to the admin dashboard...
-              </p>
+                {at("Redirecting you to the admin dashboard...")}</p>
               <Link
                 href="/admin"
                 className="mt-6 flex min-h-11 w-full items-center justify-center rounded-xl bg-purple-600 text-[13px] font-bold text-white transition-all hover:bg-purple-700 shadow-md"
               >
-                Go to Dashboard
-              </Link>
+                {at("Go to Dashboard")}</Link>
             </div>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-8 space-y-4">
             <div className="rounded-2xl border border-slate-200 bg-slate-100/50 p-4">
               <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-                Invited email
-              </p>
+                {at("Invited email")}</p>
               <p className="mt-0.5 text-[14px] font-bold text-slate-700">{email}</p>
             </div>
 
             <label className="block">
               <span className="mb-1.5 block text-[11.5px] font-black uppercase tracking-wider text-slate-500">
-                Full name
-              </span>
+                {at("Full name")}</span>
               <span className="relative block">
-                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <User className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Jane Doe"
+                  placeholder={at("e.g. Jane Doe")}
                   className={inputClass}
                 />
               </span>
@@ -172,22 +170,21 @@ export function AdminSetupAccountView() {
 
             <label className="block">
               <span className="mb-1.5 block text-[11.5px] font-black uppercase tracking-wider text-slate-500">
-                Choose password
-              </span>
+                {at("Choose password")}</span>
               <span className="relative block">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type={reveal ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className={cn(inputClass, 'pr-11')}
+                  placeholder={at("••••••••")}
+                  className={cn(inputClass, 'pe-11')}
                 />
                 <button
                   type="button"
                   onClick={() => setReveal(!reveal)}
-                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-700"
+                  className="absolute end-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-slate-700"
                 >
                   {reveal ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -196,16 +193,15 @@ export function AdminSetupAccountView() {
 
             <label className="block">
               <span className="mb-1.5 block text-[11.5px] font-black uppercase tracking-wider text-slate-500">
-                Confirm password
-              </span>
+                {at("Confirm password")}</span>
               <span className="relative block">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type={reveal ? 'text' : 'password'}
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder={at("••••••••")}
                   className={inputClass}
                 />
               </span>
@@ -225,16 +221,14 @@ export function AdminSetupAccountView() {
               {busy ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Creating account…
-                </>
+                  {at("Creating account…")}</>
               ) : (
                 'Create my account'
               )}
             </button>
 
             <p className="text-center text-[12px] font-medium text-slate-400">
-              By joining you agree to the staff code of conduct.
-            </p>
+              {at("By joining you agree to the staff code of conduct.")}</p>
           </form>
         )}
       </div>

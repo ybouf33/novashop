@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   ShoppingBag,
+  MessageCircle,
+  Send,
   Facebook,
   Twitter,
   Instagram,
@@ -18,12 +20,15 @@ import { PaymentMarks } from '@/components/shared/PaymentMarks';
 import { AppComingSoonModal } from '@/components/ui/AppComingSoonModal';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useT } from '@/context/LocaleContext';
+import { validSocialUrl } from '@/lib/social-links';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 
 /** Map platform names (lowercase) to Lucide icons */
 const SOCIAL_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   facebook: Facebook,
+  whatsapp: MessageCircle,
+  telegram: Send,
   twitter: Twitter,
   x: Twitter,
   instagram: Instagram,
@@ -102,7 +107,7 @@ export function Footer() {
   const [appModalPlatform, setAppModalPlatform] = useState<'ios' | 'android' | null>(null);
 
   /** Active social links from admin settings */
-  const activeSocials = (settings.socialLinks || []).filter((s) => s.url && s.platform);
+  const activeSocials = (settings.socialLinks || []).filter((s) => validSocialUrl(s.url) && s.platform);
 
   const shopLinks = [
     { label: t('nav.products'), href: '/products' },
@@ -163,12 +168,12 @@ export function Footer() {
 
             {activeSocials.length > 0 && (
               <div className="flex items-center gap-5 pt-1 flex-wrap">
-                {activeSocials.map((social) => {
+                {activeSocials.map((social, index) => {
                   const key = social.platform.toLowerCase();
                   const Icon = SOCIAL_ICONS[key] || ShoppingBag;
                   return (
                     <a
-                      key={social.platform}
+                      key={`${social.platform}-${index}`}
                       href={social.url}
                       target="_blank"
                       rel="noreferrer noopener"

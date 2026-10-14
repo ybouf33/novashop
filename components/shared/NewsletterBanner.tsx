@@ -2,19 +2,25 @@
 
 import React, { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { useT } from '@/context/LocaleContext';
+import { useT, useLocale } from '@/context/LocaleContext';
 
 export function NewsletterBanner() {
   const t = useT();
+  const { locale } = useLocale();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email.trim()) {
-      setSubscribed(true);
-      setEmail('');
-    }
+    if (busy) return;
+    setBusy(true); setError(false);
+    try {
+      const response = await fetch('/api/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, locale }) });
+      if (!response.ok) throw new Error('Subscription failed');
+      setSubscribed(true); setEmail('');
+    } catch { setError(true); } finally { setBusy(false); }
   };
 
   return (
@@ -49,6 +55,8 @@ export function NewsletterBanner() {
                 <div className="relative w-full bg-white rounded-full p-1 pl-4 pr-1.5 flex items-center shadow-xs">
                   <input
                     type="email"
+                    aria-label={t('home.newsletter.placeholder')}
+                    maxLength={254}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t('home.newsletter.placeholder')}
@@ -57,11 +65,13 @@ export function NewsletterBanner() {
                   />
                   <button
                     type="submit"
+                    disabled={busy}
                     className="bg-[#f4f1fe] text-[#8155f5] hover:bg-[#eae6fe] px-4.5 py-1.5 sm:py-2 rounded-full text-xs font-bold transition-all select-none shrink-0"
                   >
-                    {t('home.newsletter.button')}
+                    {t(busy ? 'home.newsletter.saving' : 'home.newsletter.button')}
                   </button>
                 </div>
+                {error && <p role="alert" className="mt-2 text-xs text-white">{t('home.newsletter.error')}</p>}
               </form>
             )}
           </div>

@@ -282,7 +282,7 @@ export interface BlogPost {
   readMinutes: number;
   cover: string;
   /** Section headings and paragraphs, rendered by `app/blog/[slug]`. */
-  body: { heading: string; paragraphs: string[] }[];
+  body: { heading: string; paragraphs: string[]; image?: string }[];
 }
 
 function unsplash(photo: string, w = 1200) {

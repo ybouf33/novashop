@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, Check, Eye, RefreshCw, ShoppingCart } from 'lucide-react';
+import { AlertCircle, Check, Download, Eye, RefreshCw, ShoppingCart } from 'lucide-react';
 import {
   AdminPageHeader,
   DataTable,
@@ -13,7 +15,8 @@ import {
   adminButton,
   type Column,
 } from '@/components/admin/ui/AdminUI';
-import { ORDER_STATUS_META, orderItemCount, type Order, type OrderStatus } from '@/lib/orders';
+import { orderStatusView } from '@/lib/ameex/order-status';
+import { orderItemCount, type Order, type OrderStatus } from '@/lib/orders';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -42,6 +45,7 @@ const FILTERS: { key: OrderStatus | 'all'; label: string }[] = [
 ];
 
 export default function AdminOrdersPage() {
+  const at = useAdminTranslation();
   const [orders, setOrders] = useState<ApiOrder[]>([]);
   const [status, setStatus] = useState<OrderStatus | 'all'>('all');
   const [loading, setLoading] = useState(true);
@@ -50,23 +54,36 @@ export default function AdminOrdersPage() {
   /** Order awaiting confirmation in the accept dialog. */
   const [confirming, setConfirming] = useState<ApiOrder | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const loadVersion = useRef(0);
 
   const load = useCallback(async () => {
+    const version = ++loadVersion.current;
     setError(null);
     try {
       const response = await fetch('/api/orders', { cache: 'no-store' });
       const data = (await response.json()) as { orders?: ApiOrder[]; error?: string };
+      if (version !== loadVersion.current) return;
       if (data.orders) setOrders(data.orders);
       else setError(data.error ?? 'Could not load orders.');
     } catch {
-      setError('Could not reach the database.');
+      if (version === loadVersion.current) setError('Could not reach the database.');
     } finally {
-      setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void load();
+    const refresh = () => { if (document.visibilityState === 'visible') void load(); };
+    const timer = window.setInterval(refresh, 30_000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      ++loadVersion.current;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [load]);
 
   const counts = useMemo(() => {
@@ -75,13 +92,14 @@ export default function AdminOrdersPage() {
       if (filter.key !== 'all') base[filter.key] = 0;
     });
     orders.forEach((order) => {
-      base[order.status] = (base[order.status] ?? 0) + 1;
+      const displayStatus = orderStatusView(order).filterStatus;
+      base[displayStatus] = (base[displayStatus] ?? 0) + 1;
     });
     return base;
   }, [orders]);
 
   const rows = useMemo(
-    () => (status === 'all' ? orders : orders.filter((order) => order.status === status)),
+    () => (status === 'all' ? orders : orders.filter((order) => orderStatusView(order).filterStatus === status)),
     [orders, status]
   );
 
@@ -89,7 +107,7 @@ export default function AdminOrdersPage() {
     .filter((order) => order.status !== 'cancelled' && order.status !== 'refunded')
     .reduce((sum, order) => sum + order.total, 0);
   const units = orders.reduce((sum, order) => sum + orderItemCount(order), 0);
-  const pending = counts.pending ?? 0;
+  const pending = orders.filter(order => order.status === 'pending').length;
 
   const accept = async (order: ApiOrder) => {
     setBusyId(order.id);
@@ -110,6 +128,7 @@ export default function AdminOrdersPage() {
           current.map((entry) => (entry.id === accepted.id ? accepted : entry))
         );
         setNotice(`${order.id} accepted — now processing, and stock has been reserved.`);
+        void load();
       }
     } catch {
       setError('Could not reach the database.');
@@ -161,10 +180,10 @@ export default function AdminOrdersPage() {
     {
       key: 'status',
       header: 'Status',
-      sortValue: (order) => order.status,
+      sortValue: (order) => orderStatusView(order).label,
       render: (order) => {
-        const meta = ORDER_STATUS_META[order.status];
-        return <StatusBadge label={meta.label} tone={meta.tone} dot />;
+        const meta = orderStatusView(order);
+        return <span className="inline-flex flex-col items-start gap-1"><StatusBadge label={at(meta.label)} tone={meta.tone} dot />{order.ameexTracking && <span className="text-[10px] font-semibold text-slate-400">{at("Ameex ·") + " "}{order.ameexTracking.code}</span>}</span>;
       },
     },
     {
@@ -190,7 +209,7 @@ export default function AdminOrdersPage() {
               className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-[11.5px] font-black text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
             >
               <Check className="h-3.5 w-3.5" />
-              {busyId === order.id ? 'Accepting…' : 'Accept'}
+              {busyId === order.id ? at("Accepting…") : at("Accept")}
             </button>
           )}
           <Link
@@ -208,20 +227,29 @@ export default function AdminOrdersPage() {
   return (
     <>
       <AdminPageHeader
-        title="Orders"
+        title={at("Orders")}
         subtitle={
-          loading ? 'Reading the database…' : `${orders.length} orders in the database.`
+          loading ? at("Reading the database…") : `${orders.length} orders · Linked parcel statuses from Ameex.`
         }
         actions={
-          <button
-            type="button"
-            onClick={() => void load()}
-            className={adminButton.secondary}
-            disabled={loading}
-          >
-            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-            Refresh
-          </button>
+          <div className="flex items-center gap-2">
+            <a
+              href="/api/admin/database/download"
+              download="novashop.db"
+              className={adminButton.secondary}
+              title={at("Download novashop.db with all orders")}
+            >
+              <Download className="h-4 w-4" />
+              {at("Download novashop.db")}</a>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className={adminButton.secondary}
+              disabled={loading}
+            >
+              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
+              {at("Refresh")}</button>
+          </div>
         }
       />
 
@@ -247,20 +275,18 @@ export default function AdminOrdersPage() {
             {pending}
           </span>
           <span className="text-[12.5px] font-bold text-purple-900">
-            {pending === 1 ? 'order is' : 'orders are'} waiting to be accepted — review and accept
-            to start fulfilment.
-          </span>
+            {pending === 1 ? at("order is") : at("orders are")} {at("waiting to be accepted — review and accept to start fulfilment.")}</span>
         </button>
       )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <StatCard
-          label="Net revenue"
+          label={at("Net revenue")}
           value={formatCurrency(revenue)}
-          hint="excludes cancelled and refunded"
+          hint={at("excludes cancelled and refunded")}
         />
-        <StatCard label="Units ordered" value={formatNumber(units)} hint="across all orders" />
-        <StatCard label="Awaiting acceptance" value={formatNumber(pending)} hint="pending orders" />
+        <StatCard label={at("Units ordered")} value={formatNumber(units)} hint={at("across all orders")} />
+        <StatCard label={at("Awaiting acceptance")} value={formatNumber(pending)} hint={at("pending orders")} />
       </div>
 
       {/* Status filter — a scroll row on phones rather than a cramped wrap */}
@@ -278,7 +304,7 @@ export default function AdminOrdersPage() {
                 : 'border-slate-200 bg-white text-slate-500 hover:border-purple-200 hover:text-purple-600'
             )}
           >
-            {filter.label}
+            {at(filter.label)}
             <span
               className={cn(
                 'rounded-full px-1.5 text-[10px] font-black',
@@ -298,31 +324,31 @@ export default function AdminOrdersPage() {
         searchable={(order) =>
           `${order.id} ${order.customer.name} ${order.customer.email} ${order.trackingNumber}`
         }
-        searchPlaceholder="Search by order, customer or tracking…"
+        searchPlaceholder={at("Search by order, customer or tracking…")}
         initialSort={{ key: 'placedAt', dir: 'desc' }}
         href={(order) => `/admin/orders/${order.id}`}
         empty={
           <EmptyState
             icon={ShoppingCart}
-            title={loading ? 'Reading orders…' : 'No orders in this status'}
-            body="Switch the filter above, or clear the search."
+            title={loading ? at("Reading orders…") : at("No orders in this status")}
+            body={at("Switch the filter above, or clear the search.")}
           />
         }
         mobileRow={(order) => {
-          const meta = ORDER_STATUS_META[order.status];
+          const meta = orderStatusView(order);
           return (
             <div className="flex items-start gap-3">
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="text-[13px] font-black text-slate-900">{order.id}</span>
-                  <StatusBadge label={meta.label} tone={meta.tone} />
+                  <StatusBadge label={at(meta.label)} tone={meta.tone} />
+                  {order.ameexTracking && <span className="text-[10px] font-semibold text-slate-400">{at("Ameex ·") + " "}{order.ameexTracking.code}</span>}
                 </span>
                 <span className="mt-0.5 block truncate text-[12px] font-bold text-slate-600">
                   {order.customer.name}
                 </span>
                 <span className="mt-0.5 block text-[11px] font-medium text-slate-400">
-                  {formatDate(order.placedAt)} · {orderItemCount(order)} items
-                </span>
+                  {formatDate(order.placedAt)} · {orderItemCount(order)} {at("items")}</span>
                 {order.status === 'pending' && (
                   <span
                     role="button"
@@ -342,8 +368,7 @@ export default function AdminOrdersPage() {
                     className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-[12px] font-black text-white"
                   >
                     <Check className="h-3.5 w-3.5" />
-                    Accept order
-                  </span>
+                    {at("Accept order")}</span>
                 )}
               </span>
               <span className="shrink-0 text-[13px] font-black text-slate-900">
@@ -358,7 +383,7 @@ export default function AdminOrdersPage() {
         open={confirming != null}
         onClose={() => setConfirming(null)}
         title={`Accept ${confirming?.id ?? 'order'}?`}
-        subtitle="Confirms the order and starts fulfilment."
+        subtitle={at("Confirms the order and starts fulfilment.")}
         footer={
           <>
             <button
@@ -366,8 +391,7 @@ export default function AdminOrdersPage() {
               onClick={() => setConfirming(null)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={() => confirming && void accept(confirming)}
@@ -375,7 +399,7 @@ export default function AdminOrdersPage() {
               className={adminButton.primary}
             >
               <Check className="h-4 w-4" />
-              {busyId != null ? 'Accepting…' : 'Accept order'}
+              {busyId != null ? at("Accepting…") : at("Accept order")}
             </button>
           </>
         }
@@ -386,9 +410,10 @@ export default function AdminOrdersPage() {
               <p className="text-[13px] font-black text-slate-900">{confirming.customer.name}</p>
               <p className="text-[11.5px] font-medium text-slate-500">{confirming.customer.email}</p>
               <p className="mt-2 text-[12.5px] font-bold text-slate-700">
-                {orderItemCount(confirming)} item(s) · {formatCurrency(confirming.total)}
+                {orderItemCount(confirming)} {" " + at("item(s) ·") + " "}{formatCurrency(confirming.total)}
               </p>
             </div>
+            <p className="text-xs text-slate-500">{at("When Ameex is enabled, acceptance creates its parcel automatically.") + " "}<Link href="/admin/ameex" className="font-bold text-purple-600 underline">{at("Choose a delivery city or review Ameex requests")}</Link>.</p>
             <ul className="space-y-2">
               {confirming.items.map((item) => (
                 <li key={`${item.productId}-${item.variant}`} className="flex items-center gap-2.5">
@@ -409,9 +434,7 @@ export default function AdminOrdersPage() {
               ))}
             </ul>
             <p className="text-[11.5px] font-medium leading-relaxed text-slate-500">
-              Accepting moves the order to <strong>Processing</strong>, records the acceptance time
-              and reduces stock by the quantities above.
-            </p>
+              {at("Accepting moves the order to")}<strong>{at("Processing")}</strong>{at(", records the acceptance time and reduces stock by the quantities above.")}</p>
           </div>
         )}
       </Modal>

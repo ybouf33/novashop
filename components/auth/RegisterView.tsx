@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Camera, Check, ChevronDown, ChevronUp, Eye, EyeOff, Loader2, MapPin, Phone, Sparkles, UserPlus } from 'lucide-react';
@@ -36,6 +36,7 @@ export function RegisterView() {
     { label: t('auth.ruleLetter'), test: (v: string) => /[a-zA-Z]/.test(v) },
   ];
 
+  const [verificationEmailSent, setVerificationEmailSent] = useState(true);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -47,6 +48,17 @@ export function RegisterView() {
   const [showAddress, setShowAddress] = useState(false);
   const [streetAddress, setStreetAddress] = useState('');
   const [city, setCity] = useState('');
+  const [deliveryCities, setDeliveryCities] = useState<{ id: string; name: string; postalCode?: string }[]>([]);
+  const [citiesLoading, setCitiesLoading] = useState(true);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/delivery/cities', { signal: controller.signal }).then(async response => {
+      if (!response.ok) throw new Error('Cities unavailable');
+      const data = await response.json(); setDeliveryCities(data.cities || []);
+    }).catch(() => {}).finally(() => setCitiesLoading(false));
+    return () => controller.abort();
+  }, []);
+
   const [country, setCountry] = useState('Morocco');
   const [zip, setZip] = useState('');
 
@@ -101,7 +113,8 @@ export function RegisterView() {
       return;
     }
 
-    if ((result as any).needsVerification) {
+    if (result.needsVerification) {
+        setVerificationEmailSent(result.verificationEmailSent !== false);
         setSent(true);
         return;
     }
@@ -119,8 +132,8 @@ export function RegisterView() {
   if (sent) {
     return (
       <AuthShell
-        title="Check your inbox"
-        subtitle="We've sent a verification link to your email address."
+        title={t(verificationEmailSent ? 'auth.checkInbox' : 'auth.accountPending')}
+        subtitle={t(verificationEmailSent ? 'auth.verificationSent' : 'auth.verificationFailed')}
         highlights={highlights}
         footer={
           <>
@@ -137,11 +150,11 @@ export function RegisterView() {
               <Check className="h-6 w-6" />
             </span>
             <p className="mt-4 text-[15px] font-black tracking-tight text-slate-900">
-              Verification email sent
+              {t(verificationEmailSent ? 'auth.verificationSent' : 'auth.verificationFailed')}
             </p>
             <p className="mt-2 text-[13px] font-medium leading-relaxed text-slate-500">
-              We sent a link to <span className="font-bold text-slate-900">{email}</span>.
-              Please click it to activate your account.
+              <span className="font-bold text-slate-900">{email}</span><br />
+              {t(verificationEmailSent ? 'auth.activateLink' : 'auth.retryVerification')}
             </p>
           </div>
 
@@ -357,13 +370,11 @@ export function RegisterView() {
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-500 mb-1">{t('auth.city')}</label>
-                  <input
-                    type="text"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder={t('auth.cityPlaceholder')}
-                    className={authInputClass}
-                  />
+                  {deliveryCities.length ? <select aria-label={t('auth.city')} value={city} className={authInputClass} onChange={e => {
+                    const selected = deliveryCities.find(item => item.name === e.target.value);
+                    setCity(e.target.value); setZip(selected?.postalCode || '');
+                  }}><option value="">{t('auth.cityPlaceholder')}</option>{deliveryCities.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}</select> : <input type="text" aria-label={t('auth.city')} value={city} disabled={citiesLoading} onChange={e => setCity(e.target.value)} placeholder={t('auth.cityPlaceholder')} className={authInputClass} />}
+                  {!citiesLoading && !deliveryCities.length && <p className="mt-1 text-xs text-slate-500">{t('auth.cityManual')}</p>}
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-500 mb-1">{t('auth.postalCode')}</label>
@@ -374,6 +385,7 @@ export function RegisterView() {
                     placeholder={t('auth.postalPlaceholder')}
                     className={authInputClass}
                   />
+                  <p className="mt-1 text-xs text-slate-500">{t('auth.postalAuto')}</p>
                 </div>
               </div>
             </div>
@@ -394,18 +406,10 @@ export function RegisterView() {
             className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
           />
           <span>
-            {t('auth.agreeTo', {
-              terms: (
-                <Link href="/terms" className="font-bold text-purple-600 hover:text-purple-700">
-                  {t('auth.termsLink')}
-                </Link>
-              ) as any,
-              privacy: (
-                <Link href="/privacy" className="font-bold text-purple-600 hover:text-purple-700">
-                  {t('auth.privacyLink')}
-                </Link>
-              ) as any
-            })}
+            {t('auth.agreeTo', { terms: '__TERMS__', privacy: '__PRIVACY__' }).split(/(__TERMS__|__PRIVACY__)/).map((part, index) =>
+              part === '__TERMS__' ? <Link key={index} href="/terms" className="font-bold text-purple-600">{t('auth.termsLink')}</Link> :
+              part === '__PRIVACY__' ? <Link key={index} href="/privacy" className="font-bold text-purple-600">{t('auth.privacyLink')}</Link> : <React.Fragment key={index}>{part}</React.Fragment>
+            )}
           </span>
         </label>
 
@@ -428,9 +432,7 @@ export function RegisterView() {
         </button>
       </form>
 
-      <p className="mt-4 rounded-xl bg-slate-50 px-3.5 py-2.5 text-[11.5px] font-medium leading-relaxed text-slate-400">
-        {t('auth.demoNotice')}
-      </p>
+
 
       <AvatarPicker
         isOpen={avatarPickerOpen}

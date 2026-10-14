@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -53,6 +55,7 @@ export function AdminCustomerDetail({
   orders,
   reviews,
 }: AdminCustomerDetailProps) {
+  const at = useAdminTranslation();
   const router = useRouter();
   const [customer, setCustomer] = useState(initialCustomer);
   const [emailOpen, setEmailOpen] = useState(false);
@@ -142,8 +145,7 @@ export function AdminCustomerDetail({
         className="mb-3 inline-flex items-center gap-1.5 text-[12px] font-bold text-slate-400 transition-colors hover:text-purple-600"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        All customers
-      </Link>
+        {at("All customers")}</Link>
 
       <AdminPageHeader
         title={customer.name}
@@ -156,24 +158,21 @@ export function AdminCustomerDetail({
               className={adminButton.secondary}
             >
               <Pencil className="h-4 w-4" />
-              Edit details
-            </button>
+              {at("Edit details")}</button>
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
               className={adminButton.danger}
             >
               <Trash2 className="h-4 w-4" />
-              Delete
-            </button>
+              {at("Delete")}</button>
             <button
               type="button"
               onClick={() => setEmailOpen(true)}
               className={adminButton.primary}
             >
               <Mail className="h-4 w-4" />
-              Email
-            </button>
+              {at("Email")}</button>
           </>
         }
       />
@@ -193,29 +192,28 @@ export function AdminCustomerDetail({
 
       {blocked && (
         <p className="animate-in fade-in mb-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-bold text-rose-700 duration-150">
-          Blocked for this session. A blocked account cannot sign in or check out.
-        </p>
+          {at("Blocked for this session. A blocked account cannot sign in or check out.")}</p>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Lifetime value"
+          label={at("Lifetime value")}
           value={formatCurrency(totalSpent)}
-          hint="all completed orders"
+          hint={at("all completed orders")}
         />
-        <StatCard label="Orders" value={formatNumber(totalOrdersCount)} hint="since joining" />
-        <StatCard label="Average order" value={formatCurrency(averageOrder)} hint="spend ÷ orders" />
+        <StatCard label={at("Orders")} value={formatNumber(totalOrdersCount)} hint={at("since joining")} />
+        <StatCard label={at("Average order")} value={formatCurrency(averageOrder)} hint={at("spend ÷ orders")} />
         <StatCard
-          label="Last order"
+          label={at("Last order")}
           value={formatDate(customer.lastOrderAt)}
-          hint={orders.length > 0 ? orders[0].id : 'no orders recorded yet'}
+          hint={orders.length > 0 ? orders[0].id : at("no orders recorded yet")}
         />
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
           <AdminCard
-            title="Order history"
+            title={at("Order history")}
             subtitle={
               orders.length > 0
                 ? `${orders.length} matching ${orders.length === 1 ? 'order' : 'orders'} · ${formatCurrency(spendFromOrders)}`
@@ -254,8 +252,7 @@ export function AdminCustomerDetail({
                             <StatusBadge label={statusMeta.label} tone={statusMeta.tone as BadgeTone} />
                           </span>
                           <span className="mt-0.5 block text-[11.5px] font-medium text-slate-400">
-                            {formatDate(order.placedAt)} · {orderItemCount(order)} items
-                          </span>
+                            {formatDate(order.placedAt)} · {orderItemCount(order)} {at("items")}</span>
                         </span>
                         <span className="shrink-0 text-[12.5px] font-black text-slate-900">
                           {formatCurrency(order.total)}
@@ -268,13 +265,13 @@ export function AdminCustomerDetail({
             ) : (
               <EmptyState
                 icon={ShoppingBag}
-                title="No orders yet"
+                title={at("No orders yet")}
                 body={`${customer.name} hasn't placed any orders in the store yet.`}
               />
             )}
           </AdminCard>
 
-          <AdminCard title="Reviews left" subtitle={`${reviews.length} in total`}>
+          <AdminCard title={at("Reviews left")} subtitle={`${reviews.length} in total`}>
             {reviews.length > 0 ? (
               <ul className="space-y-3">
                 {reviews.map((review) => (
@@ -310,14 +307,13 @@ export function AdminCustomerDetail({
               </ul>
             ) : (
               <p className="text-[12.5px] font-medium text-slate-400">
-                No reviews from this customer yet.
-              </p>
+                {at("No reviews from this customer yet.")}</p>
             )}
           </AdminCard>
         </div>
 
         <div className="space-y-3">
-          <AdminCard title="Profile">
+          <AdminCard title={at("Profile")}>
             <div className="flex items-center gap-3">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-[14px] font-black text-white">
                 {customer.avatarInitials || customer.name.slice(0, 2).toUpperCase()}
@@ -325,11 +321,10 @@ export function AdminCustomerDetail({
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-black text-slate-900">{customer.name}</p>
                 <div className="flex items-center gap-2">
-                  <StatusBadge label={meta.label} tone={meta.tone} dot />
+                  <StatusBadge label={at(meta.label)} tone={meta.tone} dot />
                   {customer.isVerified && (
                     <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600">
-                      <CheckCircle className="h-3 w-3" /> Verified
-                    </span>
+                      <CheckCircle className="h-3 w-3" /> {at("Verified")}</span>
                   )}
                 </div>
               </div>
@@ -342,14 +337,14 @@ export function AdminCustomerDetail({
             </ul>
           </AdminCard>
 
-          <AdminCard title="Spend trend" subtitle="Lifetime value distribution">
+          <AdminCard title={at("Spend trend")} subtitle={at("Lifetime value distribution")}>
             <Sparkline values={trend} className="h-12 w-full" />
             <p className="mt-2.5 text-[11.5px] font-medium leading-relaxed text-slate-400">
-              Total lifetime customer spend recorded in store database: {formatCurrency(totalSpent)}.
+              {at("Total lifetime customer spend recorded in store database:")}{formatCurrency(totalSpent)}.
             </p>
           </AdminCard>
 
-          <AdminCard title="Segments">
+          <AdminCard title={at("Segments")}>
             <ul className="flex flex-wrap gap-1.5">
               {[
                 meta.label,
@@ -375,7 +370,7 @@ export function AdminCustomerDetail({
         open={editOpen}
         onClose={() => setEditOpen(false)}
         title={`Edit ${customer.name}`}
-        subtitle="Update customer profile information and customer tier."
+        subtitle={at("Update customer profile information and customer tier.")}
         footer={
           <>
             <button
@@ -383,8 +378,7 @@ export function AdminCustomerDetail({
               onClick={() => setEditOpen(false)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={handleSaveProfile}
@@ -392,13 +386,12 @@ export function AdminCustomerDetail({
               className={adminButton.primary}
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Save changes
-            </button>
+              {at("Save changes")}</button>
           </>
         }
       >
         <form onSubmit={handleSaveProfile} className="space-y-3.5">
-          <FormField label="Full Name">
+          <FormField label={at("Full Name")}>
             <input
               required
               value={draft.name}
@@ -406,7 +399,7 @@ export function AdminCustomerDetail({
               className={adminInput}
             />
           </FormField>
-          <FormField label="Email Address">
+          <FormField label={at("Email Address")}>
             <input
               type="email"
               required
@@ -415,32 +408,32 @@ export function AdminCustomerDetail({
               className={adminInput}
             />
           </FormField>
-          <FormField label="Phone Number">
+          <FormField label={at("Phone Number")}>
             <input
               type="tel"
               value={draft.phone}
               onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
-              placeholder="+1 (555) 000-0000"
+              placeholder={at("+1 (555) 000-0000")}
               className={adminInput}
             />
           </FormField>
-          <FormField label="Location / City">
+          <FormField label={at("Location / City")}>
             <input
               value={draft.location}
               onChange={(e) => setDraft({ ...draft, location: e.target.value })}
-              placeholder="e.g. San Francisco, CA"
+              placeholder={at("e.g. San Francisco, CA")}
               className={adminInput}
             />
           </FormField>
-          <FormField label="Customer Tier">
+          <FormField label={at("Customer Tier")}>
             <select
               value={draft.tier}
               onChange={(e) => setDraft({ ...draft, tier: e.target.value as CustomerTier })}
               className={adminInput}
             >
-              <option value="new">New</option>
-              <option value="returning">Returning</option>
-              <option value="vip">VIP</option>
+              <option value="new">{at("New")}</option>
+              <option value="returning">{at("Returning")}</option>
+              <option value="vip">{at("VIP")}</option>
             </select>
           </FormField>
         </form>
@@ -451,7 +444,7 @@ export function AdminCustomerDetail({
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
         title={`Delete customer ${customer.name}?`}
-        subtitle="This will permanently delete this customer and all associated sessions."
+        subtitle={at("This will permanently delete this customer and all associated sessions.")}
         footer={
           <>
             <button
@@ -459,8 +452,7 @@ export function AdminCustomerDetail({
               onClick={() => setDeleteOpen(false)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={handleDeleteCustomer}
@@ -468,15 +460,12 @@ export function AdminCustomerDetail({
               className={adminButton.danger}
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-              Delete customer
-            </button>
+              {at("Delete customer")}</button>
           </>
         }
       >
         <p className="text-xs font-medium text-slate-600">
-          Are you sure you want to delete <strong className="text-slate-900">{customer.email}</strong>?
-          This action cannot be undone.
-        </p>
+          {at("Are you sure you want to delete")}<strong className="text-slate-900">{customer.email}</strong>{at("? This action cannot be undone.")}</p>
       </Modal>
 
       {/* Email Modal */}
@@ -492,8 +481,7 @@ export function AdminCustomerDetail({
               onClick={() => setEmailOpen(false)}
               className={adminButton.secondary}
             >
-              Cancel
-            </button>
+              {at("Cancel")}</button>
             <button
               type="button"
               onClick={() => {
@@ -502,16 +490,15 @@ export function AdminCustomerDetail({
               }}
               className={adminButton.primary}
             >
-              Send email
-            </button>
+              {at("Send email")}</button>
           </>
         }
       >
         <div className="space-y-3">
-          <input placeholder="Subject" className={adminInput} />
+          <input placeholder={at("Subject")} className={adminInput} />
           <textarea
             rows={5}
-            placeholder="Write your message…"
+            placeholder={at("Write your message…")}
             className={cn(adminInput, 'min-h-32 resize-y py-2.5 leading-relaxed')}
           />
         </div>
