@@ -23,6 +23,9 @@ export async function requestAmeex(credentials: { apiId: string; apiKey: string 
   catch { throw new AmeexError('Ameex returned an unreadable response. Check the Ameex dashboard.', true); }
   const api = object(data.api);
   if (response.status >= 500) throw new AmeexError(`Ameex is unavailable (${response.status}). Check the Ameex dashboard before retrying.`, true);
+  // Cities can return authenticated city data without an explicit result type.
+  // Keep mutation responses strict so an ambiguous parcel creation is never retried.
+  if (response.ok && data.login === 'success' && path === 'Cities' && api.type == null && citiesFromResponse(api).length > 0) return api;
   if (response.ok && data.login === 'success' && api.type !== 'success' && api.type !== 'error') {
     throw new AmeexError('Ameex returned an unrecognized result. Check the Ameex dashboard before retrying.', true);
   }

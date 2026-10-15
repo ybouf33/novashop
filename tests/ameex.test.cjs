@@ -229,3 +229,22 @@ test('legacy carrier code must belong to this order before customer tracking is 
   } finally { global.fetch = mock; }
 });
 after(() => { global.fetch = originalFetch; db.close(); globalThis.__novashopDb = null; fs.rmSync(folder, { recursive: true, force: true }); });
+
+
+test('authenticated Cities without a type verifies credentials; ambiguous mutations stay blocked', async () => {
+  const previousFetch = global.fetch;
+  try {
+    global.fetch = async () => Response.json({ login: 'success', api: { cities: { 1: { id: 1, name: 'Marrakech' } } } });
+    assert.equal((await service.checkConnection()).linked, true);
+    await assert.rejects(requestAmeex(service.credentials(), 'Parcels/Action/Type/Add', {}), error => error.uncertain === true);
+    for (const payload of [
+      { login: 'success', api: {} },
+      { login: 'success', api: { cities: {} } },
+      { login: 'error', api: { cities: { 1: { id: 1, name: 'Marrakech' } } } },
+      { login: 'success', api: { type: 'error', cities: { 1: { id: 1, name: 'Marrakech' } } } },
+    ]) {
+      global.fetch = async () => Response.json(payload);
+      assert.equal((await service.checkConnection()).linked, false);
+    }
+  } finally { global.fetch = previousFetch; }
+});

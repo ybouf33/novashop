@@ -47,7 +47,7 @@ export async function saveAndVerifySettings(input: { apiId: string; apiKey?: str
   const saved = credentials();
   const value = { apiId: input.apiId.trim(), apiKey: input.apiKey?.trim() || saved.apiKey };
   // Always allow stopping automatic submissions, even during a provider outage.
-  if (!input.enabled && credentialFingerprint(value) === credentialFingerprint(saved)) return saveSettings({ ...input, ...value });
+  if (!input.enabled && saved.enabled && credentialFingerprint(value) === credentialFingerprint(saved)) return saveSettings({ ...input, ...value });
   // Reject invalid credentials before replacing a working connection.
   await requestAmeex(value, 'Cities');
   saveSettings({ ...input, ...value });
