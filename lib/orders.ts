@@ -5,6 +5,7 @@
  */
 
 import type { DeliveryTracking } from './ameex/tracking';
+import type { AmeexParcelApiInfo } from './ameex/order-tracking';
 import { PRODUCTS, type CatalogProduct } from './products';
 
 export type OrderStatus =
@@ -48,6 +49,7 @@ export interface TimelineEvent {
 
 export interface Order {
   ameexTracking?: DeliveryTracking;
+  ameexParcel?: AmeexParcelApiInfo;
   id: string;
   status: OrderStatus;
   placedAt: string;

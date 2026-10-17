@@ -228,9 +228,6 @@ test('legacy carrier code must belong to this order before customer tracking is 
     assert.equal(requests, 1);
   } finally { global.fetch = mock; }
 });
-after(() => { global.fetch = originalFetch; db.close(); globalThis.__novashopDb = null; fs.rmSync(folder, { recursive: true, force: true }); });
-
-
 test('authenticated Cities without a type verifies credentials; ambiguous mutations stay blocked', async () => {
   const previousFetch = global.fetch;
   try {
@@ -248,3 +245,22 @@ test('authenticated Cities without a type verifies credentials; ambiguous mutati
     }
   } finally { global.fetch = previousFetch; }
 });
+
+test('sender configuration and per-parcel sender override are sent to Ameex', async () => {
+  service.saveSettings({ apiId: '12345', apiKey: 'secret-test-key', enabled: true, sender: 'Global Brand' });
+  assert.equal(service.credentials().sender, 'Global Brand');
+  assert.equal(service.publicSettings().sender, 'Global Brand');
+
+  order('AMEEX-SENDER-1');
+  assert.equal((await service.acceptWithAmeex('AMEEX-SENDER-1')).ok, true);
+  assert.equal(sent.get('sender'), 'Global Brand');
+  assert.equal(sent.get('expediteur'), 'Global Brand');
+
+  order('AMEEX-SENDER-2');
+  service.saveParcelDetails('AMEEX-SENDER-2', '1', 'Specific courier note', 'Custom Store Profile');
+  assert.equal((await service.acceptWithAmeex('AMEEX-SENDER-2')).ok, true);
+  assert.equal(sent.get('sender'), 'Custom Store Profile');
+  assert.equal(sent.get('expediteur'), 'Custom Store Profile');
+});
+
+after(() => { global.fetch = originalFetch; db.close(); globalThis.__novashopDb = null; fs.rmSync(folder, { recursive: true, force: true }); });

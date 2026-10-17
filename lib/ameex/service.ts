@@ -4,32 +4,56 @@ import { AmeexError, citiesFromResponse, object, parcelCode, requestAmeex } from
 import { createHash } from 'node:crypto';
 
 export interface ParcelRecord {
-  order_id: string; city: string; comment: string; state: string; code: string; error: string; updated_at: string;
+  order_id: string; city: string; comment: string; state: string; code: string; error: string; updated_at: string; sender?: string;
 }
 
 function db() {
   const connection = getDb();
-  connection.exec(`CREATE TABLE IF NOT EXISTS ameex_settings (id INTEGER PRIMARY KEY CHECK(id=1), api_id TEXT NOT NULL, api_key TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE IF NOT EXISTS ameex_parcels (order_id TEXT PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE, city TEXT NOT NULL DEFAULT '', comment TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'draft', code TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL);
+  connection.exec(`CREATE TABLE IF NOT EXISTS ameex_settings (id INTEGER PRIMARY KEY CHECK(id=1), api_id TEXT NOT NULL, api_key TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0, sender TEXT NOT NULL DEFAULT '');
+    CREATE TABLE IF NOT EXISTS ameex_parcels (order_id TEXT PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE, city TEXT NOT NULL DEFAULT '', comment TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'draft', code TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL, sender TEXT NOT NULL DEFAULT '');
     CREATE UNIQUE INDEX IF NOT EXISTS ameex_unique_code ON ameex_parcels(code) WHERE code != '';
-    CREATE TABLE IF NOT EXISTS ameex_connection (id INTEGER PRIMARY KEY CHECK(id=1), fingerprint TEXT NOT NULL, linked INTEGER NOT NULL, checked_at TEXT NOT NULL, error TEXT NOT NULL DEFAULT '');`);
+    CREATE TABLE IF NOT EXISTS ameex_connection (id INTEGER PRIMARY KEY CHECK(id=1), fingerprint TEXT NOT NULL, linked INTEGER NOT NULL, checked_at TEXT NOT NULL, error TEXT NOT NULL DEFAULT '');
+    CREATE TABLE IF NOT EXISTS ameex_external_codes (code TEXT PRIMARY KEY, added_at TEXT NOT NULL);`);
+  try { connection.exec(`ALTER TABLE ameex_settings ADD COLUMN sender TEXT NOT NULL DEFAULT ''`); } catch {}
+  try { connection.exec(`ALTER TABLE ameex_parcels ADD COLUMN sender TEXT NOT NULL DEFAULT ''`); } catch {}
   return connection;
 }
 
+export function allKnownParcelCodes(): string[] {
+  const connection = db();
+  const fromParcels = (connection.prepare("SELECT code FROM ameex_parcels WHERE code != ''").all() as { code: string }[]).map(r => r.code);
+  const fromOrders = (connection.prepare("SELECT tracking_number FROM orders WHERE tracking_number != ''").all() as { tracking_number: string }[]).map(r => r.tracking_number);
+  let fromExternal: string[] = [];
+  try {
+    fromExternal = (connection.prepare("SELECT code FROM ameex_external_codes").all() as { code: string }[]).map(r => r.code);
+  } catch {}
+  return [...new Set([...fromParcels, ...fromOrders, ...fromExternal].map(c => c.trim()).filter(c => /^[A-Za-z0-9_-]{6,100}$/.test(c)))];
+}
+
+export function saveExternalParcelCodes(codes: string[]): string[] {
+  const connection = db();
+  const valid = [...new Set(codes.map(c => c.trim()).filter(c => /^[A-Za-z0-9_-]{6,100}$/.test(c)))];
+  const now = new Date().toISOString();
+  for (const code of valid) {
+    connection.prepare('INSERT OR IGNORE INTO ameex_external_codes(code, added_at) VALUES(?, ?)').run(code, now);
+  }
+  return valid;
+}
+
 export function credentials() {
-  const row = db().prepare('SELECT * FROM ameex_settings WHERE id=1').get();
-  return row ? { apiId: String(row.api_id), apiKey: String(row.api_key), enabled: Boolean(row.enabled) }
-    : { apiId: process.env.AMEEX_API_ID || '', apiKey: process.env.AMEEX_API_KEY || '', enabled: process.env.AMEEX_ENABLED === 'true' };
+  const row = db().prepare('SELECT * FROM ameex_settings WHERE id=1').get() as { api_id?: string; api_key?: string; enabled?: number; sender?: string } | undefined;
+  return row ? { apiId: String(row.api_id || ''), apiKey: String(row.api_key || ''), enabled: Boolean(row.enabled), sender: String(row.sender || '') }
+    : { apiId: process.env.AMEEX_API_ID || '', apiKey: process.env.AMEEX_API_KEY || '', enabled: process.env.AMEEX_ENABLED === 'true', sender: process.env.AMEEX_SENDER || '' };
 }
 export function publicSettings() {
   const value = credentials();
-  const connection = db().prepare('SELECT * FROM ameex_connection WHERE id=1').get();
+  const connection = db().prepare('SELECT * FROM ameex_connection WHERE id=1').get() as { fingerprint?: string; linked?: number; checked_at?: string; error?: string } | undefined;
   const current = connection?.fingerprint === credentialFingerprint(value);
-  return { apiId: value.apiId, hasApiKey: Boolean(value.apiKey), enabled: value.enabled, sandbox: value.apiKey.startsWith('test_'),
+  return { apiId: value.apiId, sender: value.sender, hasApiKey: Boolean(value.apiKey), enabled: value.enabled, sandbox: value.apiKey.startsWith('test_'),
     linked: current && Boolean(connection.linked), checkedAt: current ? String(connection.checked_at) : null,
     connectionError: current ? String(connection.error) : '' };
 }
-function credentialFingerprint(value: { apiId: string; apiKey: string }) {
+function credentialFingerprint(value: { apiId: string; apiKey: string; sender?: string }) {
   return createHash('sha256').update(`${value.apiId}\0${value.apiKey}`).digest('hex');
 }
 function recordConnection(value: { apiId: string; apiKey: string }, linked: boolean, error = '') {
@@ -43,9 +67,10 @@ export async function checkConnection() {
   catch (error) { recordConnection(value, false, error instanceof AmeexError ? error.message : 'Could not verify the Ameex connection.'); }
   return publicSettings();
 }
-export async function saveAndVerifySettings(input: { apiId: string; apiKey?: string; enabled: boolean }) {
+export async function saveAndVerifySettings(input: { apiId: string; apiKey?: string; enabled: boolean; sender?: string }) {
   const saved = credentials();
-  const value = { apiId: input.apiId.trim(), apiKey: input.apiKey?.trim() || saved.apiKey };
+  const sender = input.sender !== undefined ? input.sender.trim() : (saved.sender || '');
+  const value = { apiId: input.apiId.trim(), apiKey: input.apiKey?.trim() || saved.apiKey, sender };
   // Always allow stopping automatic submissions, even during a provider outage.
   if (!input.enabled && saved.enabled && credentialFingerprint(value) === credentialFingerprint(saved)) return saveSettings({ ...input, ...value });
   // Reject invalid credentials before replacing a working connection.
@@ -54,21 +79,23 @@ export async function saveAndVerifySettings(input: { apiId: string; apiKey?: str
   recordConnection(value, true);
   return publicSettings();
 }
-export function saveSettings(input: { apiId: string; apiKey?: string; enabled: boolean }) {
-  const apiKey = input.apiKey?.trim() || credentials().apiKey;
+export function saveSettings(input: { apiId: string; apiKey?: string; enabled: boolean; sender?: string }) {
+  const current = credentials();
+  const apiKey = input.apiKey?.trim() || current.apiKey;
+  const sender = input.sender !== undefined ? input.sender.trim() : (current.sender || '');
   if (input.enabled && (!input.apiId.trim() || !apiKey)) throw new AmeexError('API ID and API key are required.');
-  db().prepare('INSERT INTO ameex_settings VALUES (1,?,?,?) ON CONFLICT(id) DO UPDATE SET api_id=excluded.api_id, api_key=excluded.api_key, enabled=excluded.enabled')
-    .run(input.apiId.trim(), apiKey, input.enabled ? 1 : 0);
+  db().prepare('INSERT INTO ameex_settings (id, api_id, api_key, enabled, sender) VALUES (1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET api_id=excluded.api_id, api_key=excluded.api_key, enabled=excluded.enabled, sender=excluded.sender')
+    .run(input.apiId.trim(), apiKey, input.enabled ? 1 : 0, sender);
   return publicSettings();
 }
 export function listParcels(): ParcelRecord[] { return db().prepare('SELECT * FROM ameex_parcels ORDER BY updated_at DESC').all() as ParcelRecord[]; }
 export function getParcel(id: string): ParcelRecord | undefined { return db().prepare('SELECT * FROM ameex_parcels WHERE order_id=?').get(id) as ParcelRecord | undefined; }
-export function saveParcelDetails(id: string, city: string, comment: string) {
+export function saveParcelDetails(id: string, city: string, comment: string, sender = '') {
   if (!getOrder(id)) throw new AmeexError('Order not found.');
   const current = getParcel(id);
   if (current && !['draft', 'failed'].includes(current.state)) throw new AmeexError('This parcel was already submitted; its delivery details cannot be changed here.');
-  db().prepare(`INSERT INTO ameex_parcels(order_id,city,comment,updated_at) VALUES(?,?,?,?)
-    ON CONFLICT(order_id) DO UPDATE SET city=excluded.city,comment=excluded.comment,updated_at=excluded.updated_at`).run(id, city, comment, new Date().toISOString());
+  db().prepare(`INSERT INTO ameex_parcels(order_id,city,comment,sender,updated_at) VALUES(?,?,?,?,?)
+    ON CONFLICT(order_id) DO UPDATE SET city=excluded.city,comment=excluded.comment,sender=excluded.sender,updated_at=excluded.updated_at`).run(id, city, comment, sender, new Date().toISOString());
 }
 export async function cities() { return citiesFromResponse(await requestAmeex(credentials(), 'Cities')); }
 
@@ -96,12 +123,20 @@ export async function acceptWithAmeex(id: string) {
     const claim = connection.prepare("UPDATE ameex_parcels SET state='creating', city=?, error='', updated_at=? WHERE order_id=? AND state IN ('draft','failed') AND code='' AND EXISTS (SELECT 1 FROM orders WHERE orders.id=ameex_parcels.order_id AND orders.status='pending')").run(city, new Date().toISOString(), id);
     if (!Number(claim.changes)) throw new AmeexError('Another acceptance request is already handling this parcel. Refresh the Ameex page.');
     try {
-      const result = await requestAmeex(config, 'Parcels/Action/Type/Add', {
+      const parcelSender = (existing?.sender || config.sender || '').trim();
+      const payload: Record<string, string> = {
         type: 'SIMPLE', receiver: order.customer.name, phone: order.customer.phone, city,
         cod: cod.toFixed(2), address: order.shippingAddress.filter(Boolean).join(', '),
         product: order.items.map(item => `${item.title}${item.variant ? ` (${item.variant})` : ''} × ${item.qty}`).join('; '),
         comment: existing?.comment || '', order_num: order.id,
-      });
+      };
+      if (parcelSender) {
+        payload.sender = parcelSender;
+        payload.expediteur = parcelSender;
+        payload.id_expediteur = parcelSender;
+        payload.sender_id = parcelSender;
+      }
+      const result = await requestAmeex(config, 'Parcels/Action/Type/Add', payload);
       const code = parcelCode(result);
       if (!code) throw new AmeexError('Ameex accepted the request but returned no recognized parcel code. Link the parcel from the Ameex dashboard; do not submit it again.', true);
       connection.prepare("UPDATE ameex_parcels SET state='created',code=?,updated_at=? WHERE order_id=?").run(code, new Date().toISOString(), id);

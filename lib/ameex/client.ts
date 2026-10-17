@@ -30,7 +30,10 @@ export async function requestAmeex(credentials: { apiId: string; apiKey: string 
     throw new AmeexError('Ameex returned an unrecognized result. Check the Ameex dashboard before retrying.', true);
   }
   if (!response.ok || data.login !== 'success' || api.type !== 'success') {
-    const message = typeof api.msg === 'string' && api.msg ? api.msg : 'Ameex rejected the request. Check your credentials and parcel details.';
+    let message = typeof api.msg === 'string' && api.msg ? api.msg : 'Ameex rejected the request. Check your credentials and parcel details.';
+    if (/choisir l['’]exp[eé]diteur/i.test(message)) {
+      message = "Veuillez choisir l'expéditeur : Dans votre compte Ameex (ameex.app), vérifiez que vous avez créé un profil expéditeur et défini un expéditeur par défaut, ou indiquez votre nom/identifiant d'expéditeur dans Admin → Ameex → Paramètres.";
+    }
     throw new AmeexError(message.split(credentials.apiKey).join('[redacted]').split(credentials.apiId).join('[redacted]'));
   }
   return api;

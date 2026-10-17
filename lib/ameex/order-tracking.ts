@@ -96,3 +96,87 @@ export async function withOrderTracking<T extends Order>(order: T, fresh = false
     status: !tracking.stale && tracking.orderStatus && !['pending', 'cancelled', 'refunded'].includes(order.status) ? tracking.orderStatus : order.status,
   };
 }
+
+export interface AmeexParcelApiInfo {
+  code: string;
+  statut: string;
+  statut_name: string;
+  statut_color?: string;
+  statut_s?: string;
+  statut_s_name?: string;
+  receiver?: string;
+  phone?: string;
+  city?: number | string;
+  city_name?: string;
+  address?: string;
+  cod?: string;
+  product?: string;
+  order_num?: string;
+  time_str?: string;
+  source?: string;
+  sandbox?: number;
+}
+
+export async function parcelsInfoForCodes(codes: string[]): Promise<Record<string, AmeexParcelApiInfo>> {
+  const config = credentials();
+  if (!config.apiId || !config.apiKey) return {};
+  const unique = [...new Set(codes.map(c => c.trim()).filter(c => /^[A-Za-z0-9_-]{6,100}$/.test(c)))];
+  if (!unique.length) return {};
+  const result: Record<string, AmeexParcelApiInfo> = {};
+  for (let offset = 0; offset < unique.length; offset += 100) {
+    const batch = unique.slice(offset, offset + 100);
+    try {
+      const response = await requestAmeex(config, 'Parcels/MassInfo', { codes: batch.join(',') });
+      const parcelsObj = object(response.parcels);
+      for (const [code, raw] of Object.entries(parcelsObj)) {
+        const p = object(raw);
+        const resolvedCode = String(p.code || code || '').trim();
+        if (resolvedCode) {
+          result[resolvedCode] = {
+            code: resolvedCode,
+            statut: String(p.statut || ''),
+            statut_name: String(p.statut_name || ''),
+            statut_color: String(p.statut_color || ''),
+            statut_s: String(p.statut_s || ''),
+            statut_s_name: String(p.statut_s_name || ''),
+            receiver: String(p.receiver || ''),
+            phone: String(p.phone || ''),
+            city: p.city as number | string,
+            city_name: String(p.city_name || ''),
+            address: String(p.address || ''),
+            cod: String(p.cod || ''),
+            product: String(p.product || ''),
+            order_num: String(p.order_num || ''),
+            time_str: String(p.time_str || ''),
+            source: String(p.source || ''),
+            sandbox: Number(p.sandbox || 0),
+          };
+        }
+      }
+    } catch {
+      // Allow partial batch completion
+    }
+  }
+  return result;
+}
+
+export function syncParcelsWithOrders(apiParcels: Record<string, AmeexParcelApiInfo>) {
+  const db = getDb();
+  for (const [code, info] of Object.entries(apiParcels)) {
+    if (!info.order_num) continue;
+    const orderId = info.order_num.trim();
+    try {
+      const orderRow = db.prepare('SELECT id, carrier, tracking_number FROM orders WHERE id=?').get(orderId) as { id: string; carrier: string; tracking_number: string } | undefined;
+      if (orderRow) {
+        if (orderRow.carrier !== 'Ameex' || orderRow.tracking_number !== code) {
+          db.prepare("UPDATE orders SET carrier='Ameex', tracking_number=? WHERE id=?").run(code, orderId);
+        }
+        db.prepare(`INSERT INTO ameex_parcels (order_id, code, state, updated_at) VALUES (?, ?, 'created', ?)
+          ON CONFLICT(order_id) DO UPDATE SET code=excluded.code, state='created', updated_at=excluded.updated_at WHERE code='' OR state IN ('draft','failed','creating','uncertain')`)
+          .run(orderId, code, new Date().toISOString());
+      }
+    } catch {
+      // Continue sync for remaining parcels
+    }
+  }
+}

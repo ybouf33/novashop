@@ -1,8 +1,8 @@
-import { trackingForOrders, trackingForCodes } from '@/lib/ameex/order-tracking';
+import { trackingForOrders, trackingForCodes, parcelsInfoForCodes, syncParcelsWithOrders, orderParcelCode, type AmeexParcelApiInfo } from '@/lib/ameex/order-tracking';
 import { NextResponse } from 'next/server';
 import { getAdminSessionUser } from '@/lib/db/admin-session';
 import { listOrders } from '@/lib/db/queries';
-import { allowVerifiedRetry, checkConnection, cities, credentials, linkParcel, listParcels, publicSettings, saveParcelDetails, saveAndVerifySettings } from '@/lib/ameex/service';
+import { allKnownParcelCodes, allowVerifiedRetry, checkConnection, cities, credentials, linkParcel, listParcels, publicSettings, saveExternalParcelCodes, saveParcelDetails, saveAndVerifySettings } from '@/lib/ameex/service';
 import { AmeexError, requestAmeex } from '@/lib/ameex/client';
 
 export const dynamic = 'force-dynamic';
@@ -10,15 +10,43 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
   if (!(await getAdminSessionUser())?.email) return NextResponse.json({ error: 'Sign in as an admin.' }, { status: 401 });
   try {
-    const action = new URL(request.url).searchParams.get('action');
+    const url = new URL(request.url);
+    const action = url.searchParams.get('action');
     if (action === 'cities') return NextResponse.json({ cities: await cities() });
     if (action === 'statuses') return NextResponse.json({ data: await requestAmeex(credentials(), 'Parcels/Statuts') });
     if (action === 'settings') return NextResponse.json({ settings: publicSettings() });
     if (action === 'connection') return NextResponse.json({ settings: await checkConnection() });
+
+    const fresh = url.searchParams.get('fresh') === '1' || url.searchParams.get('fresh') === 'true';
+    const creds = credentials();
+    const knownCodes = allKnownParcelCodes();
+    let apiParcelsMap: Record<string, AmeexParcelApiInfo> = {};
+    if (creds.apiId && creds.apiKey) {
+      apiParcelsMap = await parcelsInfoForCodes(knownCodes);
+      if (Object.keys(apiParcelsMap).length > 0) {
+        syncParcelsWithOrders(apiParcelsMap);
+      }
+    }
     const parcels = listParcels();
     const orders = listOrders();
-    const tracking = await trackingForOrders(orders);
-    return NextResponse.json({ settings: publicSettings(), parcels, orders: orders.map(order => ({ ...order, ameexTracking: tracking.get(order.id) })) }, { headers: { 'Cache-Control': 'no-store' } });
+    const tracking = await trackingForOrders(orders, fresh);
+    const apiParcels = Object.values(apiParcelsMap);
+
+    return NextResponse.json({
+      settings: publicSettings(),
+      parcels,
+      orders: orders.map(order => {
+        const code = orderParcelCode(order);
+        return {
+          ...order,
+          ameexTracking: tracking.get(order.id),
+          ameexParcel: code ? apiParcelsMap[code] : undefined,
+        };
+      }),
+      apiParcels,
+      knownCodesCount: knownCodes.length,
+      syncedAt: new Date().toISOString(),
+    }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) { return failure(error); }
 }
 
@@ -27,14 +55,14 @@ export async function POST(request: Request) {
   try {
     const input = await request.json();
     if (input.action === 'settings') {
-      if (typeof input.apiId !== 'string' || typeof input.enabled !== 'boolean' || (input.apiKey !== undefined && typeof input.apiKey !== 'string')) throw new AmeexError('Invalid settings.');
+      if (typeof input.apiId !== 'string' || typeof input.enabled !== 'boolean' || (input.apiKey !== undefined && typeof input.apiKey !== 'string') || (input.sender !== undefined && typeof input.sender !== 'string')) throw new AmeexError('Invalid settings.');
       if (!/^\d{1,30}$/.test(input.apiId.trim()) || (input.apiKey && !/^[\x21-\x7e]{1,500}$/.test(input.apiKey))) throw new AmeexError('Enter a valid API ID and API key.');
       return NextResponse.json({ settings: await saveAndVerifySettings(input) });
     }
     if (input.action === 'details') {
-      if (typeof input.orderId !== 'string' || typeof input.city !== 'string' || typeof input.comment !== 'string' || input.comment.length > 1000) throw new AmeexError('Invalid parcel details.');
+      if (typeof input.orderId !== 'string' || typeof input.city !== 'string' || typeof input.comment !== 'string' || input.comment.length > 1000 || (input.sender !== undefined && typeof input.sender !== 'string')) throw new AmeexError('Invalid parcel details.');
       if (!(await cities()).some(city => city.id === input.city)) throw new AmeexError('Choose a city from Ameex.');
-      saveParcelDetails(input.orderId, input.city, input.comment);
+      saveParcelDetails(input.orderId, input.city, input.comment, input.sender || '');
       return NextResponse.json({ ok: true });
     }
     if (input.action === 'link') {
@@ -46,6 +74,22 @@ export async function POST(request: Request) {
       if (typeof input.orderId !== 'string' || input.confirmedAbsent !== true) throw new AmeexError('First verify that no parcel exists for this order in Ameex.');
       allowVerifiedRetry(input.orderId);
       return NextResponse.json({ ok: true });
+    }
+    if (input.action === 'syncCodes') {
+      if (typeof input.codes !== 'string') throw new AmeexError('Enter parcel codes to sync.');
+      const parsedCodes: string[] = ([...new Set(input.codes.trim().split(/[\s,;]+/).filter(Boolean))] as string[]).filter(c => /^[A-Za-z0-9_-]{6,100}$/.test(c));
+      if (!parsedCodes.length) throw new AmeexError('Enter at least one valid parcel code.');
+      saveExternalParcelCodes(parsedCodes);
+      const apiParcelsMap = await parcelsInfoForCodes(parsedCodes);
+      if (Object.keys(apiParcelsMap).length > 0) {
+        syncParcelsWithOrders(apiParcelsMap);
+      }
+      await trackingForCodes(parsedCodes, true);
+      return NextResponse.json({
+        ok: true,
+        count: Object.keys(apiParcelsMap).length,
+        parcels: Object.values(apiParcelsMap),
+      });
     }
     if (['tracking', 'massTracking', 'massInfo'].includes(input.action)) {
       if (typeof input.codes !== 'string') throw new AmeexError('Enter parcel codes.');
