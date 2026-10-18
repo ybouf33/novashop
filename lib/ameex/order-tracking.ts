@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { getDb } from '@/lib/db';
 import type { Order } from '@/lib/orders';
 import { credentials, getParcel } from './service';
-import { object, requestAmeex } from './client';
+import { object, requestAmeex, type JsonObject } from './client';
 import { normalizeTrackingResponse, unavailableTracking, type DeliveryTracking } from './tracking';
 
 function cacheDb() {
@@ -115,6 +115,165 @@ export interface AmeexParcelApiInfo {
   time_str?: string;
   source?: string;
   sandbox?: number;
+}
+
+/**
+ * Parse a single row from the Parcels/Json DataTables response into AmeexParcelApiInfo.
+ * The API returns an array of raw row objects (not the same shape as MassInfo parcels)
+ * and uses French field names on some accounts, so every field has a fallback.
+ */
+function parseParcelListRow(row: unknown): AmeexParcelApiInfo | null {
+  const p = object(row);
+  // The API may return a "code" field directly, or as "colis_code", "parcel_code", etc.
+  const resolvedCode = String(
+    p.code || p.colis_code || p.parcel_code || p.barcode || ''
+  ).trim();
+  if (!resolvedCode || !/^[A-Za-z0-9_-]{4,100}$/.test(resolvedCode)) return null;
+  return {
+    code: resolvedCode,
+    statut: String(p.statut ?? p.status ?? ''),
+    statut_name: String(p.statut_name ?? p.status_name ?? p.etat ?? ''),
+    statut_color: String(p.statut_color ?? p.status_color ?? ''),
+    statut_s: String(p.statut_s ?? ''),
+    statut_s_name: String(p.statut_s_name ?? ''),
+    receiver: String(p.receiver ?? p.destinataire ?? p.recipient ?? ''),
+    phone: String(p.phone ?? p.telephone ?? ''),
+    city: (p.city !== undefined ? p.city : p.city_id) as number | string | undefined,
+    city_name: String(p.city_name ?? p.ville ?? ''),
+    address: String(p.address ?? p.adresse ?? ''),
+    cod: String(p.cod ?? p.cash_on_delivery ?? ''),
+    product: String(p.product ?? p.produit ?? ''),
+    order_num: String(p.order_num ?? p.commande ?? p.order_id ?? ''),
+    time_str: String(p.time_str ?? p.date ?? p.created_at ?? ''),
+    source: String(p.source ?? ''),
+    sandbox: Number(p.sandbox ?? 0),
+  };
+}
+
+/** Locate the parcel rows in a Parcels/Json response, whatever shape Ameex used. */
+function parcelListRows(body: JsonObject): unknown[] | null {
+  if (Array.isArray(body.data)) return body.data as unknown[];
+  if (Array.isArray(body.aaData)) return body.aaData as unknown[];
+  if (Array.isArray(body.rows)) return body.rows as unknown[];
+  if (Array.isArray(body.parcels)) return body.parcels as unknown[];
+  const nested = object(body.data);
+  if (Array.isArray(nested.data)) return nested.data as unknown[];
+  if (Object.keys(nested).length) return Object.values(nested);
+  const parcels = object(body.parcels);
+  if (Object.keys(parcels).length) return Object.values(parcels);
+  return null;
+}
+
+export interface ParcelListResult {
+  parcels: AmeexParcelApiInfo[];
+  /** Number of pages requested from Ameex; 0 when nothing was asked for. */
+  pages: number;
+  /** Why the list is empty or incomplete. Empty when the full list was received. */
+  error: string;
+}
+
+/**
+ * Fetch every parcel in the Ameex account from the documented Parcels/Json list
+ * endpoint: the same filters the Ameex dashboard sends, `all_data=1`, and paging
+ * until Ameex stops returning rows. Failures are reported rather than swallowed —
+ * a sandbox key, an expired key or an outage must never look like "no parcels".
+ */
+export async function fetchAllParcelsFromApi(): Promise<ParcelListResult> {
+  const config = credentials();
+  if (!config.apiId || !config.apiKey) return { parcels: [], pages: 0, error: 'Save your Ameex API ID and API key in Admin → Ameex first.' };
+  const redact = (message: string) => message.split(config.apiKey).join('[redacted]').split(config.apiId).join('[redacted]');
+  const pageSize = 1000;
+  const maxPages = 25;
+  const result: Record<string, AmeexParcelApiInfo> = {};
+  const rawRows: JsonObject[] = [];
+  let start = 0;
+  let pages = 0;
+  let total: number | null = null;
+  let error = '';
+
+  while (pages < maxPages) {
+    const form = new URLSearchParams({
+      'search[value]': '',
+      'search[regex]': 'false',
+      business: '',
+      team: '',
+      city: '',
+      situation: '',
+      statut: '',
+      statut_s: '',
+      type: '',
+      date_type: '',
+      'date[from]': '',
+      'date[to]': '',
+      all_data: '1',
+      start: String(start),
+      length: String(pageSize),
+    });
+    let response: Response;
+    try {
+      response = await fetch('https://api.ameex.app/customer/Delivery/Parcels/Json', {
+        method: 'POST',
+        headers: {
+          'C-Api-Id': config.apiId,
+          'C-Api-Key': config.apiKey,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: form.toString(),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(60_000),
+        redirect: 'error',
+      });
+    } catch {
+      error = 'Ameex did not respond while listing parcels. Try the sync again.';
+      break;
+    }
+
+    let payload: JsonObject;
+    try { payload = object(await response.json()); }
+    catch { error = `Ameex returned an unreadable parcel list (${response.status}).`; break; }
+
+    // Auth failures and sandbox-restricted endpoints answer with api.type = "error".
+    // The production list endpoint answers without any login wrapper, so a
+    // recognizable body must not be rejected for that.
+    const api = object(payload.api);
+    if (payload.login === 'error' || payload.login === 'failed' || api.type === 'error' || !response.ok) {
+      const message = typeof api.msg === 'string' && api.msg.trim() ? api.msg.trim() : `Ameex returned HTTP ${response.status} for the parcel list on this key.`;
+      error = redact(message);
+      break;
+    }
+
+    const body = api.type === 'success' ? api : payload;
+    const rows = parcelListRows(body) ?? parcelListRows(payload);
+    if (!rows) {
+      const fields = [...new Set([...Object.keys(payload), ...Object.keys(api)])].join(', ');
+      error = redact(`Ameex returned an unrecognized parcel list (fields: ${fields}), so nothing was imported.`);
+      break;
+    }
+    if (rawRows.length === 0) rawRows.push(...rows.slice(0, 1) as JsonObject[]);
+    pages++;
+    for (const row of rows) {
+      const parsed = parseParcelListRow(row);
+      if (parsed) result[parsed.code] = parsed;
+    }
+    if (total === null) {
+      const declared = Number(body.iTotalRecords ?? body.iTotalDisplayRecords ?? body.recordsTotal ?? body.recordsFiltered
+        ?? payload.iTotalRecords ?? payload.iTotalDisplayRecords ?? payload.recordsTotal ?? payload.recordsFiltered ?? NaN);
+      if (Number.isFinite(declared)) total = declared;
+    }
+    if (rows.length === 0) break;
+    start += rows.length;
+    if (total !== null && start >= total) break;
+    if (rows.length < pageSize && total === null) break;
+  }
+
+  if (!error && total !== null && total > 0 && Object.keys(result).length === 0) {
+    const fields = rawRows.length ? [...new Set(rawRows.flatMap(row => Object.keys(object(row))))].join(', ') : '';
+    error = redact(`Ameex says it holds ${total} parcels, but the list answered in columns this store cannot read${fields ? ` (fields: ${fields})` : ''}. No parcel was imported.`);
+  }
+  if (!error && total !== null && start < total) {
+    error = redact(`Ameex returned the first ${start} of ${total} parcels. Sync again to continue from there.`);
+  }
+  return { parcels: Object.values(result), pages, error };
 }
 
 export async function parcelsInfoForCodes(codes: string[]): Promise<Record<string, AmeexParcelApiInfo>> {

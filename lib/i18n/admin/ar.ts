@@ -1754,4 +1754,10 @@ export const ADMIN_AR: Record<string, string> = {
   "Selecting encryption updates the port. Use the settings supplied by your email host.": "اختيار التشفير يحدّث المنفذ. استخدم الإعدادات التي يقدمها مزود بريدك الإلكتروني.",
   "No encryption": "بدون تشفير",
   "No encryption: your mailbox password and email content are sent unencrypted. Your server must allow plaintext SMTP authentication.": "بدون تشفير: تُرسل كلمة مرور البريد ومحتوى الرسائل دون تشفير. يجب أن يسمح الخادم بمصادقة SMTP غير المشفرة.",
+  "Live sync could not read the full Ameex parcel list:": "تعذّرت قراءة قائمة الطرود الكاملة من أميكس:",
+  "parcels this store already knows were still refreshed from Ameex.": "تم تحديث الطرود التي يعرفها هذا المتجر من أميكس رغم ذلك.",
+  "Sandbox and test keys cannot list parcels — add codes with “Sync / Add codes”, or save a production Ameex key under Admin → Ameex.": "مفاتيح بيئة الاختبار لا تتيح قائمة الطرود — أضف الرموز عبر «مزامنة / إضافة رموز»، أو احفظ مفتاح أميكس الإنتاجي في Admin → Ameex.",
+  "Live sync pulled every parcel from Ameex:": "المزامنة الحيّة جلبت كل الطرود من أميكس:",
+  "parcels": "طرود",
+  "(the codes this store knows)": "(الرموز التي يعرفها هذا المتجر)",
 };

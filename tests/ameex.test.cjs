@@ -46,7 +46,12 @@ global.fetch = async (url, options) => {
   return Response.json({ login: 'success', api: { type: 'success', data: { code: `AMEEX-${addCalls}` } } });
 };
 function order(id, payment = 'Cash on Delivery', city = 'Marrakech') {
-  db.prepare(`INSERT INTO orders(id,customer_name,customer_email,customer_phone,placed_at,total,payment_method,shipping_address) VALUES(?,?,?,?,?,?,?,?)`).run(id, 'Test Receiver', 'test@example.com', '0600000000', '2026-10-12', 123.5, payment, JSON.stringify(['Test Receiver', '12 Test Street', city, 'Morocco']));
+  orderWithAddress(id, ['Test Receiver', '12 Test Street', city, 'Morocco'], payment);
+  const product = db.prepare('SELECT id FROM products LIMIT 1').get();
+  return product.id;
+}
+function orderWithAddress(id, addressLines, payment = 'Cash on Delivery') {
+  db.prepare(`INSERT INTO orders(id,customer_name,customer_email,customer_phone,placed_at,total,payment_method,shipping_address) VALUES(?,?,?,?,?,?,?,?)`).run(id, 'Test Receiver', 'test@example.com', '0600000000', '2026-10-12', 123.5, payment, JSON.stringify(addressLines));
   const product = db.prepare('SELECT id FROM products LIMIT 1').get();
   db.prepare('INSERT INTO order_items(order_id,product_id,title,price,qty) VALUES(?,?,?,?,?)').run(id, product.id, 'Test product', 123.5, 1);
   return product.id;
@@ -261,6 +266,181 @@ test('sender configuration and per-parcel sender override are sent to Ameex', as
   assert.equal((await service.acceptWithAmeex('AMEEX-SENDER-2')).ok, true);
   assert.equal(sent.get('sender'), 'Custom Store Profile');
   assert.equal(sent.get('expediteur'), 'Custom Store Profile');
+});
+
+test('addresses name several cities or carry a postal code and still resolve', () => {
+  const { resolveCity } = require('../lib/ameex/service.ts');
+  const cities = [
+    { id: '1', name: 'Marrakech' }, { id: '16', name: 'Oujda' }, { id: '80', name: 'Al Hoceima' },
+    { id: '84', name: 'Imzouren' }, { id: '475', name: 'Sidi Rahal-marrakech' }, { id: '533', name: 'AIN SFA-OUJDA' },
+  ];
+  // A postal code after the city name.
+  assert.equal(resolveCity(['Alaa Modar', 'LOT AMINE MILK N 18', 'Oujda, 60000', 'Morocco'], cities), '16');
+  // A commune and its province both match: the more specific, later line wins.
+  assert.equal(resolveCity(['Mohamad amin Asaidi', 'Imzouren', 'Al Hoceima', 'Morocco'], cities), '80');
+  // Punctuation inside a line is not an obstacle, and a longer city name beats a shorter one.
+  assert.equal(resolveCity(['Tester', 'Sidi Rahal Marrakech', 'Morocco'], cities), '475');
+  assert.equal(resolveCity(['Tester', 'abwab marrakech', 'Marrakech', 'Morocco'], cities), '1');
+  assert.equal(resolveCity(['Tester', 'Somewhere unknown', 'Morocco'], cities), '');
+});
+test('an address naming a commune and its province is accepted without a manual city', async () => {
+  const base = global.fetch;
+  global.fetch = async (url, options) => {
+    if (String(url).endsWith('/Cities')) return Response.json({ login: 'success', api: { type: 'success', cities: { 1: { id: 1, name: 'Marrakech' }, 80: { id: 80, name: 'Al Hoceima' }, 84: { id: 84, name: 'Imzouren' } } } });
+    return base(url, options);
+  };
+  try {
+    orderWithAddress('AMEEX-CITY-1', ['Mohamad amin Asaidi', 'Imzouren ', 'Al Hoceima', 'Morocco']);
+    assert.equal((await service.acceptWithAmeex('AMEEX-CITY-1')).ok, true);
+    assert.equal(sent.get('city'), '80');
+    assert.equal(service.getParcel('AMEEX-CITY-1').state, 'created');
+  } finally { global.fetch = base; }
+});
+test('a saved parcel code that Ameex no longer has is created again on acceptance', async () => {
+  order('AMEEX-STALE-1');
+  db.prepare("UPDATE orders SET carrier='Ameex',tracking_number='SBX-GONE1' WHERE id='AMEEX-STALE-1'").run();
+  db.prepare("INSERT INTO ameex_parcels(order_id,city,code,state,updated_at) VALUES('AMEEX-STALE-1','1','SBX-GONE1','created','2026-10-12T00:00:00.000Z')").run();
+  const base = global.fetch;
+  global.fetch = async (url, options) => {
+    if (String(url).endsWith('/Parcels/MassInfo')) return Response.json({ login: 'success', api: { type: 'success', parcels: {} } });
+    return base(url, options);
+  };
+  const before = addCalls;
+  try {
+    assert.equal((await service.acceptWithAmeex('AMEEX-STALE-1')).ok, true);
+    assert.equal(addCalls - before, 1, 'A parcel Ameex lost must be created again');
+    const saved = queries.getOrder('AMEEX-STALE-1');
+    assert.equal(saved.status, 'processing');
+    assert.equal(saved.trackingNumber, service.getParcel('AMEEX-STALE-1').code);
+    assert.notEqual(saved.trackingNumber, 'SBX-GONE1');
+  } finally { global.fetch = base; }
+});
+test('a saved code belonging to another order blocks acceptance instead of duplicating it', async () => {
+  order('AMEEX-MISMATCH-1');
+  db.prepare("UPDATE orders SET carrier='Ameex',tracking_number='SBX-OTHER1' WHERE id='AMEEX-MISMATCH-1'").run();
+  db.prepare("INSERT INTO ameex_parcels(order_id,city,code,state,updated_at) VALUES('AMEEX-MISMATCH-1','1','SBX-OTHER1','created','2026-10-12T00:00:00.000Z')").run();
+  const base = global.fetch;
+  global.fetch = async (url, options) => {
+    if (String(url).endsWith('/Parcels/MassInfo')) return Response.json({ login: 'success', api: { type: 'success', parcels: { 'SBX-OTHER1': { code: 'SBX-OTHER1', order_num: 'SOMEONE-ELSE' } } } });
+    return base(url, options);
+  };
+  const before = addCalls;
+  try {
+    await assert.rejects(service.acceptWithAmeex('AMEEX-MISMATCH-1'), /belongs to another order/);
+    assert.equal(addCalls, before);
+    assert.equal(queries.getOrder('AMEEX-MISMATCH-1').status, 'pending');
+  } finally { global.fetch = base; }
+});
+test('a verified existing parcel is reused and an unreachable check never duplicates it', async () => {
+  order('AMEEX-KEPT-1');
+  db.prepare("UPDATE orders SET carrier='Ameex',tracking_number='SBX-KEEP1' WHERE id='AMEEX-KEPT-1'").run();
+  db.prepare("INSERT INTO ameex_parcels(order_id,city,code,state,updated_at) VALUES('AMEEX-KEPT-1','1','SBX-KEEP1','created','2026-10-12T00:00:00.000Z')").run();
+  order('AMEEX-KEPT-2');
+  db.prepare("UPDATE orders SET carrier='Ameex',tracking_number='SBX-KEEP2' WHERE id='AMEEX-KEPT-2'").run();
+  db.prepare("INSERT INTO ameex_parcels(order_id,city,code,state,updated_at) VALUES('AMEEX-KEPT-2','1','SBX-KEEP2','created','2026-10-12T00:00:00.000Z')").run();
+  const base = global.fetch;
+  const before = addCalls;
+  try {
+    global.fetch = async (url, options) => {
+      if (String(url).endsWith('/Parcels/MassInfo')) return Response.json({ login: 'success', api: { type: 'success', parcels: { 'SBX-KEEP1': { code: 'SBX-KEEP1', order_num: 'AMEEX-KEPT-1' } } } });
+      return base(url, options);
+    };
+    assert.equal((await service.acceptWithAmeex('AMEEX-KEPT-1')).ok, true);
+    assert.equal(queries.getOrder('AMEEX-KEPT-1').trackingNumber, 'SBX-KEEP1');
+
+    global.fetch = async (url, options) => {
+      if (String(url).endsWith('/Parcels/MassInfo')) throw new Error('offline');
+      return base(url, options);
+    };
+    assert.equal((await service.acceptWithAmeex('AMEEX-KEPT-2')).ok, true);
+    assert.equal(queries.getOrder('AMEEX-KEPT-2').trackingNumber, 'SBX-KEEP2');
+  } finally { global.fetch = base; }
+  assert.equal(addCalls, before);
+});
+
+test('the live parcel list reports what Ameex says instead of looking empty', async () => {
+  const { fetchAllParcelsFromApi } = require('../lib/ameex/order-tracking.ts');
+  const base = global.fetch;
+  try {
+    global.fetch = async () => Response.json({ login: 'success', api: { type: 'error', msg: 'This endpoint is not available in the sandbox.' } });
+    const listed = await fetchAllParcelsFromApi();
+    assert.equal(listed.parcels.length, 0);
+    assert.match(listed.error, /not available in the sandbox/);
+
+    global.fetch = async () => Response.json({ login: 'error', api: { type: 'error', msg: 'Invalid key secret-test-key for 12345' } });
+    const rejected = await fetchAllParcelsFromApi();
+    assert.equal(rejected.parcels.length, 0);
+    assert.equal(rejected.error.includes('secret-test-key'), false, 'the API key must never be echoed back');
+    assert.equal(rejected.error.includes('12345'), false, 'the API id must never be echoed back');
+
+    global.fetch = async () => { throw new Error('offline'); };
+    assert.match((await fetchAllParcelsFromApi()).error, /did not respond/);
+  } finally { global.fetch = base; }
+});
+test('the live parcel list imports every row Ameex returns and stops at the total', async () => {
+  const { fetchAllParcelsFromApi } = require('../lib/ameex/order-tracking.ts');
+  const base = global.fetch;
+  let calls = 0;
+  try {
+    global.fetch = async (url, options) => {
+      calls++;
+      assert.equal(url, 'https://api.ameex.app/customer/Delivery/Parcels/Json');
+      const form = new URLSearchParams(options.body);
+      assert.equal(form.get('all_data'), '1');
+      const rows = Number(form.get('start')) === 0
+        ? [
+            { code: 'SBX-AAAA1111', statut: 1, statut_name: 'Nouveau Colis', receiver: 'A', order_num: 'NS-LIST-1', cod: '290.00' },
+            { colis_code: 'SBX-BBBB2222', status: '10', destinataire: 'B', commande: 'NS-LIST-2' },
+          ]
+        : [];
+      return Response.json({ login: 'success', api: { type: 'success', data: rows, recordsTotal: 2, recordsFiltered: 2 } });
+    };
+    const listed = await fetchAllParcelsFromApi();
+    assert.equal(listed.error, '');
+    assert.equal(listed.parcels.length, 2);
+    const first = listed.parcels.find(p => p.code === 'SBX-AAAA1111');
+    assert.equal(first.statut, '1');
+    assert.equal(first.statut_name, 'Nouveau Colis');
+    assert.equal(first.cod, '290.00');
+    const second = listed.parcels.find(p => p.code === 'SBX-BBBB2222');
+    assert.equal(second.statut, '10');
+    assert.equal(second.receiver, 'B');
+    assert.equal(second.order_num, 'NS-LIST-2');
+    assert.equal(calls, 1, 'recordsTotal was reached, so no extra page is requested');
+  } finally { global.fetch = base; }
+});
+
+test('the production parcel list answers in the old DataTables shape and is accepted', async () => {
+  const { fetchAllParcelsFromApi } = require('../lib/ameex/order-tracking.ts');
+  const base = global.fetch;
+  let calls = 0;
+  try {
+    // An empty production account: raw DataTables body, no login/api wrapper.
+    global.fetch = async (url, options) => {
+      calls++;
+      const form = new URLSearchParams(options.body);
+      return Response.json({ draw: 0, iTotalRecords: 2, iTotalDisplayRecords: '2', aaData: Number(form.get('start')) === 0
+        ? [
+            { DT_RowId: 'row_1', code: 'MRK0824B2LP5041691', statut: '3', statut_name: 'En ramassage', receiver: 'Chef', cod: '450', order_num: 'NS-0001', city_name: 'Rabat' },
+            { DT_RowId: 'row_2', colis_code: 'MRK0824B2LP5041692', statut: '10', destinataire: 'Amal', commande: 'NS-0002' },
+          ]
+        : [] });
+    };
+    const listed = await fetchAllParcelsFromApi();
+    assert.equal(listed.error, '');
+    assert.equal(listed.pages, 1, 'the declared total was reached, so no extra page is requested');
+    assert.equal(calls, 1, 'the declared total was reached, so no extra page is requested');
+    assert.equal(listed.parcels.length, 2);
+    assert.equal(listed.parcels.find(p => p.code === 'MRK0824B2LP5041691').statut_name, 'En ramassage');
+    assert.equal(listed.parcels.find(p => p.code === 'MRK0824B2LP5041692').order_num, 'NS-0002');
+
+    // A production body whose columns carry no parcel code at all must say so.
+    global.fetch = async () => Response.json({ draw: 0, iTotalRecords: 1, iTotalDisplayRecords: '1', aaData: [{ DT_RowId: 'row_1', note: 'mystery row' }] });
+    const unreadable = await fetchAllParcelsFromApi();
+    assert.equal(unreadable.parcels.length, 0);
+    assert.match(unreadable.error, /columns this store cannot read/);
+    assert.match(unreadable.error, /DT_RowId.*note|note.*DT_RowId/);
+  } finally { global.fetch = base; }
 });
 
 after(() => { global.fetch = originalFetch; db.close(); globalThis.__novashopDb = null; fs.rmSync(folder, { recursive: true, force: true }); });

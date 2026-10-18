@@ -16,6 +16,7 @@ import {
   type Column,
 } from '@/components/admin/ui/AdminUI';
 import { orderStatusView } from '@/lib/ameex/order-status';
+import { OrderItemsPeek } from '@/components/admin/orders/OrderItemsPeek';
 import { orderItemCount, type Order, type OrderStatus } from '@/lib/orders';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -175,7 +176,8 @@ export default function AdminOrdersPage() {
       header: 'Items',
       sortValue: (order) => orderItemCount(order),
       hideOnMobile: true,
-      render: (order) => orderItemCount(order),
+      className: 'cursor-help',
+      render: (order) => <OrderItemsPeek order={order} count={orderItemCount(order)} />,
     },
     {
       key: 'status',

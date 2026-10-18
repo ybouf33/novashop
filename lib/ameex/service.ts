@@ -99,20 +99,82 @@ export function saveParcelDetails(id: string, city: string, comment: string, sen
 }
 export async function cities() { return citiesFromResponse(await requestAmeex(credentials(), 'Cities')); }
 
+const normalizeCityText = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const cityTokens = (value: string) => normalizeCityText(value).split(/[^a-z0-9]+/).filter(Boolean);
+
+/**
+ * Pick the Ameex delivery city that best matches a checkout address.
+ *
+ * Checkout addresses are free-form: a line can carry the city on its own
+ * ("Imzouren"), with a postal code ("Oujda, 60000"), and more than one line can
+ * name a real Ameex city (a commune and its province). Requiring a single exact
+ * match left those orders without a parcel, so the strongest match wins instead:
+ * an exact line first, then a line that starts with the city followed by digits,
+ * and between equal candidates the later address line and the longer, more
+ * specific city name. The merchant can still override the city in Admin → Ameex.
+ */
+export function resolveCity(address: string[], availableCities: { id: string; name: string }[]): string {
+  const lines = address.map(normalizeCityText);
+  const candidates: { id: string; score: number; line: number; length: number }[] = [];
+  for (const city of availableCities) {
+    const name = normalizeCityText(city.name);
+    const expected = cityTokens(city.name);
+    if (!name || !expected.length) continue;
+    lines.forEach((line, index) => {
+      const actual = cityTokens(line);
+      if (!actual.length) return;
+      const sameWords = actual.length === expected.length && expected.every((word, position) => actual[position] === word);
+      const postalSuffix = !sameWords && actual.length > expected.length
+        && expected.every((word, position) => actual[position] === word)
+        && actual.slice(expected.length).every(word => /^\d+$/.test(word));
+      const score = line === name || sameWords ? 3 : postalSuffix ? 2 : 0;
+      if (score) candidates.push({ id: city.id, score, line: index, length: name.length });
+    });
+  }
+  const best = candidates.sort((a, b) => b.score - a.score || b.line - a.line || b.length - a.length || Number(a.id) - Number(b.id))[0];
+  return best ? best.id : '';
+}
+
+/**
+ * Ameex's answer about a saved parcel code: it is still there for this order,
+ * it no longer exists, it belongs to another order, or it could not be checked.
+ * Sandbox parcels and parcels deleted in Ameex disappear, and accepting against
+ * a code Ameex does not have would ship an order with a tracking number that
+ * never existed.
+ */
+async function remoteParcelStatus(code: string, orderId: string): Promise<'present' | 'missing' | 'mismatch' | 'unknown'> {
+  try {
+    const info = await requestAmeex(credentials(), 'Parcels/MassInfo', { codes: code });
+    const remote = object(object(info.parcels)[code]);
+    if (remote.code == null || String(remote.code).trim() === '') return 'missing';
+    const owner = typeof remote.order_num === 'string' ? remote.order_num.trim() : '';
+    return owner && owner !== orderId ? 'mismatch' : 'present';
+  } catch { return 'unknown'; }
+}
+
 export async function acceptWithAmeex(id: string) {
   const config = credentials();
-  const existing = getParcel(id);
+  let existing = getParcel(id);
   // A previously submitted request must be resolved even if the integration is later disabled.
   if (!config.enabled && !existing?.code && !['creating', 'uncertain'].includes(existing?.state || '')) return acceptOrder(id);
   const order = getOrder(id);
   if (!order) throw new AmeexError('Order not found.');
   if (order.status !== 'pending') return { ok: false as const, error: `Order is already ${order.status}.` };
   if (existing && ['creating', 'uncertain'].includes(existing.state)) throw new AmeexError('This request needs verification. Open Admin → Ameex and link the existing parcel before accepting again.');
+  if (existing?.code) {
+    // The saved code is only trusted while Ameex still has it for this order.
+    const status = await remoteParcelStatus(existing.code, id);
+    if (status === 'mismatch') throw new AmeexError('The saved Ameex parcel belongs to another order. Reconcile it in Admin → Ameex before accepting this order.');
+    if (status === 'missing') {
+      const connection = db();
+      connection.prepare("UPDATE ameex_parcels SET state='failed',code='',error='Ameex no longer has this parcel, so a new one will be created.',updated_at=? WHERE order_id=?").run(new Date().toISOString(), id);
+      connection.prepare("UPDATE orders SET carrier='',tracking_number='' WHERE id=? AND tracking_number=?").run(id, existing.code);
+      existing = getParcel(id);
+    }
+  }
   if (!existing?.code) {
     const availableCities = await cities();
-    const normalize = (s: string) => s.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const matches = availableCities.filter(c => order.shippingAddress.some(line => normalize(line) === normalize(c.name)));
-    const city = existing?.city || (matches.length === 1 ? matches[0].id : '');
+    const city = existing?.city || resolveCity(order.shippingAddress, availableCities);
     if (!availableCities.some(c => c.id === city)) throw new AmeexError('Choose an Ameex delivery city in Admin → Ameex before accepting this order.');
     if (!order.customer.name.trim() || !order.customer.phone.trim() || !order.shippingAddress.some(line => line.trim())) throw new AmeexError('Receiver, phone and shipping address are required for Ameex.');
     const cod = /^(cash on delivery|cod)$/i.test(order.paymentMethod.trim()) ? order.total : 0;

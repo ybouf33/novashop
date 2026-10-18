@@ -16,20 +16,21 @@ import type { AmeexParcelApiInfo } from '@/lib/ameex/order-tracking';
 
 type Parcel = { order_id: string; city: string; comment: string; state: string; code: string; error: string; updated_at: string; sender?: string };
 type City = { id: string; name: string };
+type SyncInfo = { source: 'all' | 'known-codes' | 'none'; requested: number; received: number; error: string };
 
-async function api(action: string, fields?: Record<string, unknown>, params?: Record<string, string>) {
-  let url = '/api/admin/ameex';
-  if (fields) {
-    url = '/api/admin/ameex';
-  } else {
-    const q = new URLSearchParams({ action, ...params });
-    url = `/api/admin/ameex?${q.toString()}`;
-  }
-  const response = await fetch(url, fields ? {
+async function api(action: string, fields?: Record<string, unknown>) {
+  const response = await fetch(fields ? '/api/admin/ameex' : `/api/admin/ameex?action=${encodeURIComponent(action)}`, fields ? {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...fields }),
   } : { cache: 'no-store' });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Ameex request failed.');
+  return data;
+}
+async function apiDashboard(fresh = false) {
+  const url = fresh ? '/api/admin/ameex?fresh=1' : '/api/admin/ameex';
+  const response = await fetch(url, { cache: 'no-store' });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Could not load Ameex dashboard.');
   return data;
 }
 
@@ -48,6 +49,7 @@ export default function AmeexPage() {
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncSuccess, setSyncSuccess] = useState('');
   const [syncError, setSyncError] = useState('');
+  const [syncInfo, setSyncInfo] = useState<SyncInfo | null>(null);
 
   const [cities, setCities] = useState<City[]>([]);
   const [statuses, setStatuses] = useState<unknown>(null);
@@ -63,11 +65,12 @@ export default function AmeexPage() {
   const load = useCallback(async (fresh = false) => {
     setBusy(true); setError('');
     try {
-      const data = await api('dashboard', undefined, fresh ? { fresh: '1' } : undefined);
+      const data = await apiDashboard(fresh);
       setOrders(data.orders || []);
       setParcels(data.parcels || []);
       setApiParcels(data.apiParcels || []);
       if (data.syncedAt) setSyncedAt(data.syncedAt);
+      setSyncInfo(data.sync ?? null);
       setLoaded(true);
       if (data.settings?.hasApiKey) {
         const results = await Promise.allSettled([api('cities'), api('statuses')]);
@@ -186,6 +189,19 @@ export default function AmeexPage() {
             </button>
           </div>
         </div>
+
+        {syncInfo && (
+          <p
+            role="status"
+            className={`mt-4 rounded-xl p-3 text-sm ${syncInfo.error ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`}
+          >
+            {syncInfo.error
+              ? `${at("Live sync could not read the full Ameex parcel list:")} ${syncInfo.error} ${syncInfo.received > 0
+                  ? `${syncInfo.received} ${at("parcels this store already knows were still refreshed from Ameex.")}`
+                  : at("Sandbox and test keys cannot list parcels — add codes with “Sync / Add codes”, or save a production Ameex key under Admin → Ameex.")}`
+              : `${at("Live sync pulled every parcel from Ameex:")} ${syncInfo.received} ${at("parcels")}${syncInfo.source === 'known-codes' ? ` ${at("(the codes this store knows)")}` : ''} · ${syncedAt ? new Date(syncedAt).toLocaleTimeString() : ''}`}
+          </p>
+        )}
 
         {viewMode === 'orders' && (
           <>

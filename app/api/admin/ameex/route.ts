@@ -1,4 +1,4 @@
-import { trackingForOrders, trackingForCodes, parcelsInfoForCodes, syncParcelsWithOrders, orderParcelCode, type AmeexParcelApiInfo } from '@/lib/ameex/order-tracking';
+import { trackingForOrders, trackingForCodes, parcelsInfoForCodes, syncParcelsWithOrders, fetchAllParcelsFromApi, orderParcelCode, type AmeexParcelApiInfo } from '@/lib/ameex/order-tracking';
 import { NextResponse } from 'next/server';
 import { getAdminSessionUser } from '@/lib/db/admin-session';
 import { listOrders } from '@/lib/db/queries';
@@ -19,10 +19,32 @@ export async function GET(request: Request) {
 
     const fresh = url.searchParams.get('fresh') === '1' || url.searchParams.get('fresh') === 'true';
     const creds = credentials();
-    const knownCodes = allKnownParcelCodes();
     let apiParcelsMap: Record<string, AmeexParcelApiInfo> = {};
+    const knownCodes = creds.apiId && creds.apiKey ? allKnownParcelCodes() : [];
+    let sync: { source: 'all' | 'known-codes' | 'none'; requested: number; received: number; error: string } | undefined;
     if (creds.apiId && creds.apiKey) {
-      apiParcelsMap = await parcelsInfoForCodes(knownCodes);
+      if (fresh) {
+        // A live sync lists every parcel in the Ameex account (Parcels/Json) and then
+        // refreshes the codes this store already knows about through MassInfo, which
+        // every key — sandbox or production — supports.
+        const listed = await fetchAllParcelsFromApi();
+        for (const parcel of listed.parcels) apiParcelsMap[parcel.code] = parcel;
+        const fromMassInfo = knownCodes.length > 0 ? await parcelsInfoForCodes(knownCodes) : {};
+        for (const [code, info] of Object.entries(fromMassInfo)) {
+          if (!apiParcelsMap[code]) apiParcelsMap[code] = info;
+        }
+        // Persist all newly discovered codes so future syncs know about them
+        const allCodes = Object.keys(apiParcelsMap);
+        if (allCodes.length > 0) saveExternalParcelCodes(allCodes);
+        sync = {
+          source: listed.parcels.length > 0 ? 'all' : allCodes.length > 0 ? 'known-codes' : 'none',
+          requested: knownCodes.length,
+          received: allCodes.length,
+          error: listed.error,
+        };
+      } else if (knownCodes.length > 0) {
+        apiParcelsMap = await parcelsInfoForCodes(knownCodes);
+      }
       if (Object.keys(apiParcelsMap).length > 0) {
         syncParcelsWithOrders(apiParcelsMap);
       }
@@ -45,6 +67,7 @@ export async function GET(request: Request) {
       }),
       apiParcels,
       knownCodesCount: knownCodes.length,
+      sync,
       syncedAt: new Date().toISOString(),
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) { return failure(error); }
