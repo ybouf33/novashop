@@ -32,7 +32,10 @@ export async function requestAmeex(credentials: { apiId: string; apiKey: string 
   if (!response.ok || data.login !== 'success' || api.type !== 'success') {
     let message = typeof api.msg === 'string' && api.msg ? api.msg : 'Ameex rejected the request. Check your credentials and parcel details.';
     if (/choisir l['’]exp[eé]diteur/i.test(message)) {
-      message = "Veuillez choisir l'expéditeur : Dans votre compte Ameex (ameex.app), vérifiez que vous avez créé un profil expéditeur et défini un expéditeur par défaut, ou indiquez votre nom/identifiant d'expéditeur dans Admin → Ameex → Paramètres.";
+      message = "Veuillez choisir l'expéditeur : le serveur indique automatiquement votre identifiant d'expéditeur (champ « business »). Si cette erreur persiste, vérifiez que votre profil expéditeur existe et est défini par défaut dans votre espace client Ameex (ameex.app), ou indiquez le nom/identifiant d'expéditeur dans Admin → Ameex → Paramètres.";
+    }
+    if (/crbt.*obligatoire/i.test(message)) {
+      message = 'Ameex exige un montant COD (CRBT) valide : renseignez le total de la commande ou réglez son mode de paiement avant l’acceptation.';
     }
     throw new AmeexError(message.split(credentials.apiKey).join('[redacted]').split(credentials.apiId).join('[redacted]'));
   }

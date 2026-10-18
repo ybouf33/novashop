@@ -258,12 +258,14 @@ test('sender configuration and per-parcel sender override are sent to Ameex', as
 
   order('AMEEX-SENDER-1');
   assert.equal((await service.acceptWithAmeex('AMEEX-SENDER-1')).ok, true);
+  assert.equal(sent.get('business'), '12345', 'the business/account id selects the expéditeur');
   assert.equal(sent.get('sender'), 'Global Brand');
   assert.equal(sent.get('expediteur'), 'Global Brand');
 
   order('AMEEX-SENDER-2');
   service.saveParcelDetails('AMEEX-SENDER-2', '1', 'Specific courier note', 'Custom Store Profile');
   assert.equal((await service.acceptWithAmeex('AMEEX-SENDER-2')).ok, true);
+  assert.equal(sent.get('business'), '12345');
   assert.equal(sent.get('sender'), 'Custom Store Profile');
   assert.equal(sent.get('expediteur'), 'Custom Store Profile');
 });

@@ -187,16 +187,22 @@ export async function acceptWithAmeex(id: string) {
     try {
       const parcelSender = (existing?.sender || config.sender || '').trim();
       const payload: Record<string, string> = {
-        type: 'SIMPLE', receiver: order.customer.name, phone: order.customer.phone, city,
+        type: 'SIMPLE',
+        // Ameex picks the expéditeur from `business` — the sender/business id on
+        // the account (here the API id itself). Without it every submission is
+        // refused with « Veuillez choisir l'expéditeur », whatever sender
+        // fields accompany it.
+        business: config.apiId,
+        receiver: order.customer.name, phone: order.customer.phone, city,
         cod: cod.toFixed(2), address: order.shippingAddress.filter(Boolean).join(', '),
         product: order.items.map(item => `${item.title}${item.variant ? ` (${item.variant})` : ''} × ${item.qty}`).join('; '),
         comment: existing?.comment || '', order_num: order.id,
       };
       if (parcelSender) {
+        // A store-set sender name labels the parcel; Ameex keeps its own
+        // business profile as the expéditeur either way.
         payload.sender = parcelSender;
         payload.expediteur = parcelSender;
-        payload.id_expediteur = parcelSender;
-        payload.sender_id = parcelSender;
       }
       const result = await requestAmeex(config, 'Parcels/Action/Type/Add', payload);
       const code = parcelCode(result);
