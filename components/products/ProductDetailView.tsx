@@ -84,7 +84,7 @@ export function ProductDetailView({
   const [color, setColor] = useState(product.colors[0]?.name ?? '');
   const [size, setSize] = useState(product.sizes[0] ?? '');
   const [qty, setQty] = useState(1);
-  const [tab, setTab] = useState<TabKey>('description');
+  const [tab, setTab] = useState<TabKey>('reviews');
 
   // Live reviews state & modal
   const [reviewsList, setReviewsList] = useState<ReviewItem[]>([]);
