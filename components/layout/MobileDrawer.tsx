@@ -10,10 +10,11 @@ import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronRight, Headphones, LifeBuoy, MapPinned, Truck, X } from 'lucide-react';
+import { ChevronRight, Headphones, LifeBuoy, Truck, X } from 'lucide-react';
 import { NAV_ITEMS, USER_ITEMS, resolveActiveHref } from './Sidebar';
 import { GuestPrompt } from './UserMenu';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { ThemeToggle } from './ThemeToggle';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useT } from '@/context/LocaleContext';
@@ -226,8 +227,12 @@ export function MobileDrawer({ open, onClose }: MobileDrawerProps) {
             </div>
 
             <div className="space-y-3 border-t border-slate-100 p-4 pb-safe">
-              {/* Language lives here on phones: the navbar switcher is `sm:flex`. */}
-              <LanguageSwitcher className="w-full" />
+              {/* Language and theme live here on phones: the navbar shows them
+                  only from `sm` up so the top bar stays uncluttered. */}
+              <div className="flex items-center gap-2">
+                <LanguageSwitcher className="min-w-0 flex-1" />
+                <ThemeToggle />
+              </div>
               <Link
                 href="/deals"
                 onClick={onClose}

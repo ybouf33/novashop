@@ -32,7 +32,8 @@ export const LOCALES: LocaleDef[] = [
   { code: 'ar', label: 'Arabic', nativeLabel: 'العربية', dir: 'rtl', short: 'ع', currency: 'USD' },
 ];
 
-export const DEFAULT_LOCALE = 'en';
+/** First-visit default: the store opens in Arabic; visitors can switch freely. */
+export const DEFAULT_LOCALE = 'ar';
 
 export const LOCALE_CODES = LOCALES.map((locale) => locale.code);
 

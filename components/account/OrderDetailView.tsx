@@ -59,7 +59,7 @@ export function OrderDetailView({ order }: { order: Order }) {
         {/* Left column */}
         <div className="space-y-5">
           {/* Timeline */}
-          {order.ameexTracking ? <div className="space-y-3"><DeliveryProgress tracking={order.ameexTracking} /><Link href={`/track?ref=${encodeURIComponent(order.id)}`} className="inline-flex text-sm font-bold text-purple-600">Refresh shipment tracking</Link></div> : <section className="rounded-3xl border border-slate-100 bg-white p-4 sm:p-5">
+          {order.ameexTracking ? <div className="space-y-3"><DeliveryProgress tracking={order.ameexTracking} order={order} /><Link href={`/track?ref=${encodeURIComponent(order.id)}`} className="inline-flex text-sm font-bold text-purple-600">Refresh shipment tracking</Link></div> : <section className="rounded-3xl border border-slate-100 bg-white p-4 sm:p-5">
             <h2 className="mb-4 text-sm font-black tracking-tight text-slate-900">
               {t('order.deliveryProgress')}
             </h2>

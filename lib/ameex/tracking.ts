@@ -36,6 +36,35 @@ const string = (value: unknown) => typeof value === 'string' ? value.trim() : ''
 export function deliveryStatus(status: string, providerLabel = '') {
   return STATUS[status] || { label: providerLabel || status.replaceAll('_', ' ').toLowerCase() || 'Status unavailable', description: 'Latest update reported by Ameex. See the shipment history for details.', stage: null, tone: 'slate' as StatusTone };
 }
+/**
+ * Parcels listed by `Parcels/Json` identify their status differently per
+ * account: numeric codes, Ameex status keys (`DELIVERED`, `NEW_PARCEL`, …) or
+ * only the French label. Resolve all three into one of the store's status
+ * families so filters, counters and colors agree everywhere.
+ */
+export type ParcelStatutKind = 'delivered' | 'new' | 'returned' | 'transit' | 'unknown';
+
+export function parcelStatutKind(statut: string, statutName = ''): ParcelStatutKind {
+  const code = statut.trim();
+  const name = statutName.toLowerCase();
+  if (/^(DELIVERED|LIVRE)$/i.test(code) || code === '10' || /livr|deliv/.test(name)) return 'delivered';
+  if (/^(NEW_PARCEL|DRAFT)$/i.test(code) || code === '1' || /nouveau|\bnew\b/.test(name)) return 'new';
+  if (/^(RETURNED|CANCELED|CANCELED_TEAM|REFUSED)$/i.test(code) || ['9', '11'].includes(code) || /retour|annul|return|cancel/.test(name)) return 'returned';
+  if (!code && !name) return 'unknown';
+  return 'transit';
+}
+
+export function parcelStatutTone(statut: string, statutName = ''): StatusTone {
+  const kind = parcelStatutKind(statut, statutName);
+  switch (kind) {
+    case 'delivered': return 'emerald';
+    case 'new': return 'purple';
+    case 'returned': return 'rose';
+    case 'unknown': return 'slate';
+    default: return STATUS[statut.trim().toUpperCase()]?.tone || 'sky';
+  }
+}
+
 export function normalizeTracking(code: string, rows: unknown, sandbox = false, checkedAt = new Date().toISOString()): DeliveryTracking {
   const events = (Array.isArray(rows) ? rows : Object.values(object(rows))).map(object).filter(row => string(row.statut)).map(row => {
     const status = string(row.statut);

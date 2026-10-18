@@ -445,4 +445,19 @@ test('the production parcel list answers in the old DataTables shape and is acce
   } finally { global.fetch = base; }
 });
 
+test('parcel list statuses map onto the shared status colors', () => {
+  const { parcelStatutTone } = require('../lib/ameex/tracking.ts');
+  assert.equal(parcelStatutTone('DELIVERED', ''), 'emerald', 'Ameex status keys map directly');
+  assert.equal(parcelStatutTone('NEW_PARCEL', ''), 'purple');
+  assert.equal(parcelStatutTone('RETURNED', ''), 'rose');
+  assert.equal(parcelStatutTone('PICKED_UP', ''), 'sky');
+  assert.equal(parcelStatutTone('10', 'Livré'), 'emerald', 'the numeric delivered code is green');
+  assert.equal(parcelStatutTone('', 'Livré'), 'emerald');
+  assert.equal(parcelStatutTone('1', ''), 'purple', 'new parcels use the new-parcel tone');
+  assert.equal(parcelStatutTone('9', 'Retourné'), 'rose', 'returns are red');
+  assert.equal(parcelStatutTone('11', 'Annulé'), 'rose');
+  assert.equal(parcelStatutTone('3', 'En ramassage'), 'sky', 'anything else is in transit');
+  assert.equal(parcelStatutTone('', ''), 'slate', 'no status is neutral');
+});
+
 after(() => { global.fetch = originalFetch; db.close(); globalThis.__novashopDb = null; fs.rmSync(folder, { recursive: true, force: true }); });

@@ -155,6 +155,8 @@ export const ADMIN_AR: Record<string, string> = {
   "Message": "الرسالة",
   "Subject": "الموضوع",
   "Recipient": "المستلم",
+  "Products in this order": "المنتجات داخل هذا الطلب",
+  "Statut inconnu": "حالة غير معروفة",
   "Username": "اسم المستخدم",
   "Password": "كلمة المرور",
   "Confirm password": "تأكيد كلمة المرور",

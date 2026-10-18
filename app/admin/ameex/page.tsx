@@ -4,15 +4,17 @@ import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Layers, Package, Plus, RefreshCw, Search, Truck, X } from 'lucide-react';
+import { Package, Plus, RefreshCw, Search, Truck, X } from 'lucide-react';
 import { AdminCard, AdminPageHeader, StatCard, adminButton, adminInput } from '@/components/admin/ui/AdminUI';
 import { AmeexSettings } from '@/components/admin/ameex/AmeexSettings';
 import { ORDER_STATUS_META, type Order } from '@/lib/orders';
 import { DeliveryProgress } from '@/components/shared/DeliveryProgress';
+import { OrderItemsFloating, usePeekPosition } from '@/components/shared/OrderItemsFloating';
 import { StatusPill } from '@/components/ui/StatusPill';
-import { deliveryStatus, type DeliveryTracking } from '@/lib/ameex/tracking';
+import { deliveryStatus, parcelStatutKind, parcelStatutTone, type DeliveryTracking } from '@/lib/ameex/tracking';
 import { object } from '@/lib/ameex/client';
 import type { AmeexParcelApiInfo } from '@/lib/ameex/order-tracking';
+import { cn } from '@/lib/utils';
 
 type Parcel = { order_id: string; city: string; comment: string; state: string; code: string; error: string; updated_at: string; sender?: string };
 type City = { id: string; name: string };
@@ -107,11 +109,11 @@ export default function AmeexPage() {
     const q = query.toLowerCase();
     const matches = `${p.code} ${p.receiver || ''} ${p.phone || ''} ${p.city_name || ''} ${p.order_num || ''} ${p.statut_name || ''} ${p.address || ''}`.toLowerCase().includes(q);
     if (!matches) return false;
-    const s = String(p.statut || '');
-    if (apiFilter === 'delivered') return s === '10' || /livr/i.test(p.statut_name || '');
-    if (apiFilter === 'new') return s === '1' || /nouveau/i.test(p.statut_name || '');
-    if (apiFilter === 'progress') return !['1', '10', '9', '11'].includes(s) && !/livr|nouveau|retour|annul/i.test(p.statut_name || '');
-    if (apiFilter === 'other') return ['9', '11'].includes(s) || /retour|annul/i.test(p.statut_name || '');
+    const kind = parcelStatutKind(p.statut, p.statut_name);
+    if (apiFilter === 'delivered') return kind === 'delivered';
+    if (apiFilter === 'new') return kind === 'new';
+    if (apiFilter === 'progress') return kind === 'transit';
+    if (apiFilter === 'other') return kind === 'returned';
     return true;
   });
 
@@ -132,8 +134,8 @@ export default function AmeexPage() {
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard label={at("All store orders")} value={String(orders.length)} icon={Package} hint={at("Orders placed in store")} />
       <StatCard label={at("Ameex parcels (API)")} value={String(apiParcels.length)} icon={Truck} hint={at("Fetched live from Ameex API")} />
-      <StatCard label={at("In delivery")} value={String(apiParcels.filter(p => !['1', '10', '9', '11'].includes(String(p.statut))).length || orders.filter(order => order.ameexTracking?.stage !== null && order.ameexTracking?.stage !== undefined && order.ameexTracking.stage < 4).length)} icon={Truck} hint={at("Dispatched and in transit")} />
-      <StatCard label={at("Delivered by Ameex")} value={String(apiParcels.filter(p => String(p.statut) === '10').length || orders.filter(order => order.ameexTracking?.status === 'DELIVERED').length)} icon={Package} hint={at("Confirmed delivered by Ameex")} />
+      <StatCard label={at("In delivery")} value={String(apiParcels.filter(p => { const kind = parcelStatutKind(p.statut, p.statut_name); return kind !== 'delivered' && kind !== 'returned'; }).length || orders.filter(order => order.ameexTracking?.stage !== null && order.ameexTracking?.stage !== undefined && order.ameexTracking.stage < 4).length)} icon={Truck} hint={at("Dispatched and in transit")} />
+      <StatCard label={at("Delivered by Ameex")} value={String(apiParcels.filter(p => parcelStatutKind(p.statut, p.statut_name) === 'delivered').length || orders.filter(order => order.ameexTracking?.status === 'DELIVERED').length)} icon={Package} hint={at("Confirmed delivered by Ameex")} />
     </div>
 
     <nav aria-label={at("Ameex sections")} className="my-5 flex gap-2 overflow-x-auto">
@@ -289,73 +291,16 @@ export default function AmeexPage() {
                 {visibleApiParcels.map(p => {
                   const matchedOrder = orders.find(o => o.id === p.order_num || o.trackingNumber === p.code || parcels.some(pr => pr.order_id === o.id && pr.code === p.code));
                   return (
-                    <div key={p.code} className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <span className="font-mono text-sm font-black text-slate-900">{p.code}</span>
-                            {matchedOrder ? (
-                              <div className="mt-0.5">
-                                <Link href={`/admin/orders/${matchedOrder.id}`} className="text-xs font-semibold text-purple-700 hover:underline">
-                                  {at("Order")} #{matchedOrder.id}
-                                </Link>
-                              </div>
-                            ) : p.order_num ? (
-                              <p className="mt-0.5 text-xs text-slate-500">{at("Ref:")} #{p.order_num}</p>
-                            ) : null}
-                          </div>
-                          <span
-                            className="shrink-0 inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold text-white shadow-sm"
-                            style={{ backgroundColor: p.statut_color || '#3b82f6' }}
-                          >
-                            {p.statut_name || p.statut}
-                          </span>
-                        </div>
-
-                        <dl className="mt-3 space-y-1.5 text-xs">
-                          <div className="flex justify-between text-slate-600">
-                            <dt className="text-slate-400">{at("Recipient")}:</dt>
-                            <dd className="max-w-[150px] truncate text-right font-semibold">{p.receiver || '—'}</dd>
-                          </div>
-                          <div className="flex justify-between text-slate-600">
-                            <dt className="text-slate-400">{at("Phone")}:</dt>
-                            <dd className="text-right font-semibold">{p.phone || '—'}</dd>
-                          </div>
-                          <div className="flex justify-between text-slate-600">
-                            <dt className="text-slate-400">{at("City")}:</dt>
-                            <dd className="text-right font-semibold">{p.city_name || '—'}</dd>
-                          </div>
-                          <div className="flex justify-between text-slate-600">
-                            <dt className="text-slate-400">{at("Cash on Delivery")}:</dt>
-                            <dd className="text-right font-bold text-emerald-700">{p.cod ? `${p.cod} MAD` : '0 MAD'}</dd>
-                          </div>
-                          {p.address && (
-                            <div className="truncate border-t border-slate-100 pt-1 text-[11px] text-slate-500" title={p.address}>
-                              {p.address}
-                            </div>
-                          )}
-                          {p.time_str && (
-                            <div className="pt-0.5 text-[10px] text-slate-400">
-                              {at("Ameex date:")} {p.time_str}
-                            </div>
-                          )}
-                        </dl>
-                      </div>
-
-                      <div className="mt-4 border-t border-slate-100 pt-3">
-                        <button
-                          className={`${adminButton.secondary} w-full py-1.5 text-xs`}
-                          onClick={() => {
-                            setTab('Tracking');
-                            setCodes(p.code);
-                            void lookup('tracking', p.code);
-                          }}
-                        >
-                          <Truck size={14} />
-                          {at("Track parcel")}
-                        </button>
-                      </div>
-                    </div>
+                    <ApiParcelCard
+                      key={p.code}
+                      parcel={p}
+                      matchedOrder={matchedOrder}
+                      onTrack={code => {
+                        setTab('Tracking');
+                        setCodes(code);
+                        void lookup('tracking', code);
+                      }}
+                    />
                   );
                 })}
               </div>
@@ -463,7 +408,10 @@ export default function AmeexPage() {
         {trackingResults.length > 0 && (
           <div className="space-y-4">
             <h2 className="text-base font-bold">{at("Tracking results")}</h2>
-            {trackingResults.map(tracking => <DeliveryProgress key={tracking.code} tracking={tracking} />)}
+            {trackingResults.map(tracking => {
+              const trackedOrder = orders.find(o => o.ameexTracking?.code === tracking.code || (o.trackingNumber && o.trackingNumber === tracking.code));
+              return <DeliveryProgress key={tracking.code} tracking={tracking} order={trackedOrder} />;
+            })}
           </div>
         )}
         {result !== null && <ParcelInformation value={result} onTrack={code => { setCodes(code); void lookup('tracking', code); }} />}
@@ -506,6 +454,120 @@ export default function AmeexPage() {
       </AdminCard>
     )}
   </>;
+}
+
+/**
+ * One parcel card in the "All Ameex parcels (API)" view. The status pill picks
+ * its color from the parcel's status (delivered green, new purple, returned
+ * red, everything else in transit blue). When the parcel belongs to a store
+ * order, resting the pointer on the card floats the order's line items —
+ * image, name, quantity and price — plus its totals.
+ */
+function ApiParcelCard({ parcel, matchedOrder, onTrack }: {
+  parcel: AmeexParcelApiInfo;
+  matchedOrder?: Order;
+  onTrack: (code: string) => void;
+}) {
+  const at = useAdminTranslation();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const getCard = useCallback(() => cardRef.current, []);
+  const peek = usePeekPosition(getCard);
+  const statusLabel = parcel.statut_name || parcel.statut || at('Statut inconnu');
+
+  return (
+    <>
+      <div
+        ref={cardRef}
+        className={cn(
+          'flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow',
+          matchedOrder && 'cursor-help hover:shadow-md'
+        )}
+      >
+        <div>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="font-mono text-sm font-black text-slate-900">{parcel.code}</span>
+              {matchedOrder ? (
+                <div className="mt-0.5">
+                  <Link href={`/admin/orders/${matchedOrder.id}`} className="text-xs font-semibold text-purple-700 hover:underline">
+                    {at("Order")} #{matchedOrder.id}
+                  </Link>
+                </div>
+              ) : parcel.order_num ? (
+                <p className="mt-0.5 text-xs text-slate-500">{at("Ref:")} #{parcel.order_num}</p>
+              ) : null}
+            </div>
+            <StatusPill
+              label={statusLabel}
+              tone={parcelStatutTone(parcel.statut, parcel.statut_name)}
+            />
+          </div>
+
+          <dl className="mt-3 space-y-1.5 text-xs">
+            <div className="flex justify-between text-slate-600">
+              <dt className="text-slate-400">{at("Recipient")}:</dt>
+              <dd className="max-w-[150px] truncate text-right font-semibold">{parcel.receiver || '—'}</dd>
+            </div>
+            <div className="flex justify-between text-slate-600">
+              <dt className="text-slate-400">{at("Phone")}:</dt>
+              <dd className="text-right font-semibold">{parcel.phone || '—'}</dd>
+            </div>
+            <div className="flex justify-between text-slate-600">
+              <dt className="text-slate-400">{at("City")}:</dt>
+              <dd className="text-right font-semibold">{parcel.city_name || '—'}</dd>
+            </div>
+            <div className="flex justify-between text-slate-600">
+              <dt className="text-slate-400">{at("Cash on Delivery")}:</dt>
+              <dd className="text-right font-bold text-emerald-700">{parcel.cod ? `${parcel.cod} MAD` : '0 MAD'}</dd>
+            </div>
+            {parcel.address && (
+              <div className="truncate border-t border-slate-100 pt-1 text-[11px] text-slate-500" title={parcel.address}>
+                {parcel.address}
+              </div>
+            )}
+            {parcel.time_str && (
+              <div className="pt-0.5 text-[10px] text-slate-400">
+                {at("Ameex date:")} {parcel.time_str}
+              </div>
+            )}
+            {matchedOrder && (
+              <div className="flex items-center justify-between border-t border-slate-100 pt-1 text-[11px] text-purple-600">
+                <span>{at("Products in this order")}</span>
+                <span className="font-black">{matchedOrder.items.length}</span>
+              </div>
+            )}
+
+          </dl>
+        </div>
+
+        <div className="mt-4 border-t border-slate-100 pt-3">
+          <button
+            className={`${adminButton.secondary} w-full py-1.5 text-xs`}
+            onClick={() => onTrack(parcel.code)}
+          >
+            <Truck size={14} />
+            {at("Track parcel")}
+          </button>
+        </div>
+      </div>
+
+      {peek && matchedOrder && (
+        <OrderItemsFloating
+          order={matchedOrder}
+          peek={peek}
+          labels={{
+            order: at('Order'),
+            subtotal: at('Subtotal'),
+            shipping: at('Shipping'),
+            discount: at('Discount'),
+            tax: at('Tax'),
+            total: at('Total'),
+            qty: qty => `${at('Qty')} ${qty}`,
+          }}
+        />
+      )}
+    </>
+  );
 }
 
 function ParcelRow({ order, parcel, cities, onChange, onTrack }: { order: Order; parcel?: Parcel; cities: City[]; onChange: () => Promise<void>; onTrack: (code: string) => void }) {

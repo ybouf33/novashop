@@ -12,6 +12,7 @@ export function smtpErrorMessage(error: unknown): string {
   const detail = `${err?.message || ''} ${err?.response || ''}`;
   if (/454.*TLS|TLS not available/i.test(detail)) return 'The mail server cannot start TLS (454). Ask your email host to repair STARTTLS, or use their supported port 465 with SSL/TLS. The connection was not downgraded to unencrypted email.';
   if (/wrong version number|unknown protocol/i.test(detail)) return 'SMTP encryption does not match the server. Use the provider’s SMTP hostname: port 465 uses SSL/TLS; port 587 uses STARTTLS. Check that this is a mail server, not a website or proxy.';
+  if (err?.code === 'ECONNRESET') return 'The mail server dropped the connection during the TLS handshake (read ECONNRESET). Its postmaster must repair the mail server’s TLS configuration (this is the same local TLS problem a 454 STARTTLS response indicates); nothing was sent unencrypted.';
   if (/certificate|self.signed|CERT_/i.test(detail + (err?.code || ''))) return 'The mail server’s TLS certificate is invalid or does not match the SMTP hostname. Use the hostname supplied by your email provider or ask them to fix its certificate.';
   if (err?.code === 'EAUTH') return 'Authentication failed. Check this mailbox’s username and password (or app password).';
   if (err?.code === 'ECONNREFUSED') return 'SMTP connection refused. Check the provider’s SMTP hostname and port.';

@@ -14,6 +14,7 @@ test('standard ports correct stale encryption settings without plaintext fallbac
 test('server TLS failures are distinguished from protocol and login failures', () => {
  assert.match(smtpErrorMessage({code:'ESOCKET',message:'454 4.7.0 TLS not available due to local problem'}), /repair STARTTLS/);
  assert.match(smtpErrorMessage({code:'ESOCKET',message:'ssl:wrong version number'}), /does not match/);
+ assert.match(smtpErrorMessage({code:'ECONNRESET',message:'read ECONNRESET'}), /repair the mail server/);
  assert.match(smtpErrorMessage({code:'EAUTH'}), /username and password/);
 });
 test('plaintext must be explicit and cannot use the implicit TLS port', () => {

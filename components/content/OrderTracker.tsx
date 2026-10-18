@@ -280,7 +280,7 @@ function TrackedOrder({ order }: { order: Order }) {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* Timeline */}
-        {order.ameexTracking ? <DeliveryProgress tracking={order.ameexTracking} /> : <section className="rounded-3xl border border-slate-100 bg-white p-4 sm:p-5">
+        {order.ameexTracking ? <DeliveryProgress tracking={order.ameexTracking} order={order} /> : <section className="rounded-3xl border border-slate-100 bg-white p-4 sm:p-5">
           <h3 className="mb-4 text-sm font-black tracking-tight text-slate-900">
             {t('tracker.shipmentHistory')}
           </h3>

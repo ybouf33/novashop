@@ -86,12 +86,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
 
   return (
-    // `lang`/`dir` start at the English defaults and are updated on the client by
-    // `LocaleProvider` once the saved preference is read. `suppressHydrationWarning`
-    // on <html> covers the attribute swap for RTL locales.
+    // The attributes match the visitor's resolved locale right away (Arabic on
+    // a first visit), and `suppressHydrationWarning` covers the client swap.
     <html
-      lang="en"
-      dir="ltr"
+      lang={locale}
+      dir={locale === 'ar' ? 'rtl' : 'ltr'}
       className={`h-full scroll-smooth ${inter.variable} ${cairo.variable}`}
       suppressHydrationWarning
     >

@@ -7,7 +7,8 @@
  */
 
 import type {
- Dictionary } from './en';
+  Dictionary
+} from './en';
 
 export const ar: Dictionary = {
   "auth.cityManual": "قائمة المدن غير متاحة. أدخل مدينتك يدويًا.",
@@ -542,7 +543,7 @@ export const ar: Dictionary = {
   'auth.namePlaceholder': 'سارة أحمد',
   'auth.rememberLabel': 'أبقِ دخولي مسجلاً على هذا الجهاز',
   'auth.forgotLink': 'نسيت كلمة المرور؟',
-  'auth.noAccountYet': 'جديد في نوفاشوب؟',
+  'auth.noAccountYet': 'جديد في ',
   'auth.createAccount': 'إنشاء حساب',
   'auth.alreadyHaveAccount': 'لديك حساب بالفعل؟',
   'auth.termsAgreement': 'بتسجيل الدخول، فإنك توافق على {terms} و {privacy} الخاصة بنا.',
@@ -570,7 +571,7 @@ export const ar: Dictionary = {
   'auth.tellUsName': 'يرجى كتابة اسمك الكامل.',
   'auth.creatingAccount': 'تعذر إنشاء الحساب.',
   'auth.accountCreated': 'تم إنشاء الحساب بنجاح!',
-  'auth.welcomeUser': 'مرحباً بك في نوفاشوب، {name}',
+  'auth.welcomeUser': 'مرحباً بك في ، {name}',
   'auth.phoneNumber': 'رقم الهاتف',
   'auth.phonePlaceholder': '+212 6 12 34 56 78',
   'auth.phoneRequired': 'رقم الهاتف مطلوب لتحديثات التوصيل.',
@@ -796,7 +797,7 @@ export const ar: Dictionary = {
   'category.all': 'كل الأقسام',
   'category.itemCount': '{count} منتج',
 
-  'blog.title': 'مدونة نوفاشوب',
+  'blog.title': 'مدونة ',
   'blog.subtitle': 'أدلة شراء، ملاحظات صادقة عن المنتجات ونظرة على كيفية اختيارنا لما نوفره - مكتوبة من قبل الأشخاص الذين يختارونها.',
   'blog.eyebrow': 'المدونة',
   'blog.articles': '{count} مقال',
@@ -845,14 +846,14 @@ export const ar: Dictionary = {
 
   'footer.customerService': 'خدمة العملاء',
   'footer.shop': 'المتجر',
-  'footer.company': 'عن نوفاشوب',
+  'footer.company': 'عن ',
   'footer.legal': 'الشروط والسياسات',
   'footer.newsletter': 'كن أول من يعرف',
   'footer.newsletterBody': 'وصولات جديدة وعروض خاصة بالأعضاء.',
   'footer.emailPlaceholder': 'you@example.com',
   'footer.subscribe': 'اشترك',
   'footer.subscribed': 'تم تسجيلك في القائمة',
-  'footer.rights': '© {year} نوفاشوب. جميع الحقوق محفوظة.',
+  'footer.rights': '© {year} . جميع الحقوق محفوظة.',
   'footer.helpCenter': 'مركز المساعدة',
   'footer.shippingInfo': 'معلومات التوصيل',
   'footer.returns': 'الإرجاع والاسترداد',
@@ -877,7 +878,7 @@ export const ar: Dictionary = {
   'home.freeShipping': 'توصيل مجاني',
   'home.onOrdersOver': 'للطلبات الأكثر من {amount}',
   'home.latestTrends': 'اكتشف أحدث الصيحات',
-  'home.appTitle': 'حمّل تطبيق نوفاشوب',
+  'home.appTitle': 'حمّل تطبيق ',
   'home.appSubtitle': 'تسوّق في أي وقت ومن أي مكان!',
   'home.appFeature1': 'عروض حصرية على التطبيق',
   'home.appFeature2': 'تتبع الطلبات',
@@ -888,7 +889,7 @@ export const ar: Dictionary = {
   'home.googlePlayPrefix': 'متوفر على',
   'appModal.badge': 'قريباً',
   'appModal.title': 'تطبيق الجوال قريباً',
-  'appModal.subtitle': 'نعمل حالياً على تطوير تطبيق نوفاشوب الرسمي لنظامي iOS و Android لنقدم لك تتبعاً فورياً للطلبات، عروضاً حصرية، وتجربة شراء فائقة السرعة.',
+  'appModal.subtitle': 'نعمل حالياً على تطوير تطبيق  الرسمي لنظامي iOS و Android لنقدم لك تتبعاً فورياً للطلبات، عروضاً حصرية، وتجربة شراء فائقة السرعة.',
   'appModal.ios': 'تطبيق iOS (آيفون وآيباد)',
   'appModal.android': 'تطبيق أندرويد (Google Play)',
   'appModal.inDevelopment': 'في مراحل التطوير النهائية',
@@ -902,7 +903,7 @@ export const ar: Dictionary = {
   'home.recommendedForYou': 'مقترح لك',
   'home.myCart': 'سلتي ({count})',
   'home.recentlyViewed': 'شوهد مؤخراً',
-  'home.joinClub': 'انضم لنادي نوفاشوب',
+  'home.joinClub': 'انضم لنادي ',
   'home.clubSubtitle': 'احصل على عروض حصرية، وصول مبكر والمزيد.',
   'home.joinNow': 'انضم الآن',
   'home.invalidPromo': 'هذا الكود غير صالح. جرّب {code}.',

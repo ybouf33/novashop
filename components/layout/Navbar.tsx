@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ShoppingBag, Search, Heart, Bell, Menu, X } from 'lucide-react';
+import { ShoppingBag, Search, Heart, Bell, Menu } from 'lucide-react';
 import { MobileDrawer } from './MobileDrawer';
 import { ThemeToggle } from './ThemeToggle';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -14,7 +14,6 @@ import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useShop } from '@/context/ShopContext';
 import type { TranslationKey } from '@/lib/i18n/dictionaries';
-import { NOTIFICATIONS, unreadCount } from '@/lib/notifications';
 import { cn } from '@/lib/utils';
 
 interface NavbarProps {
@@ -37,7 +36,7 @@ const NAV_ITEMS: { name: string; key: TranslationKey; href: string; badge: strin
   { name: 'Blog', key: 'nav.blog', href: '/blog', badge: null },
 ];
 
-export function Navbar({ wishlistCount: propWishlistCount, cartCount: propCartCount, onOpenCart, minimal = false }: NavbarProps) {
+export function Navbar({ cartCount: propCartCount, onOpenCart, minimal = false }: NavbarProps) {
   const pathname = usePathname() ?? '';
   const router = useRouter();
   const t = useT();
@@ -47,14 +46,6 @@ export function Navbar({ wishlistCount: propWishlistCount, cartCount: propCartCo
 
   const wishlistCount = ctxWishlistCount;
   const cartCount = propCartCount !== undefined ? propCartCount : ctxCartCount;
-
-  const QUICK_SEARCHES = [
-    t('category.Shoes' as any),
-    t('category.Electronics' as any),
-    t('nav.bestSellers'),
-    t('nav.deals'),
-    t('nav.newArrivals')
-  ];
 
   /**
    * Which actions the bar shows depends on the session: an account has a
@@ -74,7 +65,7 @@ export function Navbar({ wishlistCount: propWishlistCount, cartCount: propCartCo
             const res = await fetch('/api/customer/notifications');
             const data = await res.json();
             if (data.notifications) {
-                setUnread(data.notifications.filter((n: any) => !n.read).length);
+                setUnread(data.notifications.filter((n: { read?: boolean }) => !n.read).length);
             }
         } catch {}
     }
@@ -82,9 +73,7 @@ export function Navbar({ wishlistCount: propWishlistCount, cartCount: propCartCo
   }, [signedIn, pathname]); // Re-fetch on sign in or route change
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const mobileSearchRef = useRef<HTMLInputElement>(null);
 
   // Show/hide subnav bar on scroll with smooth directional logic
   const [showOptionsBar, setShowOptionsBar] = useState(true);
@@ -134,14 +123,9 @@ export function Navbar({ wishlistCount: propWishlistCount, cartCount: propCartCo
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  useEffect(() => {
-    if (searchOpen) mobileSearchRef.current?.focus();
-  }, [searchOpen]);
-
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
     const query = searchQuery.trim();
-    setSearchOpen(false);
     router.push(query ? `/search?q=${encodeURIComponent(query)}` : '/search');
   };
 
@@ -171,7 +155,7 @@ export function Navbar({ wishlistCount: propWishlistCount, cartCount: propCartCo
                 <img
                   src={settings.logoUrl}
                   alt={settings.storeName}
-                  className="h-8 sm:h-9 w-auto max-w-[140px] object-contain group-hover:opacity-90 transition-opacity"
+                  className="h-8 sm:h-9 w-auto min-w-0 max-w-[112px] sm:max-w-[140px] object-contain group-hover:opacity-90 transition-opacity"
                 />
               ) : (
                 <>
@@ -205,19 +189,8 @@ export function Navbar({ wishlistCount: propWishlistCount, cartCount: propCartCo
             </form>
 
             {/* Right Action Icons & Profile */}
-            <div className="flex items-center gap-1 sm:gap-4.5 shrink-0">
-              {/* Mobile search toggle — the full input lives in a sheet below */}
-              <button
-                type="button"
-                onClick={() => setSearchOpen((open) => !open)}
-                className="md:hidden flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 active:bg-slate-100"
-                aria-label={t('nav.search')}
-                aria-expanded={searchOpen}
-              >
-                {searchOpen ? <X className="w-5 h-5" /> : <Search className="w-5 h-5 stroke-[2]" />}
-              </button>
-
-              <ThemeToggle />
+            <div className="flex items-center gap-0.5 sm:gap-4.5 shrink-0">
+              <ThemeToggle className="hidden sm:flex" />
               <LanguageSwitcher variant="compact" className="hidden sm:flex" />
 
               {/* Wishlist and notifications belong to an account, so they only
@@ -253,18 +226,20 @@ export function Navbar({ wishlistCount: propWishlistCount, cartCount: propCartCo
                 )}
               </Link>
 
-              <Link
-                href="/notifications"
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 hover:text-purple-600 transition-colors"
-                aria-label={t('nav.notifications')}
-              >
-                <Bell className="w-5 h-5 stroke-[2]" />
-                {unread > 0 && (
-                  <span className="absolute top-1 end-1 min-w-[17px] h-[17px] px-1 bg-[#ff3366] text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-xs leading-none">
-                    {unread > 99 ? '...' : unread > 9 ? '9+' : unread}
-                  </span>
-                )}
-              </Link>
+              {signedIn && (
+                <Link
+                  href="/notifications"
+                  className="relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 hover:text-purple-600 transition-colors"
+                  aria-label={t('nav.notifications')}
+                >
+                  <Bell className="w-5 h-5 stroke-[2]" />
+                  {unread > 0 && (
+                    <span className="absolute top-1 end-1 min-w-[17px] h-[17px] px-1 bg-[#ff3366] text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-xs leading-none">
+                      {unread > 99 ? '...' : unread > 9 ? '9+' : unread}
+                    </span>
+                  )}
+                </Link>
+              )}
 
               {/* Signed in: initials, first name and the account menu.
                   Signed out: one "Sign in" button that returns you here. */}
@@ -282,42 +257,6 @@ export function Navbar({ wishlistCount: propWishlistCount, cartCount: propCartCo
             </div>
 
           </div>
-
-          {/* Mobile search sheet */}
-          {searchOpen && (
-            <div className="md:hidden pb-4 animate-in fade-in slide-in-from-top-1 duration-200">
-              <form onSubmit={submitSearch} className="relative">
-                <input
-                  ref={mobileSearchRef}
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t('ui.searchPlaceholder')}
-                  className="w-full min-h-11 pl-4 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-600/20 focus:border-purple-600"
-                  aria-label={t('nav.search')}
-                />
-                <button
-                  type="submit"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-purple-600"
-                  aria-label={t('nav.search')}
-                >
-                  <Search className="w-4 h-4 stroke-[2.4]" />
-                </button>
-              </form>
-              <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">
-                {QUICK_SEARCHES.map((term) => (
-                  <Link
-                    key={term}
-                    href={`/search?q=${encodeURIComponent(term)}`}
-                    onClick={() => setSearchOpen(false)}
-                    className="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[12px] font-bold text-slate-600 active:bg-slate-100"
-                  >
-                    {term}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* Secondary Options Navigation Bar with ultra-smooth grid expansion/collapse */}
           {!minimal && !signedIn && (

@@ -13,7 +13,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, LayoutGrid, LogIn, Search, ShoppingBag, User } from 'lucide-react';
+import { Home, LayoutGrid, Search, ShoppingBag, User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { useT } from '@/context/LocaleContext';
@@ -94,9 +94,6 @@ export function MobileTabBar({ cartCount: propCartCount, wishlistCount: propWish
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-100/90 bg-white pb-safe shadow-[0_-4px_24px_-6px_rgba(15,23,42,0.08)] lg:hidden"
         aria-label="Primary"
       >
-        {/* Subtle curved notch backing under the center floating button */}
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-16 h-4 bg-white rounded-t-full border-t border-slate-100/70 pointer-events-none" />
-
         <ul className="mx-auto flex max-w-md items-center justify-between h-[64px] px-2">
           {TABS.map((tab) => {
             const isCenterSearch = tab.name === 'Search';
@@ -118,7 +115,7 @@ export function MobileTabBar({ cartCount: propCartCount, wishlistCount: propWish
                   <Link
                     href="/search"
                     aria-label="Search"
-                    className="relative -top-4.5 flex items-center justify-center w-[54px] h-[54px] rounded-full bg-[#6e4cf0] text-white shadow-lg shadow-purple-600/35 border-[3.5px] border-white active:scale-95 hover:bg-purple-700 transition-transform"
+                    className="relative -top-3.5 flex items-center justify-center w-[54px] h-[54px] rounded-full bg-[#6e4cf0] text-white shadow-lg shadow-purple-600/35 active:scale-95 hover:bg-purple-700 transition-transform"
                   >
                     <Search className="w-6 h-6 text-white stroke-[2.4]" />
                   </Link>
