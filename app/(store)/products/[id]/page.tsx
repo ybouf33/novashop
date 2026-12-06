@@ -4,6 +4,8 @@ import { ProductDetailView } from '@/components/products/ProductDetailView';
 import { getProductBy, listRelatedProducts } from '@/lib/db/queries';
 import { getServerLocale } from '@/lib/i18n/server';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({
   params,
 }: {

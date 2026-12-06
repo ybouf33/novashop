@@ -238,13 +238,13 @@ export function MobileDrawer({ open, onClose }: MobileDrawerProps) {
                 onClick={onClose}
                 className="relative flex items-center justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 px-4 py-3.5 text-white"
               >
-                <span>
+                <span className="text-start">
                   <span className="block text-[10px] font-bold uppercase tracking-widest text-purple-100">
-                    Summer Sale
+                    {t('sidebar.summerSale')}
                   </span>
-                  <span className="block text-sm font-black">Up to 50% Off</span>
+                  <span className="block text-sm font-black">{t('sidebar.upTo50')}</span>
                 </span>
-                <ChevronRight className="h-5 w-5" />
+                <ChevronRight className="h-5 w-5 rtl:rotate-180" />
               </Link>
             </div>
           </motion.aside>

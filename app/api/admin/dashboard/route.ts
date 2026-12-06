@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminSessionUser } from '@/lib/db/admin-session';
 import { getDb } from '@/lib/db';
+import { getDashboardReviewsSummary } from '@/lib/db/queries';
 import { aggregateDashboard, calendarDate, type DashboardData, type DashboardInput, type DashboardRange } from '@/lib/admin/dashboard-data';
 import { formatNotificationText } from '@/lib/format';
 
@@ -27,7 +28,8 @@ export async function GET(request: Request) {
       .filter(item => { const date = calendarDate(item.at, timezone); return date >= summary.period.start && date < summary.period.end; })
       .map(item => ({ ...item, body: formatNotificationText(item.body, currency, locale) }))
       .slice(0, 6);
-    return NextResponse.json({ dashboard: { ...summary, currency, locale, stockThreshold, lowStock, activity } }, { headers: { 'Cache-Control': 'no-store' } });
+    const reviews = getDashboardReviewsSummary(5);
+    return NextResponse.json({ dashboard: { ...summary, currency, locale, stockThreshold, lowStock, activity, reviews } }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return NextResponse.json({ error: 'Could not load dashboard statistics. Please try again.' }, { status: 500 });
   }

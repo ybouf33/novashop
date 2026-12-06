@@ -96,28 +96,28 @@ const CARD_THEMES: {
 
 const PRESET_IMAGES = [
   {
-    label: 'Fashion Clothes',
-    url: 'https://images.unsplash.com/photo-1591360236630-449db3532f67?auto=format&fit=crop&q=80&w=400',
+    label: 'Gaming Mouse',
+    url: '/uploads/categories/mouse.jpg',
   },
   {
-    label: 'Electronics Headphone',
-    url: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&q=80&w=400',
+    label: 'Mechanical Keyboard',
+    url: '/uploads/categories/keyboard.jpg',
   },
   {
-    label: 'Cosmetics / Beauty',
-    url: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=400',
+    label: 'Wireless Controller',
+    url: '/uploads/categories/controller.jpg',
   },
   {
-    label: 'Sneakers / Shoes',
-    url: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=400',
+    label: 'Gaming Headset',
+    url: '/uploads/categories/headset.jpg',
   },
   {
-    label: 'Handbags & Purses',
-    url: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&q=80&w=400',
+    label: 'Mousepad',
+    url: '/uploads/categories/mousepad.jpg',
   },
   {
-    label: 'Watches & Accessories',
-    url: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=400',
+    label: 'Studio Microphone',
+    url: '/uploads/categories/microphone.jpg',
   },
 ];
 
@@ -426,11 +426,11 @@ export default function AdminTopDealsPage() {
               type="button"
               onClick={() => {
                 setEditingCard({
-                  title: 'Fashion Deals',
-                  subtitle: 'Up to 50% Off',
+                  title: 'Gaming Mice Deals',
+                  subtitle: 'Up to 30% Off',
                   discountText: 'Limited Stock',
                   ctaText: 'Shop Now',
-                  ctaLink: '/products?category=Fashion',
+                  ctaLink: '/products?group=MOUSE',
                   image: PRESET_IMAGES[0].url,
                   bgGradient: 'rose',
                   accentColor: 'text-rose-500',

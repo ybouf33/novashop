@@ -6,10 +6,10 @@ import { useToast } from '@/context/ToastContext';
 import { useShop } from '@/context/ShopContext';
 import type { SectionProps } from '@/components/shared/section';
 import { cn } from '@/lib/utils';
-import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useT, useLocale } from '@/context/LocaleContext';
 import { DealsProductCard } from '@/components/deals/DealsProductCard';
 import { Loader2 } from 'lucide-react';
+import { IosReveal, IosStaggerGrid, IosStaggerItem } from '@/components/motion/IosMotion';
 
 export interface Product {
   id: number;
@@ -64,11 +64,12 @@ export function BestDeals({
   const t = useT();
   const { locale } = useLocale();
   const { showWishlistToast, showBagToast } = useToast();
-  const { formatCurrency } = useStoreSettings();
   const { addToCart } = useShop();
 
   const [products, setProducts] = useState<Product[]>(initialProducts || []);
   const [loading, setLoading] = useState(!initialProducts);
+
+  const excludeKey = excludeIds.join(',');
 
   useEffect(() => {
     if (initialProducts) return;
@@ -83,13 +84,13 @@ export function BestDeals({
         const params = new URLSearchParams();
         params.set('count', '8');
         params.set('locale', locale);
-        if (excludeIds.length > 0) params.set('excludeIds', excludeIds.join(','));
+        if (excludeKey) params.set('excludeIds', excludeKey);
 
         const response = await fetch(`${endpoint}?${params.toString()}`);
         const data = await response.json();
         if (data.products) {
           setProducts(data.products);
-          if (onLoad) onLoad(data.products);
+          onLoad?.(data.products);
         }
       } catch (err) {
         console.error('Failed to load products:', err);
@@ -98,7 +99,8 @@ export function BestDeals({
       }
     }
     void load();
-  }, [locale, initialProducts, sectionId, excludeIds.join(',')]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale, initialProducts, sectionId, excludeKey]);
 
   const [likedItems, setLikedItems] = useState<Record<number, boolean>>(() =>
     Object.fromEntries(initialLiked.map((id) => [id, true]))
@@ -122,7 +124,7 @@ export function BestDeals({
   };
 
   const handleAddToCart = (prod: Product) => {
-    addToCart(prod as any, prod.category || '', undefined, 1, prod.image);
+    addToCart(prod as unknown as Parameters<typeof addToCart>[0], prod.category || '', undefined, 1, prod.image);
 
     if (onAddToCart) {
       onAddToCart(prod);
@@ -150,7 +152,7 @@ export function BestDeals({
       className={cn('my-8', !bare && 'max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8')}
     >
       {/* Section Header */}
-      <div className="flex items-center justify-between mb-5">
+      <IosReveal className="flex items-center justify-between mb-5">
         <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
           {title || t('home.bestDealsForYou')}
         </h2>
@@ -160,20 +162,21 @@ export function BestDeals({
         >
           {t('ui.viewAll')}
         </Link>
-      </div>
+      </IosReveal>
 
       {/* Products grid using the shared DealsProductCard component */}
-      <div className={cn('grid gap-4 sm:gap-5', columnsClass)}>
+      <IosStaggerGrid className={cn('grid gap-4 sm:gap-5', columnsClass)}>
         {products.map((prod) => (
-          <DealsProductCard
-            key={prod.id}
-            product={prod}
-            isLiked={onWishlistChange ? !!likedItems[prod.id] : undefined}
-            onToggleLike={onWishlistChange ? toggleLike : undefined}
-            onAddToBag={handleAddToCart}
-          />
+          <IosStaggerItem key={prod.id}>
+            <DealsProductCard
+              product={prod}
+              isLiked={onWishlistChange ? !!likedItems[prod.id] : undefined}
+              onToggleLike={onWishlistChange ? toggleLike : undefined}
+              onAddToBag={handleAddToCart}
+            />
+          </IosStaggerItem>
         ))}
-      </div>
+      </IosStaggerGrid>
 
     </section>
   );

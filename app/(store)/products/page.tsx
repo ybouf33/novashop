@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { CatalogView } from '@/components/products/CatalogView';
-import { type CategoryGroup, type SortKey } from '@/lib/products';
+import { type SortKey } from '@/lib/products';
 import { getFilterMetadata, listProducts } from '@/lib/db/queries';
 import { getServerLocale } from '@/lib/i18n/server';
 
@@ -32,7 +32,7 @@ export default async function ProductsPage({
 
   const metadata = getFilterMetadata(locale);
 
-  const rawGroup = first(params.group);
+  const rawGroup = first(params.group) || first(params.category);
   const groups: string[] = metadata.categories
     .filter((c) => c.name.toLowerCase() === rawGroup?.toLowerCase())
     .map((c) => c.name);

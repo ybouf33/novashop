@@ -17,6 +17,8 @@ import type { SectionProps } from '@/components/shared/section';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useLocale, useT } from '@/context/LocaleContext';
 import type { DbPromoCard } from '@/lib/db/queries';
+import { motion } from 'motion/react';
+import { IOS_SPRING, IosStaggerGrid, IosStaggerItem } from '@/components/motion/IosMotion';
 
 const THEMES: Record<
   string,
@@ -112,18 +114,11 @@ export function PromoCards({ bare = false, initialCards }: SectionProps & { init
   const { settings, formatCurrency } = useStoreSettings();
 
   const [cards, setCards] = useState<DbPromoCard[]>(initialCards || []);
-  const [loading, setLoading] = useState(!initialCards);
 
   // Dynamic countdown timer for Flash Sale
   const [timeLeft, setTimeLeft] = useState({ hours: 2, minutes: 45, seconds: 18 });
 
   useEffect(() => {
-    // Only fetch if not provided by server or if locale changed
-    if (initialCards && cards.length > 0 && cards[0].translations) {
-        // If we have initial cards and translations for the current locale, skip fetch
-        // (This is a bit simplified, usually you'd check if the locale matches)
-    }
-
     async function loadCards() {
       try {
         const res = await fetch(`/api/promo-cards?locale=${locale}`);
@@ -135,13 +130,9 @@ export function PromoCards({ bare = false, initialCards }: SectionProps & { init
         }
       } catch (err) {
         console.error('Failed to load promo cards:', err);
-      } finally {
-        setLoading(false);
       }
     }
 
-    // If we have initial cards but the locale might be different from what was fetched on server
-    // we might still want to fetch, but for now let's trust the server-side fetch for the initial render.
     if (!initialCards) {
         void loadCards();
     }
@@ -228,21 +219,26 @@ export function PromoCards({ bare = false, initialCards }: SectionProps & { init
       id="promos"
       className={cn('my-6 sm:my-8', !bare && 'max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8')}
     >
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+      <IosStaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
         {displayCards.map((card) => {
           const theme = THEMES[card.bgGradient] || THEMES.rose;
           const isCountdown = card.cardType === 'countdown' || card.bgGradient === 'rose';
 
           return (
-            <Link
-              key={card.id}
-              href={card.ctaLink || '/deals'}
-              className={cn(
-                'group relative overflow-hidden rounded-[2rem] p-6 sm:p-7 border shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between min-h-[200px]',
-                theme.bgClass,
-                theme.borderClass
-              )}
-            >
+            <IosStaggerItem key={card.id}>
+              <motion.div
+                whileHover={{ y: -5, scale: 1.01 }}
+                whileTap={{ scale: 0.985 }}
+                transition={IOS_SPRING}
+              >
+                <Link
+                  href={card.ctaLink || '/deals'}
+                  className={cn(
+                    'group relative overflow-hidden rounded-[2rem] p-6 sm:p-7 border shadow-xs hover:shadow-xl transition-shadow duration-300 flex flex-col justify-between min-h-[200px]',
+                    theme.bgClass,
+                    theme.borderClass
+                  )}
+                >
               {/* Ambient Glow */}
               <div
                 className={cn(
@@ -330,10 +326,12 @@ export function PromoCards({ bare = false, initialCards }: SectionProps & { init
                   <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" />
                 </span>
               </div>
-            </Link>
+                </Link>
+              </motion.div>
+            </IosStaggerItem>
           );
         })}
-      </div>
+      </IosStaggerGrid>
     </section>
   );
 }

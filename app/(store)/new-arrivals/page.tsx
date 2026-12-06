@@ -8,7 +8,7 @@ import { DealsTrustBadges } from '@/components/deals/DealsTrustBadges';
 import { Sparkles, ChevronRight, Loader2, Calendar, Clock, ListFilter } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { useShop } from '@/context/ShopContext';
-import { useLocale } from '@/context/LocaleContext';
+import { useLocale, useT } from '@/context/LocaleContext';
 
 type SortKey = 'newest' | 'price-asc' | 'price-desc' | 'rating-desc';
 
@@ -16,6 +16,7 @@ export default function NewArrivalsPage() {
   const { showBagToast } = useToast();
   const { addToCart } = useShop();
   const { locale } = useLocale();
+  const t = useT();
 
   const [justDropped, setJustDropped] = useState<Product[]>([]);
   const [thisMonth, setThisMonth] = useState<Product[]>([]);
@@ -68,42 +69,42 @@ export default function NewArrivalsPage() {
 
   return (
     <SidebarPageLayout
-      title="New Arrivals"
-      subtitle="Fresh drops and latest additions pulled directly from our active store catalog"
+      title={t('newArrivals.title')}
+      subtitle={t('newArrivals.subtitle')}
       actions={
         <div className="flex items-center gap-2 text-[13px]">
           <ListFilter className="w-4 h-4 text-slate-400 shrink-0" />
           <label htmlFor="new-arrivals-sort" className="text-slate-400 font-bold shrink-0">
-            Sort by:
+            {t('deals.sortBy')}
           </label>
           <select
             id="new-arrivals-sort"
-            aria-label="Sort new arrivals by"
+            aria-label={t('deals.sortBy')}
             value={sortOption}
             onChange={(e) => setSortOption(e.target.value as SortKey)}
             className="rounded-2xl border border-slate-200 bg-white px-4 py-2 font-black text-xs text-slate-900 shadow-xs focus:border-purple-500 focus:outline-hidden"
           >
-            <option value="newest">Newest First</option>
-            <option value="rating-desc">Highest Rated</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
+            <option value="newest">{t('newArrivals.newestFirst')}</option>
+            <option value="rating-desc">{t('deals.sort.ratingDesc')}</option>
+            <option value="price-asc">{t('deals.sort.priceAsc')}</option>
+            <option value="price-desc">{t('deals.sort.priceDesc')}</option>
           </select>
         </div>
       }
     >
       {/* Highlight banner */}
       <section className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-r from-[#4f46e5] via-[#6d5cf6] to-[#a78bfa] px-6 sm:px-9 lg:px-10 py-8 shadow-lg shadow-indigo-100">
-        <div className="pointer-events-none absolute -top-16 -right-10 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
+        <div className="pointer-events-none absolute -top-16 -end-10 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
         <div className="relative z-10 max-w-lg">
           <div className="inline-flex items-center gap-2 px-3 py-1 mb-3 bg-white/20 backdrop-blur-md rounded-full text-[10px] font-bold text-white uppercase tracking-wider border border-white/20">
             <Sparkles className="w-3 h-3" />
-            Just Landed
+            {t('newArrivals.justLanded')}
           </div>
           <h2 className="text-[26px] sm:text-[28px] font-black leading-[1.15] tracking-tight text-white">
-            {totalCount > 0 ? `${totalCount} fresh pieces in store` : 'New styles added this week'}
+            {totalCount > 0 ? t('newArrivals.freshCount', { count: totalCount }) : t('newArrivals.freshFallback')}
           </h2>
           <p className="mt-2 text-[13px] font-medium text-indigo-100">
-            Be the first to explore the newest arrivals across all categories in our store.
+            {t('newArrivals.bannerBody')}
           </p>
         </div>
       </section>
@@ -116,10 +117,10 @@ export default function NewArrivalsPage() {
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
                 <Clock className="w-4.5 h-4.5" />
               </span>
-              <h2 className="text-2xl font-black tracking-tight">Just Dropped</h2>
+              <h2 className="text-2xl font-black tracking-tight">{t('newArrivals.justDropped')}</h2>
             </div>
-            <p className="text-sm text-slate-400 font-medium ml-10.5">
-              The latest additions to the database catalog
+            <p className="text-sm text-slate-400 font-medium ms-10.5">
+              {t('newArrivals.justDroppedSub')}
             </p>
           </div>
         </div>
@@ -135,13 +136,13 @@ export default function NewArrivalsPage() {
                 key={p.id}
                 product={p}
                 onAddToBag={handleAddToBag}
-                badge={{ label: 'New', className: 'bg-purple-600' }}
+                badge={{ label: t('newArrivals.badgeNew'), className: 'bg-purple-600' }}
               />
             ))}
           </div>
         ) : (
           <p className="text-center text-sm font-bold text-slate-400 py-8 bg-slate-50 rounded-2xl">
-            No recently added products found.
+            {t('newArrivals.emptyRecent')}
           </p>
         )}
       </section>
@@ -153,10 +154,10 @@ export default function NewArrivalsPage() {
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
               <Calendar className="w-4.5 h-4.5" />
             </span>
-            <h2 className="text-2xl font-black tracking-tight">New This Month</h2>
+            <h2 className="text-2xl font-black tracking-tight">{t('newArrivals.thisMonth')}</h2>
           </div>
-          <p className="text-sm text-slate-400 font-medium ml-10.5">
-            Everything added recently across fashion, tech, home, and accessories
+          <p className="text-sm text-slate-400 font-medium ms-10.5">
+            {t('newArrivals.thisMonthSub')}
           </p>
         </div>
 
@@ -171,13 +172,13 @@ export default function NewArrivalsPage() {
                 key={p.id}
                 product={p}
                 onAddToBag={handleAddToBag}
-                badge={{ label: 'New', className: 'bg-indigo-600' }}
+                badge={{ label: t('newArrivals.badgeNew'), className: 'bg-indigo-600' }}
               />
             ))}
           </div>
         ) : (
           <p className="text-center text-sm font-bold text-slate-400 py-8 bg-slate-50 rounded-2xl">
-            Check back soon for more monthly drops.
+            {t('newArrivals.emptyMonth')}
           </p>
         )}
       </section>

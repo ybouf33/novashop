@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { useT } from '@/context/LocaleContext';
 
 /** 4-point sparkle used as background decoration in the hero artwork. */
 function sparkle(cx: number, cy: number, r: number) {
@@ -110,12 +111,15 @@ function BagsArtwork() {
   );
 }
 
-export function DealsHero() {
+export function DealsHero({ maxDiscountPercent = 50 }: { maxDiscountPercent?: number }) {
+  const t = useT();
+  const displayPercent = maxDiscountPercent > 0 ? Math.round(maxDiscountPercent) : 50;
+
   return (
     <section className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-r from-[#8155f5] via-[#8f5cf7] to-[#b183fa] px-6 sm:px-9 lg:px-10 py-7 shadow-lg shadow-purple-100">
       {/* Background wash */}
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-radial from-white/12 to-transparent" />
-      <div className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-white/5 blur-3xl" />
+      <div className="pointer-events-none absolute inset-y-0 end-0 w-2/3 bg-radial from-white/12 to-transparent" />
+      <div className="pointer-events-none absolute -bottom-16 -start-16 h-56 w-56 rounded-full bg-white/5 blur-3xl" />
 
       {/* The entrance animations below are CSS (`tw-animate-css`), not JS. They
           animate *towards* the resting state, so the hero copy is visible even if
@@ -123,23 +127,23 @@ export function DealsHero() {
           empty purple band on a throttled or script-blocked load. */}
       <div className="relative z-10 flex flex-col items-center gap-6 md:flex-row md:justify-between md:gap-8">
         {/* Copy */}
-        <div className="min-w-0 flex-1 max-w-sm text-center md:text-left">
+        <div className="min-w-0 flex-1 max-w-sm text-center md:text-start">
           <h1 className="animate-in fade-in slide-in-from-bottom-3 duration-500 text-[26px] sm:text-[28px] lg:text-[30px] font-black leading-[1.15] tracking-tight text-white">
-            Big Savings, <br />
-            Better Shopping! <span aria-hidden="true">✨</span>
+            {t('deals.heroTitle1')} <br />
+            {t('deals.heroTitle2')} <span aria-hidden="true">✨</span>
           </h1>
 
           <p className="animate-in fade-in slide-in-from-bottom-3 duration-500 delay-100 fill-mode-backwards mx-auto mt-2.5 max-w-[230px] text-[13px] font-medium leading-relaxed text-purple-100 md:mx-0">
-            Grab the best deals before they&apos;re gone.
+            {t('deals.heroSubtitle')}
           </p>
 
           <div className="animate-in fade-in slide-in-from-bottom-3 duration-500 delay-200 fill-mode-backwards mt-4">
             <Link
-              href="/products"
-              className="group inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13px] font-extrabold text-purple-600 shadow-md transition-all hover:shadow-lg hover:shadow-purple-900/10 active:scale-[0.98]"
+              href="/products?sale=1"
+              className="group inline-flex items-center gap-2 rounded-full !bg-white px-5 py-2.5 text-[13px] font-extrabold !text-purple-700 shadow-md transition-all hover:!bg-purple-50 hover:shadow-lg hover:shadow-purple-900/10 active:scale-[0.98]"
             >
-              <span>Shop All Deals</span>
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              <span>{t('deals.shopAll')}</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
             </Link>
           </div>
         </div>
@@ -150,18 +154,18 @@ export function DealsHero() {
             <BagsArtwork />
           </div>
 
-          {/* "Up to 50% OFF" bubble */}
-          <div className="animate-in fade-in zoom-in-50 duration-500 delay-300 fill-mode-backwards absolute right-[6%] top-[4%] z-20 h-[76px] w-[76px] sm:h-[84px] sm:w-[84px]">
-            <span className="absolute -bottom-0.5 left-1.5 h-5 w-5 rotate-45 rounded-[5px] bg-white" />
-            <div className="relative flex h-full w-full flex-col items-center justify-center rounded-full bg-white shadow-[0_12px_26px_-10px_rgba(67,20,140,0.55)]">
+          {/* "Up to X% OFF" bubble */}
+          <div className="animate-in fade-in zoom-in-50 duration-500 delay-300 fill-mode-backwards absolute end-[6%] top-[4%] z-20 h-[76px] w-[76px] sm:h-[84px] sm:w-[84px]">
+            <span className="absolute -bottom-0.5 start-1.5 h-5 w-5 rotate-45 rounded-[5px] !bg-white" />
+            <div className="relative flex h-full w-full flex-col items-center justify-center rounded-full !bg-white shadow-[0_12px_26px_-10px_rgba(67,20,140,0.55)]">
               <span className="text-[10px] font-bold leading-none text-slate-500">
-                Up to
+                {t('deals.upTo')}
               </span>
               <span className="mt-1 text-[21px] font-black leading-none text-[#ec4899] sm:text-[23px]">
-                50%
+                {displayPercent}%
               </span>
               <span className="text-[11px] font-black uppercase leading-none text-[#ec4899]">
-                OFF
+                {t('deals.off')}
               </span>
             </div>
           </div>

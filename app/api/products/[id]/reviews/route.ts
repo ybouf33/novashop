@@ -1,6 +1,14 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { listProductReviews, createProductReview, customerForToken, getProductBy } from '@/lib/db/queries';
+import {
+  listProductReviews,
+  createProductReview,
+  customerForToken,
+  getProductBy,
+  hasCustomerPurchasedProduct,
+  createAdminNotification,
+} from '@/lib/db/queries';
+import { notifyAdmin } from '@/lib/admin/notifications-stream';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +24,7 @@ export async function GET(
     }
 
     const reviews = listProductReviews(productId);
-    return NextResponse.json({ reviews });
+    return NextResponse.json({ reviews }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Failed to fetch reviews' }, { status: 500 });
   }
@@ -31,6 +39,11 @@ export async function POST(
     const productId = Number(id);
     if (!productId || isNaN(productId)) {
       return NextResponse.json({ error: 'Invalid product ID' }, { status: 400 });
+    }
+
+    const product = getProductBy(String(productId));
+    if (!product) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
     }
 
     const body = await request.json();
@@ -53,8 +66,8 @@ export async function POST(
     const token = cookieStore.get('customer_session')?.value;
     const customer = customerForToken(token);
 
-    let finalAuthor = customer ? customer.name : (authorName || '').trim();
-    let finalEmail = customer ? customer.email : (authorEmail || '').trim();
+    const finalAuthor = customer ? customer.name : (authorName || '').trim();
+    const finalEmail = customer ? customer.email : (authorEmail || '').trim();
 
     if (!finalAuthor) {
       return NextResponse.json({ error: 'Please provide your name' }, { status: 400 });
@@ -64,17 +77,41 @@ export async function POST(
       return NextResponse.json({ error: 'Please provide a valid email address' }, { status: 400 });
     }
 
+    const verifiedPurchase = hasCustomerPurchasedProduct(
+      productId,
+      customer?.id ?? null,
+      finalEmail
+    );
+
     const newReview = createProductReview({
       productId,
-      productTitle: productTitle || '',
+      productTitle: productTitle || product.title,
       authorName: finalAuthor,
       authorEmail: finalEmail,
       customerId: customer ? customer.id : null,
       rating: Number(rating),
       title: title.trim(),
       body: reviewBody.trim(),
-      verifiedPurchase: !!customer,
+      verifiedPurchase,
     });
+
+    try {
+      const notificationData = {
+        kind: 'review',
+        title: newReview.status === 'pending' ? 'New Review Pending Approval' : 'New Product Review',
+        body: `${finalAuthor} rated "${newReview.productTitle || product.title}" (${newReview.rating}/5): ${newReview.title}`,
+        href: '/admin/reviews',
+        at: new Date().toISOString(),
+      };
+      const notificationId = createAdminNotification(notificationData);
+      notifyAdmin({
+        ...notificationData,
+        id: Number(notificationId),
+        read: false,
+      });
+    } catch (err) {
+      console.error('Failed to notify admin of new review:', err);
+    }
 
     const updatedProduct = getProductBy(String(productId));
 

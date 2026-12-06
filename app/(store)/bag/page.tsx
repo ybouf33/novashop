@@ -1,28 +1,105 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BestDeals } from '../../../components/shared/BestDeals';
 import { TrustBadges } from '../../../components/shared/TrustBadges';
 import { NewsletterBanner } from '../../../components/shared/NewsletterBanner';
-import { ShoppingBag, ArrowRight, Trash2, Plus, Minus, ChevronRight } from 'lucide-react';
+import { ShoppingBag, ArrowRight, Trash2, Plus, Minus, ChevronRight, Tag, X, Loader2, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useShop } from '@/context/ShopContext';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useT } from '@/context/LocaleContext';
 import { cn } from '@/lib/utils';
 
+interface AppliedPromo {
+  code: string;
+  discountAmount: number;
+  freeShipping: boolean;
+  description?: string;
+}
+
 export default function BagPage() {
-  const { cartLines: items, updateQuantity, removeFromCart } = useShop();
+  const { cartLines: items, updateQuantity, removeFromCart, promoCode, setPromoCode } = useShop();
   const { settings, formatCurrency: formatCurrencySettings } = useStoreSettings();
   const t = useT();
 
+  const [codeInput, setCodeInput] = useState(promoCode || '');
+  const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [validatingPromo, setValidatingPromo] = useState(false);
+
   const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const isFreeShipping = settings.freeShippingThreshold > 0 && subtotal >= settings.freeShippingThreshold;
-  const shipping = subtotal === 0 ? 0 : (isFreeShipping ? 0 : settings.standardRate);
+  const baseShipping = subtotal === 0 ? 0 : (isFreeShipping ? 0 : settings.standardRate);
+
+  const validateCode = useCallback(
+    async (rawCode: string, silent = false) => {
+      const clean = rawCode.trim().toUpperCase();
+      if (!clean || items.length === 0) {
+        setAppliedPromo(null);
+        if (!clean) setPromoCode('');
+        return;
+      }
+      setValidatingPromo(true);
+      if (!silent) setPromoError(null);
+      try {
+        const res = await fetch('/api/discounts/validate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: clean,
+            items: items.map((item) => ({ productId: item.id, price: item.price, qty: item.quantity })),
+            shipping: baseShipping,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.valid) {
+          setAppliedPromo(null);
+          setPromoCode('');
+          setPromoError(data.error || 'Invalid discount code.');
+        } else {
+          setPromoCode(data.discount.code);
+          setCodeInput(data.discount.code);
+          setPromoError(null);
+          setAppliedPromo({
+            code: data.discount.code,
+            discountAmount: Number(data.discountAmount || 0),
+            freeShipping: Boolean(data.freeShipping),
+            description: data.discount.description,
+          });
+        }
+      } catch {
+        if (!silent) setPromoError('Could not validate discount code.');
+      } finally {
+        setValidatingPromo(false);
+      }
+    },
+    [items, baseShipping, setPromoCode]
+  );
+
+  // Keep promo discount synced if bag items or quantities change
+  useEffect(() => {
+    if (promoCode && items.length > 0) {
+      void validateCode(promoCode, true);
+    } else if (items.length === 0) {
+      setAppliedPromo(null);
+    }
+  }, [promoCode, items, baseShipping, validateCode]);
+
+  const handleRemovePromo = () => {
+    setPromoCode('');
+    setCodeInput('');
+    setAppliedPromo(null);
+    setPromoError(null);
+  };
+
+  const shipping = appliedPromo?.freeShipping ? 0 : baseShipping;
+  const discountAmount = appliedPromo && !appliedPromo.freeShipping ? appliedPromo.discountAmount : 0;
+  const taxableSubtotal = Math.max(0, subtotal - discountAmount);
   const isTaxEnabled = settings.enableTax !== false && settings.taxRate > 0;
-  const tax = isTaxEnabled && !settings.pricesIncludeTax ? subtotal * (settings.taxRate / 100) : 0;
-  const total = subtotal === 0 ? 0 : (subtotal + shipping + tax);
+  const tax = isTaxEnabled && !settings.pricesIncludeTax ? taxableSubtotal * (settings.taxRate / 100) : 0;
+  const total = subtotal === 0 ? 0 : Math.max(0, taxableSubtotal + shipping + tax);
 
   const itemUnit = items.length === 1 ? t('bag.itemSingular') : t('bag.itemPlural');
 
@@ -155,6 +232,17 @@ export default function BagPage() {
                   <span className="text-slate-500 font-medium">{t('bag.subtotal')}</span>
                   <span className="text-slate-900 font-bold">{formatCurrencySettings(subtotal)}</span>
                 </div>
+                {appliedPromo && discountAmount > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-emerald-600 font-bold flex items-center gap-1.5">
+                      <Tag className="w-3.5 h-3.5" />
+                      {t('bag.discount')} ({appliedPromo.code})
+                    </span>
+                    <span className="text-emerald-600 font-bold">
+                      −{formatCurrencySettings(discountAmount)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-500 font-medium">{t('bag.estimatedShipping')}</span>
                   <span className={cn("font-bold uppercase", shipping === 0 ? "text-emerald-500" : "text-slate-900")}>
@@ -204,18 +292,59 @@ export default function BagPage() {
             </div>
 
             {/* Promo Code Box */}
-            <div className="bg-white rounded-3xl border border-slate-100 p-5 shadow-sm">
-              <p className="text-xs font-bold text-slate-900 mb-3 px-1">{t('bag.promoCode')}</p>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder={t('bag.enterCode')}
-                  className="flex-1 bg-slate-50 border border-slate-100 rounded-xl px-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-purple-600/20 focus:border-purple-600 transition-all"
-                />
-                <button className="bg-slate-100 text-slate-900 px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-200 transition-all">
-                  {t('bag.apply')}
-                </button>
-              </div>
+            <div className="bg-white rounded-3xl border border-slate-100 p-5 shadow-sm space-y-3">
+              <p className="text-xs font-bold text-slate-900 px-1">{t('bag.promoCode')}</p>
+              {appliedPromo ? (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-xs font-black text-emerald-800">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span className="font-mono">{appliedPromo.code}</span>
+                    </p>
+                    <p className="text-[11px] font-medium text-emerald-700 truncate">
+                      {appliedPromo.freeShipping
+                        ? t('bag.freeShippingApplied')
+                        : t('bag.savedAmount', { amount: formatCurrencySettings(discountAmount) })}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRemovePromo}
+                    aria-label="Remove promo code"
+                    className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void validateCode(codeInput);
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    type="text"
+                    value={codeInput}
+                    onChange={(e) => setCodeInput(e.target.value.toUpperCase().replace(/\s+/g, ''))}
+                    placeholder={t('bag.enterCode')}
+                    disabled={items.length === 0 || validatingPromo}
+                    className="flex-1 bg-slate-50 border border-slate-100 rounded-xl px-4 py-2 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-purple-600/20 focus:border-purple-600 transition-all disabled:opacity-50"
+                  />
+                  <button
+                    type="submit"
+                    disabled={items.length === 0 || !codeInput.trim() || validatingPromo}
+                    className="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-800 transition-all disabled:opacity-40 flex items-center gap-1.5"
+                  >
+                    {validatingPromo && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    {t('bag.apply')}
+                  </button>
+                </form>
+              )}
+              {promoError && (
+                <p className="px-1 text-[11px] font-bold text-rose-600">{promoError}</p>
+              )}
             </div>
           </div>
         </div>

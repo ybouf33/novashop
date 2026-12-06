@@ -126,8 +126,8 @@ export default function AdminReviewsPage() {
         const pData = await resProducts.json();
         if (Array.isArray(pData.products)) {
           setProducts(pData.products.map((p: any) => ({ id: p.id, title: p.title })));
-          if (pData.products.length > 0 && newForm.productId === 0) {
-            setNewForm((prev) => ({ ...prev, productId: pData.products[0].id }));
+          if (pData.products.length > 0) {
+            setNewForm((prev) => (prev.productId === 0 ? { ...prev, productId: pData.products[0].id } : prev));
           }
         }
       }
@@ -136,7 +136,7 @@ export default function AdminReviewsPage() {
     } finally {
       setLoading(false);
     }
-  }, [newForm.productId]);
+  }, []);
 
   useEffect(() => {
     void load();

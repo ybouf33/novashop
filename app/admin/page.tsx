@@ -4,7 +4,7 @@ import { useAdminTranslation } from '@/components/admin/useAdminTranslation';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ArrowRight, DollarSign, Package, RefreshCw, ShoppingCart, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, DollarSign, Package, RefreshCw, ShoppingCart, Star, Users, X } from 'lucide-react';
 import { AreaChart, BarChart, DonutChart } from '@/components/admin/charts/Charts';
 import { AdminCard, AdminPageHeader, StatCard, StatusBadge, adminButton } from '@/components/admin/ui/AdminUI';
 import type { DashboardData, DashboardRange } from '@/lib/admin/dashboard-data';
@@ -24,6 +24,23 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
+  const [reviewBusyId, setReviewBusyId] = useState<number | null>(null);
+
+  const handleReviewDecision = async (reviewId: number, status: 'approved' | 'rejected') => {
+    setReviewBusyId(reviewId);
+    try {
+      const res = await fetch(`/api/admin/reviews/${reviewId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) {
+        setRefresh((value) => value + 1);
+      }
+    } finally {
+      setReviewBusyId(null);
+    }
+  };
   useEffect(() => {
     let controller: AbortController;
     setData(null);
@@ -88,6 +105,71 @@ export default function AdminDashboardPage() {
         </AdminCard>
         <AdminCard title={at("Sales by category")} subtitle={at("Share of accepted units in selected period")}>{data.categories.length ? <DonutChart slices={data.categories} centerValue={String(data.categoryCount)} centerLabel="Categories" size={150} /> : <Empty>{at("No category sales in this period.")}</Empty>}</AdminCard>
       </div>
+      <AdminCard
+        title={at("Customer reviews")}
+        subtitle={`${formatNumber(data.reviews?.pendingCount ?? 0)} pending · ${formatNumber(data.reviews?.totalCount ?? 0)} total in database`}
+        className="mt-3"
+        bodyClassName="p-0"
+        actions={<Link href="/admin/reviews" className="flex items-center gap-1 text-xs font-bold text-purple-600">{at("Manage reviews") + " "}<ArrowRight size={14} /></Link>}
+      >
+        {!data.reviews?.recent?.length ? (
+          <Empty>{at("No customer reviews posted yet.")}</Empty>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {data.reviews.recent.map((review) => (
+              <li key={review.id} className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="flex items-center gap-0.5">
+                      {Array.from({ length: 5 }, (_, idx) => (
+                        <Star
+                          key={idx}
+                          size={12}
+                          className={idx < review.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}
+                        />
+                      ))}
+                    </span>
+                    <span className="text-xs font-bold text-slate-900 truncate">{review.title}</span>
+                    <StatusBadge
+                      label={at(review.status === 'approved' ? 'Approved' : review.status === 'rejected' ? 'Rejected' : 'Pending')}
+                      tone={review.status === 'approved' ? 'emerald' : review.status === 'rejected' ? 'rose' : 'amber'}
+                      dot
+                    />
+                  </div>
+                  <p className="mt-1 line-clamp-1 text-xs text-slate-500">{review.body}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    {review.author} · <Link href={`/admin/reviews`} className="font-semibold text-purple-600 hover:underline">{review.productTitle || `Product #${review.productId}`}</Link> · {formatDate(review.createdAt)}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {review.status !== 'approved' && (
+                    <button
+                      type="button"
+                      disabled={reviewBusyId === review.id}
+                      onClick={() => void handleReviewDecision(review.id, 'approved')}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      <Check size={12} />
+                      {at("Approve")}
+                    </button>
+                  )}
+                  {review.status !== 'rejected' && (
+                    <button
+                      type="button"
+                      disabled={reviewBusyId === review.id}
+                      onClick={() => void handleReviewDecision(review.id, 'rejected')}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:border-rose-200 hover:text-rose-600 disabled:opacity-50"
+                    >
+                      <X size={12} />
+                      {at("Reject")}
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </AdminCard>
       <AdminCard title={at("Recent activity")} subtitle={at("Store notifications in selected period")} className="mt-3" bodyClassName="p-0">
         {!data.activity.length ? <Empty>{at("No activity recorded in this period.")}</Empty> : <ul className="divide-y divide-slate-100">{data.activity.map(entry => <li key={entry.id} className="flex gap-3 px-4 py-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-purple-500" /><div><p className="text-sm font-bold">{entry.href?.startsWith('/admin') ? <Link href={entry.href} className="hover:text-purple-700">{entry.title}</Link> : entry.title}</p><p className="text-xs text-slate-500">{entry.body}</p><p className="mt-1 text-xs text-slate-400">{formatDate(entry.at)}</p></div></li>)}</ul>}
       </AdminCard>

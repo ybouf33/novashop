@@ -6,13 +6,16 @@ import { Navbar } from '../../components/layout/Navbar';
 import { Sidebar } from '../../components/layout/Sidebar';
 import { Footer } from '../../components/layout/Footer';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
-import { useShop } from '../../context/ShopContext';
 import { PageLoadingSkeleton } from '../../components/ui/PageLoadingSkeleton';
+import {
+  IosPageTransition,
+  IosScrollProgress,
+  IosScrollToTop,
+} from '@/components/motion/IosMotion';
 
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '';
   const { user, isLoading, isSigningOut, isSigningIn } = useCustomerAuth();
-  const { cartCount, wishlistCount } = useShop();
 
   // Show loading skeleton during initial auth check or while transitioning (sign-in/out)
   if (isLoading || isSigningOut || isSigningIn) {
@@ -45,6 +48,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
   // Common shell for the rest of the store
   return (
     <div className="flex flex-col min-h-screen bg-white">
+      <IosScrollProgress />
       <Navbar minimal={isMinimal} />
 
       <div className="flex flex-1 max-w-[1600px] mx-auto w-full px-4 sm:px-6 lg:px-8">
@@ -53,11 +57,12 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
 
         {/* main gets padding-left if Sidebar is present */}
         <main className={`flex-1 min-w-0 py-5 sm:py-8 ${(!isProductDetail && !isMinimal) ? 'lg:ps-8' : ''}`}>
-          {children}
+          <IosPageTransition>{children}</IosPageTransition>
         </main>
       </div>
 
       <Footer />
+      <IosScrollToTop />
     </div>
   );
 }

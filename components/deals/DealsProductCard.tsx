@@ -1,11 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { ExternalLink, Heart, ShoppingBag, Star, Truck } from 'lucide-react';
+import { motion } from 'motion/react';
 import { productHref } from '@/lib/products';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useWishlist } from '@/context/WishlistContext';
+import { useT } from '@/context/LocaleContext';
+import { IOS_SPRING, IOS_SPRING_SNAPPY } from '@/components/motion/IosMotion';
 import { cn } from '@/lib/utils';
 
 export interface Product {
@@ -47,6 +50,7 @@ export function DealsProductCard({
 }: DealsProductCardProps) {
   const { formatCurrency, settings } = useStoreSettings();
   const { isWishlisted, toggleWishlist } = useWishlist();
+  const t = useT();
 
   const isOutOfStock = product.stock !== undefined && product.stock <= 0;
 
@@ -66,7 +70,7 @@ export function DealsProductCard({
     (product.discount
       ? { label: product.discount }
       : product.isAffiliate
-      ? { label: 'Partner', className: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-orange-500/20' }
+      ? { label: t('product.partner'), className: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-orange-500/20' }
       : null);
   const detailHref =
     href ??
@@ -88,15 +92,20 @@ export function DealsProductCard({
   };
 
   return (
-    <div className="group flex flex-col select-none">
+    <motion.div
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.985 }}
+      transition={IOS_SPRING}
+      className="group flex flex-col select-none"
+    >
       {/* Image Container */}
-      <div className="relative aspect-square bg-[#f8f8fa] rounded-[2rem] overflow-hidden transition-all duration-300 group-hover:shadow-xl group-hover:shadow-slate-200/50 group-hover:-translate-y-1">
+      <div className="relative aspect-square bg-[#f8f8fa] rounded-[2rem] overflow-hidden transition-shadow duration-300 group-hover:shadow-xl group-hover:shadow-slate-200/50">
 
         {/* Product Image */}
         <img
           src={product.image}
           alt={product.title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
         />
 
         {/* Full-tile link. Kept as an overlay rather than a wrapper so the
@@ -109,14 +118,14 @@ export function DealsProductCard({
 
         {/* Discount / custom badge or Out of Stock */}
         {isOutOfStock ? (
-          <div className="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 z-10 px-2.5 py-1 text-white text-[10px] sm:text-[11px] font-black rounded-full shadow-lg bg-slate-900/90 backdrop-blur-xs border border-white/20 uppercase tracking-wide pointer-events-none">
-            Out of Stock
+          <div className="absolute top-3.5 start-3.5 sm:top-4 sm:start-4 z-10 px-2.5 py-1 text-white text-[10px] sm:text-[11px] font-black rounded-full shadow-lg bg-slate-900/90 backdrop-blur-xs border border-white/20 uppercase tracking-wide pointer-events-none">
+            {t('product.outOfStock')}
           </div>
         ) : (
           cornerBadge && (
             <div
               className={cn(
-                'absolute top-4 left-4 z-10 px-3 py-1 text-white text-[11px] font-black rounded-full shadow-lg pointer-events-none',
+                'absolute top-4 start-4 z-10 px-3 py-1 text-white text-[11px] font-black rounded-full shadow-lg pointer-events-none',
                 cornerBadge.className ?? 'bg-rose-500'
               )}
             >
@@ -129,45 +138,55 @@ export function DealsProductCard({
         {isOutOfStock && <div className="absolute inset-0 bg-white/30 pointer-events-none z-[5]" />}
 
         {/* Wishlist Button */}
-        <button
+        <motion.button
           type="button"
           onClick={handleToggleLike}
+          whileHover={{ scale: 1.12 }}
+          whileTap={{ scale: 0.84 }}
+          animate={isLiked ? { scale: [1, 1.24, 1] } : { scale: 1 }}
+          transition={IOS_SPRING_SNAPPY}
           aria-label={isLiked ? 'Remove from wishlist' : 'Add to wishlist'}
-          className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm shadow-md flex items-center justify-center text-slate-400 hover:text-rose-500 transition-all hover:scale-110 active:scale-95"
+          className="absolute top-3 end-3 sm:top-4 sm:end-4 z-10 w-9 h-9 rounded-full !bg-white/90 backdrop-blur-md shadow-md flex items-center justify-center text-slate-400 hover:text-rose-500 transition-colors"
         >
           <Heart className={cn("w-4 h-4 transition-colors", isLiked ? "fill-rose-500 text-rose-500" : "text-slate-400")} />
-        </button>
+        </motion.button>
 
         {/* Action Button: External Link for Affiliate vs Add to Bag for standard */}
         {product.isAffiliate ? (
-          <a
+          <motion.a
             href={product.affiliateUrl || detailHref}
             target={product.affiliateUrl ? '_blank' : undefined}
             rel={product.affiliateUrl ? 'noopener noreferrer nofollow' : undefined}
             onClick={(e) => e.stopPropagation()}
+            whileHover={{ scale: 1.08 }}
+            whileTap={{ scale: 0.9 }}
+            transition={IOS_SPRING_SNAPPY}
             aria-label={`Buy ${product.title} on partner site`}
-            className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 w-10 h-10 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg shadow-orange-500/25 flex items-center justify-center transition-all duration-300 hover:from-amber-600 hover:to-orange-600 lg:transform lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
+            className="absolute bottom-3 end-3 sm:bottom-4 sm:end-4 z-10 w-10 h-10 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg shadow-orange-500/25 flex items-center justify-center transition-all duration-300 hover:from-amber-600 hover:to-orange-600 lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
           >
             <ExternalLink className="w-4.5 h-4.5" />
-          </a>
+          </motion.a>
         ) : (
-          <button
+          <motion.button
             type="button"
             disabled={isOutOfStock}
+            whileHover={isOutOfStock ? undefined : { scale: 1.08 }}
+            whileTap={isOutOfStock ? undefined : { scale: 0.9 }}
+            transition={IOS_SPRING_SNAPPY}
             onClick={(e) => {
               e.stopPropagation();
               if (!isOutOfStock) onAddToBag?.(product);
             }}
             aria-label={isOutOfStock ? `${product.title} is out of stock` : `Add ${product.title} to bag`}
             className={cn(
-              "absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-300 lg:transform lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100",
+              "absolute bottom-3 end-3 sm:bottom-4 sm:end-4 z-10 w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-300 lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100",
               isOutOfStock
                 ? "bg-slate-300/90 text-slate-500 cursor-not-allowed shadow-none"
                 : "bg-[#6e4cf0] text-white shadow-lg shadow-purple-200 hover:bg-purple-700"
             )}
           >
             <ShoppingBag className="w-4.5 h-4.5" />
-          </button>
+          </motion.button>
         )}
       </div>
 
@@ -196,7 +215,7 @@ export function DealsProductCard({
 
           {isOutOfStock ? (
             <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full border bg-rose-50 text-rose-600 border-rose-200 shrink-0">
-              Out of Stock
+              {t('product.outOfStock')}
             </span>
           ) : (
             <span
@@ -206,14 +225,14 @@ export function DealsProductCard({
                   ? "bg-emerald-50 text-emerald-700 border-emerald-100"
                   : "bg-purple-50 text-purple-700 border-purple-200/80"
               )}
-              title={isFreeDeliveryForProduct ? "Free delivery on this product" : `Delivery: ${formatCurrency(deliveryCost)}`}
+              title={isFreeDeliveryForProduct ? t('product.freeDelivery') : `Delivery: ${formatCurrency(deliveryCost)}`}
             >
               <Truck className={cn("w-3 h-3", isFreeDeliveryForProduct ? "text-emerald-600" : "text-purple-600")} />
-              {isFreeDeliveryForProduct ? 'Free Delivery' : formatCurrency(deliveryCost)}
+              {isFreeDeliveryForProduct ? t('product.freeDelivery') : formatCurrency(deliveryCost)}
             </span>
           )}
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

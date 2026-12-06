@@ -5,7 +5,8 @@ import type { SectionProps } from '@/components/shared/section';
 import React, { useState, useEffect, useCallback } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Sparkles, Tag, Flame, ShoppingBag, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useT, useLocale } from '@/context/LocaleContext';
+import { useLocale } from '@/context/LocaleContext';
+import { IOS_SPRING, IOS_SPRING_SOFT } from '@/components/motion/IosMotion';
 
 export interface HeroSlide {
   id: number;
@@ -25,7 +26,6 @@ export interface HeroSlide {
 }
 
 export function HeroBanner({ bare = false }: SectionProps = {}) {
-  const t = useT();
   const { dir, locale } = useLocale();
   const isRtl = dir === 'rtl';
   const [slides, setSlides] = useState<HeroSlide[]>([]);
@@ -114,7 +114,7 @@ export function HeroBanner({ bare = false }: SectionProps = {}) {
               initial={{ opacity: 0, x: direction * 30 * (isRtl ? -1 : 1), scale: 0.96 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: direction * -25 * (isRtl ? -1 : 1), scale: 0.96 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              transition={IOS_SPRING_SOFT}
               className="relative h-full w-full flex items-center justify-end"
             >
               <img
@@ -135,7 +135,7 @@ export function HeroBanner({ bare = false }: SectionProps = {}) {
               initial={{ opacity: 0, y: direction * 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: direction * -10 }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
+              transition={IOS_SPRING_SOFT}
               className="space-y-1 sm:space-y-2"
             >
 
@@ -181,13 +181,16 @@ export function HeroBanner({ bare = false }: SectionProps = {}) {
                 transition={{ duration: 0.35, delay: 0.2 }}
                 className="pt-0.5 sm:pt-1.5 flex items-center gap-2.5"
               >
-                <a
+                <motion.a
                   href={slide.ctaLink}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:px-5 sm:py-2.5 bg-white text-purple-600 text-[11px] sm:text-xs md:text-sm font-bold rounded-full shadow-md hover:bg-slate-50 transition-all transform hover:scale-[1.03] active:scale-[0.98] w-fit"
+                  whileHover={{ scale: 1.03, y: -1 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={IOS_SPRING}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:px-5 sm:py-2.5 !bg-white !text-purple-700 text-[11px] sm:text-xs md:text-sm font-bold rounded-full shadow-md hover:!bg-purple-50 w-fit"
                 >
                   <span>{slide.ctaText}</span>
-                  <ArrowRight className="w-3.5 h-3.5 stroke-[2.5] rtl:rotate-180 text-purple-600" />
-                </a>
+                  <ArrowRight className="w-3.5 h-3.5 stroke-[2.5] rtl:rotate-180 !text-purple-700" />
+                </motion.a>
               </motion.div>
             </motion.div>
           </AnimatePresence>

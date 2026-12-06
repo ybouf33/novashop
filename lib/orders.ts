@@ -57,6 +57,7 @@ export interface Order {
   subtotal: number;
   shipping: number;
   discount: number;
+  discountCode?: string;
   tax: number;
   total: number;
   paymentMethod: string;

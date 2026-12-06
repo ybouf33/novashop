@@ -10,8 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { PRODUCTS, CATEGORY_GROUPS } from '@/lib/products';
-import { ORDERS } from '@/lib/orders';
+import { PRODUCTS } from '@/lib/products';
 import { CUSTOMERS, REVIEWS } from '@/lib/admin/data';
 import { COLLECTIONS } from '@/lib/collections';
 import { BLOG_POSTS } from '@/lib/content';
@@ -87,7 +86,9 @@ const SCHEMA_STATEMENTS = [
   'CREATE TABLE IF NOT EXISTS customer_notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, href TEXT, action TEXT, at TEXT NOT NULL, read INTEGER NOT NULL DEFAULT 0)',
   'CREATE TABLE IF NOT EXISTS marketing_campaigns (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, channel TEXT NOT NULL, status TEXT NOT NULL DEFAULT "sent", audience TEXT NOT NULL DEFAULT "All subscribers", subject TEXT NOT NULL DEFAULT "", message TEXT NOT NULL, link_url TEXT NOT NULL DEFAULT "", button_text TEXT NOT NULL DEFAULT "", sent_count INTEGER NOT NULL DEFAULT 0, opened_count INTEGER NOT NULL DEFAULT 0, clicked_count INTEGER NOT NULL DEFAULT 0, revenue REAL NOT NULL DEFAULT 0, created_at TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS gift_cards (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, initial_balance REAL NOT NULL, balance REAL NOT NULL, currency TEXT NOT NULL DEFAULT "USD", sender_name TEXT NOT NULL DEFAULT "", sender_email TEXT NOT NULL DEFAULT "", recipient_name TEXT NOT NULL DEFAULT "", recipient_email TEXT NOT NULL DEFAULT "", message TEXT NOT NULL DEFAULT "", design TEXT NOT NULL DEFAULT "aurora", status TEXT NOT NULL DEFAULT "active", created_at TEXT NOT NULL, expires_at TEXT)',
-  'CREATE INDEX IF NOT EXISTS idx_gift_cards_code ON gift_cards(code)'
+  'CREATE INDEX IF NOT EXISTS idx_gift_cards_code ON gift_cards(code)',
+  'CREATE TABLE IF NOT EXISTS discounts (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE, description TEXT NOT NULL DEFAULT "", type TEXT NOT NULL DEFAULT "percent", value REAL NOT NULL DEFAULT 0, min_spend REAL NOT NULL DEFAULT 0, usage_limit INTEGER NOT NULL DEFAULT 0, used_count INTEGER NOT NULL DEFAULT 0, starts_at TEXT NOT NULL DEFAULT "", ends_at TEXT NOT NULL DEFAULT "", applies_to TEXT NOT NULL DEFAULT "all", product_ids TEXT NOT NULL DEFAULT "[]", active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS idx_discounts_code ON discounts(code)'
 ];
 
 /**
@@ -211,6 +212,7 @@ function open() {
     try { db.exec('ALTER TABLE products ADD COLUMN is_affiliate INTEGER NOT NULL DEFAULT 0'); } catch { }
     try { db.exec('ALTER TABLE products ADD COLUMN affiliate_url TEXT NOT NULL DEFAULT ""'); } catch { }
     try { db.exec('ALTER TABLE products ADD COLUMN affiliate_button_text TEXT NOT NULL DEFAULT "Buy on Partner Site"'); } catch { }
+    try { db.exec('ALTER TABLE orders ADD COLUMN discount_code TEXT NOT NULL DEFAULT ""'); } catch { }
     try {
       db.exec(`
         CREATE TABLE IF NOT EXISTS gift_cards (
@@ -370,100 +372,7 @@ function seed(db: any) {
     );
   }
 
-  if (count('orders') === 0) {
-    const insertOrder = db.prepare(
-      `INSERT INTO orders (
-         id, customer_id, customer_name, customer_email, customer_phone, status,
-         placed_at, subtotal, shipping, discount, tax, total, payment_method,
-         shipping_address, carrier, tracking_number, estimated_delivery, accepted_at
-       ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
-    );
-    const insertItem = db.prepare(
-      `INSERT INTO order_items (order_id, product_id, title, variant, image, price, qty)
-       VALUES (?,?,?,?,?,?,?)`
-    );
-    const insertEvent = db.prepare(
-      `INSERT INTO order_timeline (order_id, label, description, date, time, done, step)
-       VALUES (?,?,?,?,?,?,?)`
-    );
-    const findCustomer = db.prepare('SELECT id FROM customers WHERE email = ?');
-
-    ORDERS.forEach((order) => {
-      const customer = findCustomer.get(order.customer.email) as { id: number } | undefined;
-      insertOrder.run(
-        order.id, customer?.id ?? null, order.customer.name, order.customer.email,
-        order.customer.phone, order.status, order.placedAt, order.subtotal,
-        order.shipping, order.discount, order.tax, order.total, order.paymentMethod,
-        J(order.shippingAddress), order.carrier, order.trackingNumber,
-        order.estimatedDelivery,
-        // Seeded orders are past the pending stage, so they count as accepted.
-        order.placedAt
-      );
-      order.items.forEach((item) =>
-        insertItem.run(order.id, item.productId, item.title, item.variant, item.image, item.price, item.qty)
-      );
-      order.timeline.forEach((event, step) =>
-        insertEvent.run(order.id, event.label, event.description, event.date, event.time, toInt(event.done), step)
-      );
-    });
-
-    /**
-     * Two orders left pending on purpose, so the admin Orders screen has
-     * something to accept on a fresh database.
-     */
-    const PENDING = [
-      {
-        id: 'NS-24131',
-        name: 'Omar Haddad',
-        email: 'omar.haddad@example.com',
-        phone: '+971 50 123 4567',
-        address: ['Omar Haddad', 'Marina Gate 2, Apt 1806', 'Dubai Marina, Dubai', 'United Arab Emirates'],
-        payment: 'Visa •••• 9071',
-        picks: [0, 5],
-      },
-      {
-        id: 'NS-24132',
-        name: 'Tom Becker',
-        email: 'tom.becker@example.com',
-        phone: '+49 151 2345678',
-        address: ['Tom Becker', 'Kastanienallee 42', '10435 Berlin', 'Germany'],
-        payment: 'PayPal',
-        picks: [2, 9, 11],
-      },
-    ];
-
-    PENDING.forEach((pending) => {
-      const lines = pending.picks
-        .map((index) => PRODUCTS[index])
-        .filter(Boolean)
-        .map((product) => ({ product, qty: 1 }));
-      const subtotal = lines.reduce((sum, line) => sum + line.product.price * line.qty, 0);
-      const shipping = subtotal >= 100 ? 0 : 9.9;
-      const tax = Math.round(subtotal * 0.08 * 100) / 100;
-      const total = Math.round((subtotal + shipping + tax) * 100) / 100;
-      const customer = findCustomer.get(pending.email) as { id: number } | undefined;
-
-      insertOrder.run(
-        pending.id, customer?.id ?? null, pending.name, pending.email, pending.phone,
-        'pending', '2026-08-28', subtotal, shipping, 0, tax, total, pending.payment,
-        J(pending.address), '', '', '', null
-      );
-      lines.forEach((line) =>
-        insertItem.run(
-          pending.id, line.product.id, line.product.title,
-          line.product.sizes[0] ?? 'Default', line.product.image, line.product.price, line.qty
-        )
-      );
-      [
-        ['Order placed', 'We received your order and payment authorisation.', '2026-08-28', '10:24', 1],
-        ['Order accepted', 'Waiting for the store to confirm and start packing.', '', '', 0],
-        ['Shipped', 'Handed to the carrier.', '', '', 0],
-        ['Delivered', 'Signed for at the delivery address.', '', '', 0],
-      ].forEach(([label, description, date, time, done], step) =>
-        insertEvent.run(pending.id, label as string, description as string, date as string, time as string, Number(done), step)
-      );
-    });
-  }
+  // Demo order auto-seeding disabled so cleared orders stay empty.
 
   if (count('media') === 0) {
     const insert = db.prepare(
@@ -776,34 +685,34 @@ function seed(db: any) {
 
     const INITIAL_TOP_DEALS = [
       {
-        title: 'Fashion Deals',
-        subtitle: 'Up to 50% Off',
+        title: 'Gaming Mice Deals',
+        subtitle: 'Up to 30% Off',
         discountText: 'Limited Stock',
         ctaText: 'Shop Now',
-        ctaLink: '/products?category=Fashion',
-        image: 'https://images.unsplash.com/photo-1591360236630-449db3532f67?auto=format&fit=crop&q=80&w=400',
+        ctaLink: '/products?group=MOUSE',
+        image: '/uploads/categories/mouse.jpg',
         bgGradient: 'rose',
         accentColor: 'text-rose-500',
       },
       {
-        title: 'Electronics Deals',
-        subtitle: 'Up to 40% Off',
+        title: 'Keyboard Deals',
+        subtitle: 'Up to 35% Off',
         discountText: 'Top Brands',
         ctaText: 'Shop Now',
-        ctaLink: '/products?category=Electronics',
-        image: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&q=80&w=400',
+        ctaLink: '/products?group=KEYBOARD',
+        image: '/uploads/categories/keyboard.jpg',
         bgGradient: 'blue',
         accentColor: 'text-blue-500',
       },
       {
-        title: 'Beauty Deals',
-        subtitle: 'Up to 45% Off',
+        title: 'Controller Deals',
+        subtitle: 'Up to 25% Off',
         discountText: 'Trending',
         ctaText: 'Shop Now',
-        ctaLink: '/products?category=Beauty',
-        image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=400',
-        bgGradient: 'pink',
-        accentColor: 'text-pink-500',
+        ctaLink: '/products?group=CONTROLLER',
+        image: '/uploads/categories/controller.jpg',
+        bgGradient: 'purple',
+        accentColor: 'text-purple-600',
       },
     ];
 
@@ -823,29 +732,29 @@ function seed(db: any) {
     });
 
     // French
-    trInsert.run('top_deals_cards', '1', 'title', 'fr', 'Offres Mode');
-    trInsert.run('top_deals_cards', '1', 'subtitle', 'fr', "Jusqu'à 50% de réduction");
+    trInsert.run('top_deals_cards', '1', 'title', 'fr', 'Offres Souris Gaming');
+    trInsert.run('top_deals_cards', '1', 'subtitle', 'fr', "Jusqu'à 30% de réduction");
     trInsert.run('top_deals_cards', '1', 'ctaText', 'fr', 'Acheter');
 
-    trInsert.run('top_deals_cards', '2', 'title', 'fr', 'Offres Électronique');
-    trInsert.run('top_deals_cards', '2', 'subtitle', 'fr', "Jusqu'à 40% de réduction");
+    trInsert.run('top_deals_cards', '2', 'title', 'fr', 'Offres Claviers');
+    trInsert.run('top_deals_cards', '2', 'subtitle', 'fr', "Jusqu'à 35% de réduction");
     trInsert.run('top_deals_cards', '2', 'ctaText', 'fr', 'Acheter');
 
-    trInsert.run('top_deals_cards', '3', 'title', 'fr', 'Offres Beauté');
-    trInsert.run('top_deals_cards', '3', 'subtitle', 'fr', "Jusqu'à 45% de réduction");
+    trInsert.run('top_deals_cards', '3', 'title', 'fr', 'Offres Manettes');
+    trInsert.run('top_deals_cards', '3', 'subtitle', 'fr', "Jusqu'à 25% de réduction");
     trInsert.run('top_deals_cards', '3', 'ctaText', 'fr', 'Acheter');
 
     // Arabic
-    trInsert.run('top_deals_cards', '1', 'title', 'ar', 'عروض الأزياء');
-    trInsert.run('top_deals_cards', '1', 'subtitle', 'ar', 'خصم حتى 50%');
+    trInsert.run('top_deals_cards', '1', 'title', 'ar', 'عروض فئران الألعاب');
+    trInsert.run('top_deals_cards', '1', 'subtitle', 'ar', 'خصم حتى 30%');
     trInsert.run('top_deals_cards', '1', 'ctaText', 'ar', 'تسوق الآن');
 
-    trInsert.run('top_deals_cards', '2', 'title', 'ar', 'عروض الإلكترونيات');
-    trInsert.run('top_deals_cards', '2', 'subtitle', 'ar', 'خصم حتى 40%');
+    trInsert.run('top_deals_cards', '2', 'title', 'ar', 'عروض لوحات المفاتيح');
+    trInsert.run('top_deals_cards', '2', 'subtitle', 'ar', 'خصم حتى 35%');
     trInsert.run('top_deals_cards', '2', 'ctaText', 'ar', 'تسوق الآن');
 
-    trInsert.run('top_deals_cards', '3', 'title', 'ar', 'عروض الجمال');
-    trInsert.run('top_deals_cards', '3', 'subtitle', 'ar', 'خصم حتى 45%');
+    trInsert.run('top_deals_cards', '3', 'title', 'ar', 'عروض وحدات التحكم');
+    trInsert.run('top_deals_cards', '3', 'subtitle', 'ar', 'خصم حتى 25%');
     trInsert.run('top_deals_cards', '3', 'ctaText', 'ar', 'تسوق الآن');
   }
 

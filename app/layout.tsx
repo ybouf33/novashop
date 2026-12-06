@@ -29,6 +29,7 @@ import { getStoreSettings } from '@/lib/db/queries';
 import { setFormatSettings } from '@/lib/format';
 import { MaintenanceGuard } from '@/components/shared/MaintenanceGuard';
 import { getServerLocale } from '@/lib/i18n/server';
+import { IosMotionProvider } from '@/components/motion/IosMotion';
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = getStoreSettings();
@@ -113,9 +114,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <ShopProvider>
                   <ToastProvider>
                     <WishlistProvider>
-                      <MaintenanceGuard>
-                        {children}
-                      </MaintenanceGuard>
+                      <IosMotionProvider>
+                        <MaintenanceGuard>
+                          {children}
+                        </MaintenanceGuard>
+                      </IosMotionProvider>
                       {/* Mounted once here so every storefront route gets it; it hides
                           itself on `/admin` and above the `lg` breakpoint. */}
                       <MobileTabBar />

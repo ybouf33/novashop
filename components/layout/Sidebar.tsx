@@ -28,6 +28,8 @@ import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useT } from '@/context/LocaleContext';
 import type { TranslationKey } from '@/lib/i18n/dictionaries';
+import { motion } from 'motion/react';
+import { IOS_SPRING } from '@/components/motion/IosMotion';
 import { cn } from '@/lib/utils';
 
 export interface NavItem {
@@ -126,9 +128,9 @@ export function Sidebar() {
 
   const itemClasses = (isActive: boolean) =>
     cn(
-      'flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-200 group',
+      'relative flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors duration-200 group',
       isActive
-        ? 'bg-purple-600 text-white shadow-md shadow-purple-200'
+        ? 'text-white'
         : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
     );
 
@@ -160,12 +162,19 @@ export function Sidebar() {
                     aria-current={isActive ? 'page' : undefined}
                     className={itemClasses(isActive)}
                   >
-                    <div className="flex items-center gap-3">
+                    {isActive && (
+                      <motion.span
+                        layoutId="sidebar-active-pill"
+                        transition={IOS_SPRING}
+                        className="absolute inset-0 rounded-xl bg-purple-600 shadow-md shadow-purple-200"
+                      />
+                    )}
+                    <div className="relative z-10 flex items-center gap-3">
                       <item.icon className={iconClasses(isActive)} />
                       <span className="text-sm font-semibold tracking-tight">{label}</span>
                     </div>
                     {item.badge && (
-                      <span className="px-2 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full">
+                      <span className="relative z-10 px-2 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full">
                         {item.badge}
                       </span>
                     )}
@@ -191,7 +200,14 @@ export function Sidebar() {
                       aria-current={isActive ? 'page' : undefined}
                       className={itemClasses(isActive)}
                     >
-                      <div className="flex items-center justify-between w-full">
+                      {isActive && (
+                        <motion.span
+                          layoutId="sidebar-active-pill"
+                          transition={IOS_SPRING}
+                          className="absolute inset-0 rounded-xl bg-purple-600 shadow-md shadow-purple-200"
+                        />
+                      )}
+                      <div className="relative z-10 flex items-center justify-between w-full">
                         <div className="flex items-center gap-3">
                           <item.icon className={iconClasses(isActive)} />
                           <span className="text-sm font-semibold tracking-tight">{t(item.key)}</span>
@@ -232,22 +248,24 @@ export function Sidebar() {
 
         {/* Special Offer Banner Card */}
         <div className="mt-4 px-2">
-          <div className="relative bg-gradient-to-br from-purple-400 to-indigo-500 rounded-2xl p-4 overflow-hidden shadow-lg shadow-purple-100 group">
-            <div className="relative z-10 space-y-2">
-              <span className="text-[10px] font-bold text-purple-100 uppercase tracking-widest">Special Offer</span>
+          <div className="relative bg-gradient-to-br from-purple-500 to-indigo-600 rounded-2xl p-4 overflow-hidden shadow-lg shadow-purple-200/40 group">
+            <div className="relative z-10 space-y-2 text-start">
+              <span className="block text-[10px] font-bold text-purple-100 uppercase tracking-widest">
+                {t('sidebar.specialOffer')}
+              </span>
               <h4 className="text-white text-lg font-bold leading-tight">
-                Summer Sale <br />
-                Up to 50% Off
+                {t('sidebar.summerSale')} <br />
+                {t('sidebar.upTo50')}
               </h4>
               <Link
                 href="/deals"
-                className="inline-block bg-white text-purple-600 text-[11px] font-bold px-4 py-1.5 rounded-full shadow-sm hover:bg-slate-50 transition-colors"
+                className="inline-block !bg-white !text-purple-700 text-[11px] font-bold px-4 py-1.5 rounded-full shadow-sm hover:!bg-purple-50 transition-colors"
               >
-                Shop Now
+                {t('sidebar.shopNow')}
               </Link>
             </div>
-            {/* Background floating icons for aesthetic */}
-            <div className="absolute -bottom-2 -right-2 opacity-20 transform rotate-12 group-hover:scale-110 transition-transform">
+            {/* Background floating icon */}
+            <div className="pointer-events-none absolute -bottom-2 end-2 opacity-20 transform rotate-12 rtl:-rotate-12 group-hover:scale-110 transition-transform">
               <ShoppingBag className="w-20 h-20 text-white" />
             </div>
           </div>
@@ -260,8 +278,8 @@ export function Sidebar() {
               <Headphones className="w-5 h-5 text-slate-400 group-hover:text-purple-500" />
             </div>
             <div>
-              <p className="text-[13px] font-bold text-slate-900">Need Help?</p>
-              <p className="text-[11px] text-slate-400 font-medium">24/7 Support Center</p>
+              <p className="text-[13px] font-bold text-slate-900">{t('sidebar.needHelp')}</p>
+              <p className="text-[11px] text-slate-400 font-medium">{t('sidebar.supportCenter')}</p>
             </div>
           </Link>
 
@@ -270,9 +288,9 @@ export function Sidebar() {
                <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center">
                  <Sun className="w-4 h-4 text-slate-600" />
                </div>
-               <span className="text-[13px] font-bold text-slate-900">Light Mode</span>
+               <span className="text-[13px] font-bold text-slate-900">{t('sidebar.lightMode')}</span>
              </div>
-             <ChevronRight className="w-4 h-4 text-slate-400" />
+             <ChevronRight className="w-4 h-4 text-slate-400 rtl:rotate-180" />
           </div>
         </div>
       </nav>

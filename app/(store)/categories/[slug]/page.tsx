@@ -8,6 +8,7 @@ import { CATEGORY_META } from '@/lib/categories';
 import { CategoryProductGrid } from '@/components/categories/CategoryProductGrid';
 import type { CategoryGroup } from '@/lib/products';
 import { getServerLocale } from '@/lib/i18n/server';
+import { translate } from '@/lib/i18n/dictionaries';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -24,15 +25,17 @@ export default async function CategoryDetailPage({ params }: PageProps) {
 
   const products = listProducts({ group: category.name, status: 'active', locale });
   const meta = CATEGORY_META[category.name as CategoryGroup];
+  const t = (key: Parameters<typeof translate>[1], values?: Record<string, string | number>) =>
+    translate(locale, key, values);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Breadcrumbs */}
       <div className="flex items-center gap-2 text-xs font-medium text-slate-400 mb-8">
-        <Link href="/" className="hover:text-purple-600 transition-colors">Home</Link>
-        <ChevronRight className="w-3 h-3" />
-        <Link href="/categories" className="hover:text-purple-600 transition-colors">Categories</Link>
-        <ChevronRight className="w-3 h-3" />
+        <Link href="/" className="hover:text-purple-600 transition-colors">{t('nav.home')}</Link>
+        <ChevronRight className="w-3 h-3 rtl:rotate-180" />
+        <Link href="/categories" className="hover:text-purple-600 transition-colors">{t('categories.title')}</Link>
+        <ChevronRight className="w-3 h-3 rtl:rotate-180" />
         <span className="text-slate-900 font-semibold">{category.displayName || category.name}</span>
       </div>
 
@@ -45,7 +48,7 @@ export default async function CategoryDetailPage({ params }: PageProps) {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent" />
 
-        <div className="absolute bottom-8 left-8 sm:bottom-12 sm:left-12 max-w-2xl">
+        <div className="absolute bottom-8 start-8 sm:bottom-12 sm:start-12 max-w-2xl">
           <div className="flex items-center gap-4 mb-4">
             <div className={`w-14 h-14 rounded-2xl flex items-center justify-center backdrop-blur-md ${meta?.bg || 'bg-white/20'} border border-white/20`}>
               <DynamicIcon
@@ -59,12 +62,14 @@ export default async function CategoryDetailPage({ params }: PageProps) {
                 {category.displayName || category.name}
               </h1>
               <p className="text-slate-200 text-sm font-medium">
-                {products.length} {products.length === 1 ? 'Product' : 'Products'} available
+                {products.length === 1
+                  ? t('categories.productAvailable', { count: products.length })
+                  : t('categories.productsAvailable', { count: products.length })}
               </p>
             </div>
           </div>
           <p className="text-slate-300 text-sm sm:text-base font-medium leading-relaxed max-w-xl">
-            {category.description || meta?.blurb || 'Discover our curated collection of high-quality products.'}
+            {category.description || meta?.blurb || t('categories.defaultBlurb')}
           </p>
         </div>
       </div>
@@ -73,12 +78,12 @@ export default async function CategoryDetailPage({ params }: PageProps) {
       <div className="flex items-center justify-between mb-8">
         <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
           <LayoutGrid className="w-5 h-5 text-purple-600" />
-          Browse Collection
+          {t('categories.browseCollection')}
         </h2>
 
         <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-100 rounded-xl font-bold text-[13px] text-slate-600 shadow-sm hover:border-slate-200 transition-all">
           <Filter className="w-4 h-4" />
-          Filter
+          {t('categories.filter')}
         </button>
       </div>
 
@@ -86,8 +91,8 @@ export default async function CategoryDetailPage({ params }: PageProps) {
         <CategoryProductGrid products={products} />
       ) : (
         <div className="bg-slate-50 rounded-[2rem] py-20 px-8 text-center border border-dashed border-slate-200">
-          <h3 className="text-lg font-bold text-slate-900 mb-2">No products found</h3>
-          <p className="text-sm text-slate-500">We're still updating our collection for this category. Check back soon!</p>
+          <h3 className="text-lg font-bold text-slate-900 mb-2">{t('categories.noProducts')}</h3>
+          <p className="text-sm text-slate-500">{t('categories.noProductsBody')}</p>
         </div>
       )}
     </div>

@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { useT, useLocale } from '@/context/LocaleContext';
+import { motion } from 'motion/react';
+import { IOS_SPRING_SNAPPY, IosReveal } from '@/components/motion/IosMotion';
 
 export function NewsletterBanner() {
   const t = useT();
@@ -26,15 +28,15 @@ export function NewsletterBanner() {
   return (
     <section className="my-6 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
       {/* Compact Banner with identical height and layout to other horizontal banners */}
-      <div className="relative rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#8155f5] via-[#8657f6] to-[#9969f8] text-white py-5 sm:py-6 px-6 sm:px-10 lg:px-12 overflow-hidden shadow-md">
+      <IosReveal className="relative rounded-2xl sm:rounded-3xl bg-gradient-to-r rtl:bg-gradient-to-l from-[#8155f5] via-[#8657f6] to-[#9969f8] text-white py-5 sm:py-6 px-6 sm:px-10 lg:px-12 overflow-hidden shadow-md">
 
         {/* Soft radial background glow overlay */}
-        <div className="absolute top-0 right-0 w-80 h-full bg-radial from-white/10 to-transparent pointer-events-none" />
+        <div className="absolute top-0 end-0 w-80 h-full bg-radial from-white/10 to-transparent pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-5 lg:gap-8">
 
           {/* Left Column: Heading and Subtitle */}
-          <div className="space-y-0.5 text-center md:text-left">
+          <div className="space-y-0.5 text-center md:text-start">
             <h2 className="text-base sm:text-lg lg:text-xl font-bold text-white tracking-tight">
               {t('home.newsletter.title')}
             </h2>
@@ -46,13 +48,18 @@ export function NewsletterBanner() {
           {/* Center Column: Form with clean white container and light-purple inline button */}
           <div className="flex-1 max-w-[440px] w-full z-10">
             {subscribed ? (
-              <div className="flex items-center gap-1.5 text-emerald-300 font-semibold text-xs sm:text-sm justify-center md:justify-start">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={IOS_SPRING_SNAPPY}
+                className="flex items-center gap-1.5 text-emerald-300 font-semibold text-xs sm:text-sm justify-center md:justify-start"
+              >
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>{t('home.newsletter.success')}</span>
-              </div>
+              </motion.div>
             ) : (
               <form onSubmit={handleSubmit} className="w-full">
-                <div className="relative w-full bg-white rounded-full p-1 pl-4 pr-1.5 flex items-center shadow-xs">
+                <div className="relative w-full !bg-white rounded-full p-1 ps-4 pe-1.5 flex items-center shadow-xs">
                   <input
                     type="email"
                     aria-label={t('home.newsletter.placeholder')}
@@ -63,21 +70,28 @@ export function NewsletterBanner() {
                     required
                     className="w-full bg-transparent border-none text-slate-800 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none py-1.5 sm:py-2 px-0.5"
                   />
-                  <button
+                  <motion.button
                     type="submit"
                     disabled={busy}
-                    className="bg-[#f4f1fe] text-[#8155f5] hover:bg-[#eae6fe] px-4.5 py-1.5 sm:py-2 rounded-full text-xs font-bold transition-all select-none shrink-0"
+                    whileHover={{ scale: 1.04 }}
+                    whileTap={{ scale: 0.95 }}
+                    transition={IOS_SPRING_SNAPPY}
+                    className="bg-[#f4f1fe] text-[#8155f5] hover:bg-[#eae6fe] px-4.5 py-1.5 sm:py-2 rounded-full text-xs font-bold transition-colors select-none shrink-0"
                   >
                     {t(busy ? 'home.newsletter.saving' : 'home.newsletter.button')}
-                  </button>
+                  </motion.button>
                 </div>
                 {error && <p role="alert" className="mt-2 text-xs text-white">{t('home.newsletter.error')}</p>}
               </form>
             )}
           </div>
 
-          {/* Right Column: Custom 3D Vector Composite of shopping bags matching screenshot */}
-          <div className="relative w-[130px] h-[64px] shrink-0 select-none pointer-events-none hidden md:block overflow-visible">
+          {/* Right Column: Floating 3D Vector Composite */}
+          <motion.div
+            animate={{ y: [0, -4, 0] }}
+            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+            className="relative w-[130px] h-[64px] shrink-0 select-none pointer-events-none hidden md:block overflow-visible"
+          >
 
             {/* Bag 1: Lavender/Purple bag in the back */}
             <div className="absolute right-1 bottom-0 w-[42px] h-[52px] bg-gradient-to-b from-[#a48bf5] to-[#8155f5] rounded-lg shadow-md transform rotate-[4deg] flex items-center justify-center">
@@ -99,10 +113,10 @@ export function NewsletterBanner() {
             <div className="absolute left-[30px] bottom-4 w-6 h-3 bg-gradient-to-r from-[#b3a1fc] to-[#8d77f4] rounded-sm transform rotate-[-30deg] shadow-xs" />
             <div className="absolute left-[34px] bottom-6 w-5 h-2 bg-[#a18efb] rounded-sm transform rotate-[40deg] shadow-xs" />
 
-          </div>
+          </motion.div>
 
         </div>
-      </div>
+      </IosReveal>
     </section>
   );
 }

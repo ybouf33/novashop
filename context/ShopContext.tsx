@@ -22,6 +22,8 @@ interface ShopContextType {
   updateQuantity: (id: number, delta: number) => void;
   clearCart: () => void;
   cartCount: number;
+  promoCode: string;
+  setPromoCode: (code: string) => void;
 }
 
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
@@ -29,6 +31,7 @@ const ShopContext = createContext<ShopContextType | undefined>(undefined);
 export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [cartLines, setCartLines] = useState<CartLine[]>([]);
   const [wishlistCount, setWishlistCount] = useState(0);
+  const [promoCode, setPromoCode] = useState('');
 
   const cartCount = useMemo(() => cartLines.reduce((acc, line) => acc + line.quantity, 0), [cartLines]);
 
@@ -69,7 +72,10 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const clearCart = () => setCartLines([]);
+  const clearCart = () => {
+    setCartLines([]);
+    setPromoCode('');
+  };
 
   const value = useMemo(() => ({
     cartLines,
@@ -79,8 +85,10 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     removeFromCart,
     updateQuantity,
     clearCart,
-    cartCount
-  }), [cartLines, wishlistCount, cartCount]);
+    cartCount,
+    promoCode,
+    setPromoCode,
+  }), [cartLines, wishlistCount, cartCount, promoCode]);
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 }

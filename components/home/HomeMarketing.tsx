@@ -21,16 +21,15 @@ import { Testimonials } from '@/components/home/Testimonials';
 import { NewsletterBanner } from '@/components/shared/NewsletterBanner';
 import { Footer } from '@/components/layout/Footer';
 import { useShop } from '@/context/ShopContext';
-import { useToast } from '@/context/ToastContext';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useT } from '@/context/LocaleContext';
 import { getProduct } from '@/lib/products';
 import type { DbPromoCard } from '@/lib/db/queries';
+import { IosScrollProgress, IosScrollToTop } from '@/components/motion/IosMotion';
 
 export function HomeMarketing({ promoCards }: { promoCards?: DbPromoCard[] }) {
-  const { cartCount, wishlistCount, setWishlistCount, addToCart } = useShop();
+  const { setWishlistCount, addToCart } = useShop();
   const { settings } = useStoreSettings();
-  const { showBagToast } = useToast();
   const t = useT();
   const [dealIds, setDealIds] = useState<number[]>([]);
 
@@ -47,6 +46,7 @@ export function HomeMarketing({ promoCards }: { promoCards?: DbPromoCard[] }) {
 
   return (
     <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-purple-500 selection:text-white flex flex-col justify-between antialiased">
+      <IosScrollProgress />
       {/* VegasTech Navbar with dynamic wishlist and bag counts */}
       <Navbar />
 
@@ -100,6 +100,7 @@ export function HomeMarketing({ promoCards }: { promoCards?: DbPromoCard[] }) {
 
       {/* VegasTech Footer */}
       <Footer />
+      <IosScrollToTop />
     </div>
   );
 }

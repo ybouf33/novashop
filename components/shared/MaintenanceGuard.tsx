@@ -4,11 +4,13 @@ import React from 'react';
 import { usePathname } from 'next/navigation';
 import { Hammer, ShoppingBag } from 'lucide-react';
 import { useStoreSettings } from '@/context/StoreSettingsContext';
+import { useT } from '@/context/LocaleContext';
 
 export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '';
   const isAdmin = pathname.startsWith('/admin') || pathname.startsWith('/api/admin');
   const { settings } = useStoreSettings();
+  const t = useT();
 
   if (!isAdmin && settings.maintenance) {
     return (
@@ -17,10 +19,9 @@ export function MaintenanceGuard({ children }: { children: React.ReactNode }) {
           <Hammer className="w-10 h-10" />
         </div>
         <h1 className="text-3xl font-black text-slate-900 mb-2">{settings.storeName}</h1>
-        <p className="text-lg font-bold text-purple-600 mb-4">Under Maintenance</p>
+        <p className="text-lg font-bold text-purple-600 mb-4">{t('maintenance.underMaintenance')}</p>
         <p className="text-slate-500 max-w-md mx-auto mb-8 font-medium">
-          We&apos;re currently performing some scheduled maintenance to improve your shopping experience.
-          We&apos;ll be back online shortly. Thank you for your patience!
+          {t('maintenance.message')}
         </p>
         <div className="flex items-center gap-2 text-slate-400 font-bold text-sm">
           <ShoppingBag className="w-4 h-4" />

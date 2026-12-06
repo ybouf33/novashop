@@ -8,7 +8,7 @@ import { DealsTrustBadges } from '@/components/deals/DealsTrustBadges';
 import { Trophy, Flame, Heart, Star, ListFilter, Loader2, Users } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { useShop } from '@/context/ShopContext';
-import { useLocale } from '@/context/LocaleContext';
+import { useLocale, useT } from '@/context/LocaleContext';
 import { formatNumber } from '@/lib/format';
 
 type SortKey = 'popular' | 'rating-desc' | 'price-asc' | 'price-desc';
@@ -17,6 +17,7 @@ export default function BestSellersPage() {
   const { showBagToast } = useToast();
   const { addToCart } = useShop();
   const { locale } = useLocale();
+  const t = useT();
 
   const [topSellers, setTopSellers] = useState<Product[]>([]);
   const [alsoLoved, setAlsoLoved] = useState<Product[]>([]);
@@ -79,19 +80,19 @@ export default function BestSellersPage() {
 
   const STATS_DISPLAY = [
     {
-      label: 'Units sold in store',
+      label: t('bestSellers.unitsSold'),
       value: formatNumber(stats.totalUnits),
       icon: Trophy,
       color: 'bg-amber-50 text-amber-500',
     },
     {
-      label: 'Average store rating',
+      label: t('bestSellers.avgRating'),
       value: `${stats.avgRating} / 5`,
       icon: Star,
       color: 'bg-purple-50 text-purple-600',
     },
     {
-      label: 'Repeat buyer satisfaction',
+      label: t('bestSellers.repeatBuyers'),
       value: stats.repeatBuyers,
       icon: Users,
       color: 'bg-emerald-50 text-emerald-600',
@@ -100,25 +101,25 @@ export default function BestSellersPage() {
 
   return (
     <SidebarPageLayout
-      title="Best Sellers"
-      subtitle="The top-performing products our shoppers buy and love the most"
+      title={t('bestSellers.title')}
+      subtitle={t('bestSellers.subtitle')}
       actions={
         <div className="flex items-center gap-2 text-[13px]">
           <ListFilter className="w-4 h-4 text-slate-400 shrink-0" />
           <label htmlFor="best-sellers-sort" className="text-slate-400 font-bold shrink-0">
-            Sort by:
+            {t('deals.sortBy')}
           </label>
           <select
             id="best-sellers-sort"
-            aria-label="Sort best sellers by"
+            aria-label={t('deals.sortBy')}
             value={sortOption}
             onChange={(e) => setSortOption(e.target.value as SortKey)}
             className="rounded-2xl border border-slate-200 bg-white px-4 py-2 font-black text-xs text-slate-900 shadow-xs focus:border-purple-500 focus:outline-hidden"
           >
-            <option value="popular">Most Popular</option>
-            <option value="rating-desc">Highest Rated</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
+            <option value="popular">{t('deals.sort.popular')}</option>
+            <option value="rating-desc">{t('deals.sort.ratingDesc')}</option>
+            <option value="price-asc">{t('deals.sort.priceAsc')}</option>
+            <option value="price-desc">{t('deals.sort.priceDesc')}</option>
           </select>
         </div>
       }
@@ -151,10 +152,10 @@ export default function BestSellersPage() {
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-50 text-rose-500">
               <Flame className="w-5 h-5 fill-rose-500" />
             </span>
-            <h2 className="text-2xl font-black tracking-tight">Top 6 This Week</h2>
+            <h2 className="text-2xl font-black tracking-tight">{t('bestSellers.topWeek')}</h2>
           </div>
-          <p className="text-sm text-slate-400 font-medium ml-10.5">
-            Ranked by overall sales and customer demand in our database catalog
+          <p className="text-sm text-slate-400 font-medium ms-10.5">
+            {t('bestSellers.topWeekSub')}
           </p>
         </div>
 
@@ -178,7 +179,7 @@ export default function BestSellersPage() {
           </div>
         ) : (
           <p className="text-center text-sm font-bold text-slate-400 py-8 bg-slate-50 rounded-2xl">
-            No products found.
+            {t('bestSellers.empty')}
           </p>
         )}
       </section>
@@ -190,10 +191,10 @@ export default function BestSellersPage() {
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
               <Heart className="w-4.5 h-4.5 fill-purple-600" />
             </span>
-            <h2 className="text-2xl font-black tracking-tight">Also Loved</h2>
+            <h2 className="text-2xl font-black tracking-tight">{t('bestSellers.alsoLoved')}</h2>
           </div>
-          <p className="text-sm text-slate-400 font-medium ml-10.5">
-            Consistent top rated and highly reviewed products across all collections
+          <p className="text-sm text-slate-400 font-medium ms-10.5">
+            {t('bestSellers.alsoLovedSub')}
           </p>
         </div>
 
@@ -209,7 +210,7 @@ export default function BestSellersPage() {
           </div>
         ) : (
           <p className="text-center text-sm font-bold text-slate-400 py-8 bg-slate-50 rounded-2xl">
-            Check back soon for more trending selections.
+            {t('bestSellers.emptyLoved')}
           </p>
         )}
       </section>

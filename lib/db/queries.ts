@@ -1503,6 +1503,7 @@ function toOrder(db: ReturnType<typeof getDb>, row: Row): DbOrder {
     subtotal: N(row.subtotal),
     shipping: N(row.shipping),
     discount: N(row.discount),
+    discountCode: S(row.discount_code) || undefined,
     tax: N(row.tax),
     total: N(row.total),
     paymentMethod: S(row.payment_method),
@@ -1574,6 +1575,7 @@ export interface OrderInput {
   shippingAddress?: string[];
   shipping?: number;
   discount?: number;
+  discountCode?: string;
   paymentMethod?: string;
   customerId?: number | null;
 }
@@ -1604,16 +1606,39 @@ export function createOrder(input: OrderInput) {
     .filter((line) => line.price > 0);
 
   const subtotal = priced.reduce((sum, line) => sum + line.price * line.qty, 0);
-  const shipping =
+  let shipping =
     input.shipping ??
     (settings?.freeShippingThreshold && subtotal >= settings.freeShippingThreshold
       ? 0
       : settings?.standardRate ?? 9.9);
-  const discount = input.discount ?? 0;
+  let discount = input.discount ?? 0;
+  let appliedDiscountCode = '';
+  let appliedDiscountId: number | null = null;
+
+  if (input.discountCode && input.discountCode.trim()) {
+    const check = validateAndCalculateDiscount({
+      code: input.discountCode,
+      items: priced.map((l) => ({ productId: l.productId, price: l.price, qty: l.qty })),
+      shipping,
+    });
+    if (!check.valid || !check.discount) {
+      throw new Error(check.error || 'Invalid discount code.');
+    }
+    appliedDiscountCode = check.discount.code;
+    appliedDiscountId = check.discount.id;
+    if (check.freeShipping) {
+      shipping = 0;
+      discount = 0;
+    } else {
+      discount = check.discountAmount;
+    }
+  }
+
   const isTaxEnabled = settings?.enableTax !== false && (settings?.taxRate ?? 0) > 0;
   const taxRate = isTaxEnabled && !settings?.pricesIncludeTax ? (settings?.taxRate ?? 0) / 100 : 0;
-  const tax = isTaxEnabled && !settings?.pricesIncludeTax ? Math.round((subtotal - discount) * taxRate * 100) / 100 : 0;
-  const total = Math.round((subtotal + shipping - discount + tax) * 100) / 100;
+  const taxableSubtotal = Math.max(0, subtotal - discount);
+  const tax = isTaxEnabled && !settings?.pricesIncludeTax ? Math.round(taxableSubtotal * taxRate * 100) / 100 : 0;
+  const total = Math.max(0, Math.round((taxableSubtotal + shipping + tax) * 100) / 100);
 
   // Sequential, human-readable reference in the same NS-#### shape as the demo data.
   const allIds = db.prepare("SELECT id FROM orders WHERE id LIKE 'NS-%'").all() as { id: string }[];
@@ -1633,12 +1658,25 @@ export function createOrder(input: OrderInput) {
 
   db.exec('BEGIN IMMEDIATE');
   try {
+    if (appliedDiscountId !== null) {
+      const incRes = db
+        .prepare(
+          `UPDATE discounts
+           SET used_count = used_count + 1
+           WHERE id = ? AND active = 1 AND (usage_limit = 0 OR used_count < usage_limit)`
+        )
+        .run(appliedDiscountId);
+      if (Number(incRes.changes) === 0) {
+        throw new Error('This discount code is no longer available or has reached its usage limit.');
+      }
+    }
+
     db.prepare(
       `INSERT INTO orders (
          id, customer_id, customer_name, customer_email, customer_phone, status, placed_at,
-         subtotal, shipping, discount, tax, total, payment_method, shipping_address,
+         subtotal, shipping, discount, discount_code, tax, total, payment_method, shipping_address,
          carrier, tracking_number, estimated_delivery, accepted_at
-       ) VALUES (?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,'','','',NULL)`
+       ) VALUES (?,?,?,?,?,'pending',?,?,?,?,?,?,?,?,?,'','','',NULL)`
     ).run(
       id,
       resolvedCustomerId,
@@ -1649,6 +1687,7 @@ export function createOrder(input: OrderInput) {
       subtotal,
       shipping,
       discount,
+      appliedDiscountCode,
       tax,
       total,
       input.paymentMethod || 'Credit Card',
@@ -2747,34 +2786,34 @@ export function listTopDealsCards(options: { includeInactive?: boolean; locale?:
 
       const INITIAL_TOP_DEALS = [
         {
-          title: 'Fashion Deals',
-          subtitle: 'Up to 50% Off',
+          title: 'Gaming Mice Deals',
+          subtitle: 'Up to 30% Off',
           discountText: 'Limited Stock',
           ctaText: 'Shop Now',
-          ctaLink: '/products?category=Fashion',
-          image: 'https://images.unsplash.com/photo-1591360236630-449db3532f67?auto=format&fit=crop&q=80&w=400',
+          ctaLink: '/products?group=MOUSE',
+          image: '/uploads/categories/mouse.jpg',
           bgGradient: 'rose',
           accentColor: 'text-rose-500',
         },
         {
-          title: 'Electronics Deals',
-          subtitle: 'Up to 40% Off',
+          title: 'Keyboard Deals',
+          subtitle: 'Up to 35% Off',
           discountText: 'Top Brands',
           ctaText: 'Shop Now',
-          ctaLink: '/products?category=Electronics',
-          image: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&q=80&w=400',
+          ctaLink: '/products?group=KEYBOARD',
+          image: '/uploads/categories/keyboard.jpg',
           bgGradient: 'blue',
           accentColor: 'text-blue-500',
         },
         {
-          title: 'Beauty Deals',
-          subtitle: 'Up to 45% Off',
+          title: 'Controller Deals',
+          subtitle: 'Up to 25% Off',
           discountText: 'Trending',
           ctaText: 'Shop Now',
-          ctaLink: '/products?category=Beauty',
-          image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=400',
-          bgGradient: 'pink',
-          accentColor: 'text-pink-500',
+          ctaLink: '/products?group=CONTROLLER',
+          image: '/uploads/categories/controller.jpg',
+          bgGradient: 'purple',
+          accentColor: 'text-purple-600',
         },
       ];
 
@@ -3960,28 +3999,88 @@ export interface DbReview {
   createdAt: string;
 }
 
-export function listProductReviews(productId: number): DbReview[] {
-  const rows = getDb()
-    .prepare(
-      'SELECT * FROM product_reviews WHERE product_id = ? AND status = "approved" ORDER BY id DESC'
-    )
-    .all(productId) as Row[];
+const REVIEW_SPAM_MARKERS = [
+  'click here',
+  'www.',
+  'http',
+  'discount codes',
+  'cheaper prices',
+  'free money',
+  'whatsapp',
+  'telegram',
+  'crypto',
+  'bitcoin',
+];
 
-  return rows.map((r) => ({
+function toReview(r: Row): DbReview {
+  return {
     id: N(r.id),
     productId: N(r.product_id),
-    productTitle: S(r.product_title),
+    productTitle: S(r.resolved_product_title || r.product_title),
     author: S(r.author_name),
     authorEmail: S(r.author_email),
     customerId: r.customer_id != null ? N(r.customer_id) : null,
     rating: N(r.rating),
     title: S(r.title),
     body: S(r.body),
-    status: (S(r.status) as any) || 'approved',
+    status: (S(r.status) as DbReview['status']) || 'approved',
     verifiedPurchase: toBool(r.verified_purchase),
     helpful: N(r.helpful),
     createdAt: S(r.created_at),
-  }));
+  };
+}
+
+function recalculateProductRating(db: any, productId: number) {
+  try {
+    const stats = db
+      .prepare(
+        "SELECT COUNT(*) as count, AVG(rating) as avg_rating FROM product_reviews WHERE product_id = ? AND status = 'approved'"
+      )
+      .get(productId) as { count: number; avg_rating: number | null } | undefined;
+
+    const count = stats ? Number(stats.count || 0) : 0;
+    const avg = count > 0 && stats?.avg_rating != null ? Number(Number(stats.avg_rating).toFixed(1)) : 0;
+    db.prepare('UPDATE products SET rating = ?, reviews = ? WHERE id = ?').run(avg, count, productId);
+  } catch (err) {
+    console.error('Failed to update product aggregate rating:', err);
+  }
+}
+
+export function hasCustomerPurchasedProduct(
+  productId: number,
+  customerId?: number | null,
+  email?: string
+): boolean {
+  const db = getDb();
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (!customerId && !cleanEmail) return false;
+
+  const row = db
+    .prepare(
+      `SELECT 1 FROM orders o
+       JOIN order_items i ON i.order_id = o.id
+       WHERE i.product_id = ?
+         AND o.status NOT IN ('cancelled', 'refunded')
+         AND ((? IS NOT NULL AND o.customer_id = ?) OR (? != '' AND LOWER(TRIM(o.customer_email)) = ?))
+       LIMIT 1`
+    )
+    .get(productId, customerId ?? null, customerId ?? null, cleanEmail, cleanEmail);
+
+  return Boolean(row);
+}
+
+export function listProductReviews(productId: number): DbReview[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT r.*, COALESCE(p.title, r.product_title) as resolved_product_title
+       FROM product_reviews r
+       LEFT JOIN products p ON p.id = r.product_id
+       WHERE r.product_id = ? AND r.status = 'approved'
+       ORDER BY r.id DESC`
+    )
+    .all(productId) as Row[];
+
+  return rows.map(toReview);
 }
 
 export function createProductReview(input: {
@@ -3996,7 +4095,7 @@ export function createProductReview(input: {
   verifiedPurchase?: boolean;
 }): DbReview {
   const db = getDb();
-  const now = new Date().toISOString().slice(0, 10);
+  const now = new Date().toISOString();
   const rating = Math.min(5, Math.max(1, Math.round(input.rating || 5)));
 
   let productTitle = input.productTitle?.trim() || '';
@@ -4006,7 +4105,15 @@ export function createProductReview(input: {
   }
 
   const settings = getStoreSettings();
-  const initialStatus = settings?.reviewsRequireApproval ? 'pending' : 'approved';
+  const haystack = `${input.title} ${input.body}`.toLowerCase();
+  const flaggedAsSpam = REVIEW_SPAM_MARKERS.some((marker) => haystack.includes(marker));
+  const initialStatus: DbReview['status'] =
+    settings?.reviewsRequireApproval || flaggedAsSpam ? 'pending' : 'approved';
+
+  const verifiedPurchase =
+    input.verifiedPurchase !== undefined
+      ? input.verifiedPurchase
+      : hasCustomerPurchasedProduct(input.productId, input.customerId, input.authorEmail);
 
   const result = db
     .prepare(`
@@ -4025,54 +4132,23 @@ export function createProductReview(input: {
       input.title.trim(),
       input.body.trim(),
       initialStatus,
-      input.verifiedPurchase ? 1 : (input.customerId ? 1 : 0),
+      verifiedPurchase ? 1 : 0,
       now
     );
 
   const newId = Number(result.lastInsertRowid);
 
-  // If approved, recalculate product average rating and reviews count
   if (initialStatus === 'approved') {
-    try {
-      const stats = db
-        .prepare(
-          'SELECT COUNT(*) as count, AVG(rating) as avg_rating FROM product_reviews WHERE product_id = ? AND status = "approved"'
-        )
-        .get(input.productId) as { count: number; avg_rating: number } | undefined;
-
-      if (stats) {
-        const avg = Number((stats.avg_rating || rating).toFixed(1));
-        const count = Number(stats.count || 1);
-        db.prepare('UPDATE products SET rating = ?, reviews = ? WHERE id = ?').run(
-          avg,
-          count,
-          input.productId
-        );
-      }
-    } catch (err) {
-      console.error('Failed to update product aggregate rating:', err);
-    }
+    recalculateProductRating(db, input.productId);
   }
+
+  checkpointDb();
 
   const row = db
     .prepare('SELECT * FROM product_reviews WHERE id = ?')
     .get(newId) as Row;
 
-  return {
-    id: newId,
-    productId: input.productId,
-    productTitle: S(row.product_title),
-    author: S(row.author_name),
-    authorEmail: S(row.author_email),
-    customerId: row.customer_id != null ? N(row.customer_id) : null,
-    rating: N(row.rating),
-    title: S(row.title),
-    body: S(row.body),
-    status: (S(row.status) as any) || 'approved',
-    verifiedPurchase: toBool(row.verified_purchase),
-    helpful: N(row.helpful),
-    createdAt: S(row.created_at),
-  };
+  return toReview(row);
 }
 
 export function listAllReviews(options: { status?: 'all' | 'pending' | 'approved' | 'rejected' } = {}): DbReview[] {
@@ -4091,22 +4167,64 @@ export function listAllReviews(options: { status?: 'all' | 'pending' | 'approved
   sql += ' ORDER BY r.id DESC';
 
   const rows = db.prepare(sql).all(...params) as Row[];
+  return rows.map(toReview);
+}
 
-  return rows.map((r) => ({
-    id: N(r.id),
-    productId: N(r.product_id),
-    productTitle: S(r.resolved_product_title || r.product_title),
-    author: S(r.author_name),
-    authorEmail: S(r.author_email),
-    customerId: r.customer_id != null ? N(r.customer_id) : null,
-    rating: N(r.rating),
-    title: S(r.title),
-    body: S(r.body),
-    status: (S(r.status) as any) || 'approved',
-    verifiedPurchase: toBool(r.verified_purchase),
-    helpful: N(r.helpful),
-    createdAt: S(r.created_at),
-  }));
+export function getReviewById(id: number): DbReview | null {
+  const row = getDb()
+    .prepare(
+      `SELECT r.*, COALESCE(p.title, r.product_title) as resolved_product_title
+       FROM product_reviews r
+       LEFT JOIN products p ON p.id = r.product_id
+       WHERE r.id = ?`
+    )
+    .get(id) as Row | undefined;
+  return row ? toReview(row) : null;
+}
+
+export function getDashboardReviewsSummary(limit = 5) {
+  const db = getDb();
+  const countsRows = db
+    .prepare('SELECT status, COUNT(*) as c FROM product_reviews GROUP BY status')
+    .all() as { status: string; c: number }[];
+
+  let pendingCount = 0;
+  let approvedCount = 0;
+  let rejectedCount = 0;
+  for (const row of countsRows) {
+    if (row.status === 'pending') pendingCount = Number(row.c || 0);
+    else if (row.status === 'approved') approvedCount = Number(row.c || 0);
+    else if (row.status === 'rejected') rejectedCount = Number(row.c || 0);
+  }
+
+  const recentRows = db
+    .prepare(
+      `SELECT r.*, COALESCE(p.title, r.product_title) as resolved_product_title
+       FROM product_reviews r
+       LEFT JOIN products p ON p.id = r.product_id
+       ORDER BY CASE WHEN r.status = 'pending' THEN 0 ELSE 1 END, r.id DESC
+       LIMIT ?`
+    )
+    .all(limit) as Row[];
+
+  return {
+    pendingCount,
+    approvedCount,
+    rejectedCount,
+    totalCount: pendingCount + approvedCount + rejectedCount,
+    recent: recentRows.map(toReview),
+  };
+}
+
+export function markReviewHelpful(id: number): { ok: boolean; helpful?: number } {
+  const db = getDb();
+  const res = db
+    .prepare("UPDATE product_reviews SET helpful = helpful + 1 WHERE id = ? AND status = 'approved'")
+    .run(id);
+  if (Number(res.changes) === 0) return { ok: false };
+  checkpointDb();
+  const row = db.prepare('SELECT helpful FROM product_reviews WHERE id = ?').get(id) as { helpful: number } | undefined;
+  return { ok: true, helpful: row ? N(row.helpful) : undefined };
 }
 
 export function updateReviewStatus(id: number, status: 'approved' | 'pending' | 'rejected'): boolean {
@@ -4116,23 +4234,8 @@ export function updateReviewStatus(id: number, status: 'approved' | 'pending' | 
 
   const res = db.prepare('UPDATE product_reviews SET status = ? WHERE id = ?').run(status, id);
   const ok = Number(res.changes) > 0;
-
-  // Recalculate product average rating
-  try {
-    const productId = N(existing.product_id);
-    const stats = db
-      .prepare(
-        'SELECT COUNT(*) as count, AVG(rating) as avg_rating FROM product_reviews WHERE product_id = ? AND status = "approved"'
-      )
-      .get(productId) as { count: number; avg_rating: number } | undefined;
-
-    const avg = stats && stats.count > 0 ? Number((stats.avg_rating || 5).toFixed(1)) : 0;
-    const count = stats ? Number(stats.count || 0) : 0;
-    db.prepare('UPDATE products SET rating = ?, reviews = ? WHERE id = ?').run(avg, count, productId);
-  } catch (err) {
-    console.error('Failed to update product aggregate rating:', err);
-  }
-
+  recalculateProductRating(db, N(existing.product_id));
+  checkpointDb();
   return ok;
 }
 
@@ -4195,22 +4298,8 @@ export function adminUpdateReview(
   const res = db.prepare(`UPDATE product_reviews SET ${sets.join(', ')} WHERE id = ?`).run(...params);
   const ok = Number(res.changes) > 0;
 
-  // Recalculate product aggregate rating
-  try {
-    const productId = N(existing.product_id);
-    const stats = db
-      .prepare(
-        'SELECT COUNT(*) as count, AVG(rating) as avg_rating FROM product_reviews WHERE product_id = ? AND status = "approved"'
-      )
-      .get(productId) as { count: number; avg_rating: number } | undefined;
-
-    const avg = stats && stats.count > 0 ? Number((stats.avg_rating || 5).toFixed(1)) : 0;
-    const count = stats ? Number(stats.count || 0) : 0;
-    db.prepare('UPDATE products SET rating = ?, reviews = ? WHERE id = ?').run(avg, count, productId);
-  } catch (err) {
-    console.error('Failed to update product aggregate rating:', err);
-  }
-
+  recalculateProductRating(db, N(existing.product_id));
+  checkpointDb();
   return ok;
 }
 
@@ -4259,21 +4348,8 @@ export function adminCreateReview(data: {
       createdAt
     );
 
-  // Recalculate product aggregate rating
-  try {
-    const stats = db
-      .prepare(
-        'SELECT COUNT(*) as count, AVG(rating) as avg_rating FROM product_reviews WHERE product_id = ? AND status = "approved"'
-      )
-      .get(data.productId) as { count: number; avg_rating: number } | undefined;
-
-    const avg = stats && stats.count > 0 ? Number((stats.avg_rating || 5).toFixed(1)) : 0;
-    const count = stats ? Number(stats.count || 0) : 0;
-    db.prepare('UPDATE products SET rating = ?, reviews = ? WHERE id = ?').run(avg, count, data.productId);
-  } catch (err) {
-    console.error('Failed to update product aggregate rating:', err);
-  }
-
+  recalculateProductRating(db, data.productId);
+  checkpointDb();
   return { ok: true, reviewId: Number(res.lastInsertRowid) };
 }
 
@@ -4284,23 +4360,8 @@ export function deleteReview(id: number): boolean {
 
   const res = db.prepare('DELETE FROM product_reviews WHERE id = ?').run(id);
   const ok = Number(res.changes) > 0;
-
-  // Recalculate product average rating
-  try {
-    const productId = N(existing.product_id);
-    const stats = db
-      .prepare(
-        'SELECT COUNT(*) as count, AVG(rating) as avg_rating FROM product_reviews WHERE product_id = ? AND status = "approved"'
-      )
-      .get(productId) as { count: number; avg_rating: number } | undefined;
-
-    const avg = stats && stats.count > 0 ? Number((stats.avg_rating || 5).toFixed(1)) : 0;
-    const count = stats ? Number(stats.count || 0) : 0;
-    db.prepare('UPDATE products SET rating = ?, reviews = ? WHERE id = ?').run(avg, count, productId);
-  } catch (err) {
-    console.error('Failed to update product aggregate rating:', err);
-  }
-
+  recalculateProductRating(db, N(existing.product_id));
+  checkpointDb();
   return ok;
 }
 
@@ -5061,4 +5122,388 @@ export function redeemGiftCard(code: string, amountToDeduct: number): { ok: bool
 
   db.prepare('UPDATE gift_cards SET balance = ?, status = ? WHERE id = ?').run(newBalance, nextStatus, card.id);
   return { ok: true, remaining: newBalance };
+}
+
+/* --------------------------------------------------------------- discounts -- */
+
+export type DbDiscountType = 'percent' | 'fixed' | 'shipping';
+export type DbDiscountScope = 'all' | 'products';
+
+export interface DbDiscount {
+  id: number;
+  code: string;
+  description: string;
+  type: DbDiscountType;
+  value: number;
+  minSpend: number;
+  limit: number;
+  used: number;
+  startsAt: string;
+  endsAt: string;
+  appliesTo: DbDiscountScope;
+  productIds: number[];
+  active: boolean;
+  createdAt: string;
+}
+
+function toDiscount(row: Row): DbDiscount {
+  const rawType = S(row.type);
+  const type: DbDiscountType =
+    rawType === 'fixed' || rawType === 'shipping' ? rawType : 'percent';
+  const appliesTo: DbDiscountScope =
+    S(row.applies_to) === 'products' ? 'products' : 'all';
+  const productIds = parse<unknown[]>(row.product_ids, [])
+    .map((id) => Number(id))
+    .filter((id) => Number.isFinite(id) && id > 0);
+
+  return {
+    id: N(row.id),
+    code: S(row.code),
+    description: S(row.description),
+    type,
+    value: N(row.value),
+    minSpend: N(row.min_spend),
+    limit: N(row.usage_limit),
+    used: N(row.used_count),
+    startsAt: S(row.starts_at),
+    endsAt: S(row.ends_at),
+    appliesTo,
+    productIds,
+    active: toBool(row.active),
+    createdAt: S(row.created_at),
+  };
+}
+
+function todayDateInStoreTimezone(): string {
+  const settings = getStoreSettings();
+  const tz = settings?.timezone || 'UTC';
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const part = (type: string) => parts.find((p) => p.type === type)?.value || '';
+    const formatted = `${part('year')}-${part('month')}-${part('day')}`;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(formatted)) return formatted;
+  } catch {
+    // Fallback to UTC date below.
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function listDiscounts(options: { activeOnly?: boolean } = {}): DbDiscount[] {
+  const db = getDb();
+  const clause = options.activeOnly ? 'WHERE active = 1' : '';
+  const rows = db
+    .prepare(`SELECT * FROM discounts ${clause} ORDER BY id DESC`)
+    .all() as Row[];
+  return rows.map(toDiscount);
+}
+
+export function getDiscountById(id: number): DbDiscount | null {
+  const row = getDb()
+    .prepare('SELECT * FROM discounts WHERE id = ?')
+    .get(id) as Row | undefined;
+  return row ? toDiscount(row) : null;
+}
+
+export function getDiscountByCode(code: string): DbDiscount | null {
+  const clean = (code || '').trim().toUpperCase();
+  if (!clean) return null;
+  const row = getDb()
+    .prepare('SELECT * FROM discounts WHERE UPPER(TRIM(code)) = ?')
+    .get(clean) as Row | undefined;
+  return row ? toDiscount(row) : null;
+}
+
+export interface DiscountInput {
+  code: string;
+  description?: string;
+  type: DbDiscountType;
+  value?: number;
+  minSpend?: number;
+  limit?: number;
+  startsAt?: string;
+  endsAt?: string;
+  appliesTo?: DbDiscountScope;
+  productIds?: number[];
+  active?: boolean;
+}
+
+function normalizeDiscountInput(input: DiscountInput, isPartial = false) {
+  const code = input.code !== undefined ? input.code.trim().toUpperCase().replace(/\s+/g, '') : undefined;
+  if (code !== undefined && !code) {
+    throw new Error('Discount code is required.');
+  }
+  const type = input.type;
+  if (type !== undefined && !['percent', 'fixed', 'shipping'].includes(type)) {
+    throw new Error('Invalid discount type.');
+  }
+
+  const value = input.value !== undefined ? Number(input.value) : undefined;
+  if (value !== undefined) {
+    if (type !== 'shipping' && (!Number.isFinite(value) || value <= 0)) {
+      throw new Error('Discount value must be greater than 0.');
+    }
+    if (type === 'percent' && value > 100) {
+      throw new Error('Percentage discount cannot exceed 100%.');
+    }
+  } else if (!isPartial && type !== 'shipping') {
+    throw new Error('Discount value is required.');
+  }
+
+  const startsAt = input.startsAt !== undefined ? input.startsAt.trim().slice(0, 10) : undefined;
+  const endsAt = input.endsAt !== undefined ? input.endsAt.trim().slice(0, 10) : undefined;
+  if (startsAt && endsAt && endsAt < startsAt) {
+    throw new Error('End date must be on or after start date.');
+  }
+
+  const appliesTo = input.appliesTo;
+  const productIds =
+    input.productIds !== undefined
+      ? Array.from(
+          new Set(
+            input.productIds
+              .map((id) => Number(id))
+              .filter((id) => Number.isFinite(id) && id > 0)
+          )
+        )
+      : undefined;
+
+  if (appliesTo === 'products' && (!productIds || productIds.length === 0)) {
+    throw new Error('Select at least one product for a product-specific discount.');
+  }
+
+  return {
+    code,
+    description: input.description !== undefined ? input.description.trim() : undefined,
+    type,
+    value: type === 'shipping' ? 0 : value,
+    minSpend: input.minSpend !== undefined ? Math.max(0, Number(input.minSpend) || 0) : undefined,
+    limit: input.limit !== undefined ? Math.max(0, Math.trunc(Number(input.limit) || 0)) : undefined,
+    startsAt,
+    endsAt,
+    appliesTo,
+    productIds,
+    active: input.active,
+  };
+}
+
+export function createDiscount(input: DiscountInput): DbDiscount {
+  const db = getDb();
+  const data = normalizeDiscountInput(input, false);
+
+  const existing = db
+    .prepare('SELECT id FROM discounts WHERE UPPER(TRIM(code)) = ?')
+    .get(data.code!) as { id: number } | undefined;
+  if (existing) {
+    throw new Error(`Discount code "${data.code}" already exists.`);
+  }
+
+  const now = new Date().toISOString();
+  const res = db
+    .prepare(
+      `INSERT INTO discounts (
+         code, description, type, value, min_spend, usage_limit, used_count,
+         starts_at, ends_at, applies_to, product_ids, active, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      data.code!,
+      data.description ?? '',
+      data.type,
+      data.value ?? 0,
+      data.minSpend ?? 0,
+      data.limit ?? 0,
+      data.startsAt ?? '',
+      data.endsAt ?? '',
+      data.appliesTo ?? 'all',
+      JSON.stringify(data.appliesTo === 'products' ? data.productIds ?? [] : []),
+      toInt(data.active ?? true),
+      now
+    );
+
+  checkpointDb();
+  return getDiscountById(Number(res.lastInsertRowid))!;
+}
+
+export function updateDiscount(id: number, input: Partial<DiscountInput>): DbDiscount | null {
+  const db = getDb();
+  const current = getDiscountById(id);
+  if (!current) return null;
+
+  const merged: DiscountInput = {
+    code: input.code ?? current.code,
+    description: input.description ?? current.description,
+    type: input.type ?? current.type,
+    value: input.value !== undefined ? input.value : current.value,
+    minSpend: input.minSpend !== undefined ? input.minSpend : current.minSpend,
+    limit: input.limit !== undefined ? input.limit : current.limit,
+    startsAt: input.startsAt !== undefined ? input.startsAt : current.startsAt,
+    endsAt: input.endsAt !== undefined ? input.endsAt : current.endsAt,
+    appliesTo: input.appliesTo ?? current.appliesTo,
+    productIds: input.productIds !== undefined ? input.productIds : current.productIds,
+    active: input.active !== undefined ? input.active : current.active,
+  };
+
+  const data = normalizeDiscountInput(merged, true);
+
+  if (data.code && data.code !== current.code) {
+    const clash = db
+      .prepare('SELECT id FROM discounts WHERE UPPER(TRIM(code)) = ? AND id != ?')
+      .get(data.code, id) as { id: number } | undefined;
+    if (clash) {
+      throw new Error(`Discount code "${data.code}" already exists.`);
+    }
+  }
+
+  db.prepare(
+    `UPDATE discounts
+     SET code = ?, description = ?, type = ?, value = ?, min_spend = ?, usage_limit = ?,
+         starts_at = ?, ends_at = ?, applies_to = ?, product_ids = ?, active = ?
+     WHERE id = ?`
+  ).run(
+    data.code!,
+    data.description ?? '',
+    data.type!,
+    data.value ?? 0,
+    data.minSpend ?? 0,
+    data.limit ?? 0,
+    data.startsAt ?? '',
+    data.endsAt ?? '',
+    data.appliesTo ?? 'all',
+    JSON.stringify(data.appliesTo === 'products' ? data.productIds ?? [] : []),
+    toInt(data.active ?? true),
+    id
+  );
+
+  checkpointDb();
+  return getDiscountById(id);
+}
+
+export function deleteDiscount(id: number): boolean {
+  const res = getDb().prepare('DELETE FROM discounts WHERE id = ?').run(id);
+  const ok = Number(res.changes) > 0;
+  if (ok) checkpointDb();
+  return ok;
+}
+
+export interface DiscountValidationResult {
+  valid: boolean;
+  error?: string;
+  discount?: DbDiscount;
+  discountAmount: number;
+  freeShipping: boolean;
+  shippingDiscount: number;
+  eligibleSubtotal: number;
+  eligibleProductIds: number[];
+}
+
+export function validateAndCalculateDiscount(input: {
+  code: string;
+  items: { productId: number; price?: number; qty: number }[];
+  shipping?: number;
+}): DiscountValidationResult {
+  const emptyFail = (error: string): DiscountValidationResult => ({
+    valid: false,
+    error,
+    discountAmount: 0,
+    freeShipping: false,
+    shippingDiscount: 0,
+    eligibleSubtotal: 0,
+    eligibleProductIds: [],
+  });
+
+  const cleanCode = (input.code || '').trim().toUpperCase();
+  if (!cleanCode) return emptyFail('Please enter a discount code.');
+
+  const discount = getDiscountByCode(cleanCode);
+  if (!discount) return emptyFail('Invalid discount code.');
+
+  if (!discount.active) {
+    return emptyFail('This discount code is currently paused.');
+  }
+
+  const today = todayDateInStoreTimezone();
+  if (discount.startsAt && today < discount.startsAt) {
+    return emptyFail(`This discount code starts on ${discount.startsAt}.`);
+  }
+  if (discount.endsAt && today > discount.endsAt) {
+    return emptyFail(`This discount code expired on ${discount.endsAt}.`);
+  }
+
+  if (discount.limit > 0 && discount.used >= discount.limit) {
+    return emptyFail('This discount code has reached its usage limit.');
+  }
+
+  // Resolve authoritative product prices from DB when available
+  const pricedItems = (input.items || [])
+    .map((line) => {
+      const product = getProductBy(line.productId);
+      const unitPrice = product?.price ?? Number(line.price ?? 0);
+      const qty = Math.max(1, Math.trunc(Number(line.qty) || 1));
+      return {
+        productId: Number(line.productId),
+        price: unitPrice,
+        qty,
+      };
+    })
+    .filter((line) => line.price > 0 && line.qty > 0);
+
+  if (pricedItems.length === 0) {
+    return emptyFail('Your bag is empty.');
+  }
+
+  const cartSubtotal = pricedItems.reduce((sum, line) => sum + line.price * line.qty, 0);
+
+  const matchingItems =
+    discount.appliesTo === 'products'
+      ? pricedItems.filter((line) => discount.productIds.includes(line.productId))
+      : pricedItems;
+
+  if (discount.appliesTo === 'products' && matchingItems.length === 0) {
+    return emptyFail('This discount code does not apply to any product in your bag.');
+  }
+
+  const eligibleSubtotal = matchingItems.reduce((sum, line) => sum + line.price * line.qty, 0);
+  const eligibleProductIds = Array.from(new Set(matchingItems.map((line) => line.productId)));
+
+  if (discount.minSpend > 0 && cartSubtotal < discount.minSpend) {
+    const settings = getStoreSettings();
+    const minStr = `${settings?.currency || 'USD'} ${discount.minSpend.toFixed(2)}`;
+    return emptyFail(`Minimum order spend of ${minStr} required for this code.`);
+  }
+
+  const shippingCost = Math.max(0, Number(input.shipping ?? 0));
+  if (discount.type === 'shipping') {
+    return {
+      valid: true,
+      discount,
+      discountAmount: 0,
+      freeShipping: true,
+      shippingDiscount: Math.round(shippingCost * 100) / 100,
+      eligibleSubtotal: Math.round(eligibleSubtotal * 100) / 100,
+      eligibleProductIds,
+    };
+  }
+
+  let discountAmount = 0;
+  if (discount.type === 'percent') {
+    const pct = Math.min(100, Math.max(0, discount.value));
+    discountAmount = Math.round(eligibleSubtotal * (pct / 100) * 100) / 100;
+  } else {
+    discountAmount = Math.round(Math.min(eligibleSubtotal, Math.max(0, discount.value)) * 100) / 100;
+  }
+
+  return {
+    valid: true,
+    discount,
+    discountAmount,
+    freeShipping: false,
+    shippingDiscount: 0,
+    eligibleSubtotal: Math.round(eligibleSubtotal * 100) / 100,
+    eligibleProductIds,
+  };
 }

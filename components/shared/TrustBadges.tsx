@@ -7,6 +7,13 @@ import { PackageOpen, ShieldCheck, RotateCcw, Headphones, Star } from 'lucide-re
 import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useT } from '@/context/LocaleContext';
 import { formatCurrency } from '@/lib/format';
+import { motion } from 'motion/react';
+import {
+  IOS_SPRING_SNAPPY,
+  IosReveal,
+  IosStaggerGrid,
+  IosStaggerItem,
+} from '@/components/motion/IosMotion';
 
 export function TrustBadges({ bare = false }: SectionProps = {}) {
   const t = useT();
@@ -52,24 +59,27 @@ export function TrustBadges({ bare = false }: SectionProps = {}) {
   return (
     <section className={cn('my-5 sm:my-6', !bare && 'max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8')}>
       {/* Outer Card with exact rounded corners, crisp light border and subtle elevation */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-100/90 py-4 sm:py-5 px-4 sm:px-6 md:px-8 shadow-xs">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-y-4 gap-x-3 lg:gap-x-0">
+      <IosReveal className="bg-white rounded-2xl sm:rounded-3xl border border-slate-100/90 py-4 sm:py-5 px-4 sm:px-6 md:px-8 shadow-xs">
+        <IosStaggerGrid className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-y-4 gap-x-3 lg:gap-x-0">
           {BADGES.map((badge, idx) => {
             const isLast = idx === BADGES.length - 1;
 
             return (
-              <div
+              <IosStaggerItem
                 key={badge.id}
                 className={`flex items-center gap-3 sm:gap-3.5 ${
                   idx !== 0 ? 'lg:ps-5 xl:ps-7' : ''
                 } ${!isLast ? 'lg:border-r rtl:lg:border-r-0 rtl:lg:border-l lg:border-slate-100/90 lg:pe-4 xl:pe-6' : ''}`}
               >
                 {/* Icon Container with subtle tinted round background */}
-                <div
-                  className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full ${badge.circleBg} flex items-center justify-center shrink-0 transition-transform duration-200 hover:scale-105`}
+                <motion.div
+                  whileHover={{ scale: 1.1, rotate: -4 }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={IOS_SPRING_SNAPPY}
+                  className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full ${badge.circleBg} flex items-center justify-center shrink-0`}
                 >
                   {badge.icon}
-                </div>
+                </motion.div>
 
                 {/* Text info matching typography and line heights */}
                 <div className="min-w-0">
@@ -80,11 +90,11 @@ export function TrustBadges({ bare = false }: SectionProps = {}) {
                     {badge.subtitle}
                   </p>
                 </div>
-              </div>
+              </IosStaggerItem>
             );
           })}
-        </div>
-      </div>
+        </IosStaggerGrid>
+      </IosReveal>
     </section>
   );
 }

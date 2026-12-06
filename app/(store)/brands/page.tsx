@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { ArrowRight, Search, Star, Loader2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useLocale } from '@/context/LocaleContext';
+import { useLocale, useT } from '@/context/LocaleContext';
 import type { DbBrand } from '@/lib/db/queries';
 
 export default function BrandsPage() {
   const { locale } = useLocale();
+  const t = useT();
   const [brands, setBrands] = useState<DbBrand[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
@@ -53,18 +54,18 @@ export default function BrandsPage() {
 
   return (
     <SidebarPageLayout
-      title="Brands"
-      subtitle="Shop by the authentic labels and creators you already trust"
+      title={t('brands.title')}
+      subtitle={t('brands.subtitle')}
       actions={
         <div className="relative w-full sm:w-72">
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search brands..."
-            className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-[13px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-600/20 focus:border-purple-600 transition-all shadow-xs"
+            placeholder={t('brands.searchPlaceholder')}
+            className="w-full ps-10 pe-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-[13px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-600/20 focus:border-purple-600 transition-all shadow-xs"
           />
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
         </div>
       }
     >
@@ -80,9 +81,9 @@ export default function BrandsPage() {
               <div className="space-y-1 mb-6">
                 <div className="flex items-center gap-2 text-slate-900">
                   <Sparkles className="w-5 h-5 text-purple-600" />
-                  <h2 className="text-2xl font-black tracking-tight">Featured Brands</h2>
+                  <h2 className="text-2xl font-black tracking-tight">{t('brands.featured')}</h2>
                 </div>
-                <p className="text-sm text-slate-400 font-medium">Our most shopped labels this season</p>
+                <p className="text-sm text-slate-400 font-medium">{t('brands.featuredSubtitle')}</p>
               </div>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
@@ -112,9 +113,9 @@ export default function BrandsPage() {
                       <p className="text-[11px] font-medium text-slate-400 truncate">{brand.category}</p>
                       <div className="mt-4 flex items-center justify-between">
                         <span className="text-[11px] font-bold text-slate-500">
-                          {brand.productCount > 0 ? `${brand.productCount} products` : 'Explore catalog'}
+                          {brand.productCount > 0 ? t('brands.productsCount', { count: brand.productCount }) : t('brands.exploreCatalog')}
                         </span>
-                        <ArrowRight className="w-4 h-4 text-slate-300 transition-all group-hover:translate-x-1 group-hover:text-purple-600" />
+                        <ArrowRight className="w-4 h-4 text-slate-300 transition-all group-hover:translate-x-1 rtl:rotate-180 group-hover:text-purple-600" />
                       </div>
                     </div>
                   </Link>
@@ -127,19 +128,27 @@ export default function BrandsPage() {
           <section className={cn('my-12', featured.length > 0 && !query.trim() && 'mt-16')}>
             <div className="flex items-end justify-between gap-4 mb-6">
               <div className="space-y-1">
-                <h2 className="text-2xl font-black text-slate-900 tracking-tight">All Brands</h2>
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight">{t('brands.all')}</h2>
                 <p className="text-sm text-slate-400 font-medium">
-                  {filtered.length} {filtered.length === 1 ? 'brand' : 'brands'}
-                  {query.trim() ? ` matching “${query.trim()}”` : ' available in our catalog'}
+                  {query.trim()
+                    ? t('brands.countMatch', {
+                        count: filtered.length,
+                        unit: filtered.length === 1 ? t('brands.unitSingular') : t('brands.unitPlural'),
+                        query: query.trim(),
+                      })
+                    : t('brands.countAll', {
+                        count: filtered.length,
+                        unit: filtered.length === 1 ? t('brands.unitSingular') : t('brands.unitPlural'),
+                      })}
                 </p>
               </div>
             </div>
 
             {filtered.length === 0 ? (
               <div className="rounded-[2rem] border border-dashed border-slate-200 bg-slate-50/60 py-16 text-center">
-                <p className="text-sm font-bold text-slate-900">No brands found</p>
+                <p className="text-sm font-bold text-slate-900">{t('brands.emptyTitle')}</p>
                 <p className="mt-1 text-[13px] text-slate-400 font-medium">
-                  Try searching with a different keyword or category.
+                  {t('brands.emptyBody')}
                 </p>
               </div>
             ) : (

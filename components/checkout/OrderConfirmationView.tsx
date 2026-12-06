@@ -183,7 +183,18 @@ export function OrderConfirmationView({ order }: { order: Order }) {
               value={order.shipping === 0 ? t('checkout.deliveryFree') : formatCurrency(order.shipping)}
             />
             {order.discount > 0 && (
-              <Row label={t('bag.discount')} value={`−${formatCurrency(order.discount)}`} tone="emerald" />
+              <Row
+                label={order.discountCode ? `${t('bag.discount')} (${order.discountCode})` : t('bag.discount')}
+                value={`−${formatCurrency(order.discount)}`}
+                tone="emerald"
+              />
+            )}
+            {order.discount === 0 && order.discountCode && (
+              <Row
+                label={t('bag.promoCode')}
+                value={`${order.discountCode} (${t('bag.free')})`}
+                tone="emerald"
+              />
             )}
             <Row label={settings.taxLabel} value={formatCurrency(order.tax)} />
             <div className="flex items-baseline justify-between border-t border-slate-100 pt-2.5">

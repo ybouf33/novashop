@@ -1,12 +1,32 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
-import { Ticket, Check, Copy, Clock, Sparkles } from 'lucide-react';
+import { Ticket, Check, Copy, Clock, Sparkles, Loader2 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
-import { formatCurrency } from '@/lib/format';
+import { useStoreSettings } from '@/context/StoreSettingsContext';
+import { useT } from '@/context/LocaleContext';
+import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
+
+interface ApiDiscount {
+  id: number;
+  code: string;
+  description: string;
+  type: 'percent' | 'fixed' | 'shipping';
+  value: number;
+  minSpend: number;
+  limit: number;
+  used: number;
+  startsAt: string;
+  endsAt: string;
+  appliesTo: 'all' | 'products';
+  productNames?: string[];
+  active: boolean;
+  expired: boolean;
+  scheduled: boolean;
+}
 
 interface Coupon {
   code: string;
@@ -19,6 +39,14 @@ interface Coupon {
   expired?: boolean;
 }
 
+const ACCENTS = [
+  'from-purple-600 to-indigo-600',
+  'from-sky-500 to-cyan-500',
+  'from-rose-500 to-pink-500',
+  'from-amber-500 to-orange-500',
+  'from-emerald-500 to-teal-500',
+];
+
 function CouponCard({
   coupon,
   copied,
@@ -28,6 +56,8 @@ function CouponCard({
   copied: boolean;
   onCopy: (coupon: Coupon) => void;
 }) {
+  const { formatCurrency } = useStoreSettings();
+  const t = useT();
   return (
     <div
       className={cn(
@@ -57,8 +87,8 @@ function CouponCard({
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-bold text-slate-500">
           <span>
             {coupon.minSpendValue > 0
-              ? `Min. spend ${formatCurrency(coupon.minSpendValue)}`
-              : 'No minimum'}
+              ? t('coupons.minSpend', { amount: formatCurrency(coupon.minSpendValue) })
+              : t('coupons.noMinimum')}
           </span>
           <span className="flex items-center gap-1">
             <Clock className="h-3 w-3" />
@@ -71,7 +101,7 @@ function CouponCard({
             {coupon.code}
           </span>
           {coupon.expired ? (
-            <span className="text-[11px] font-bold text-slate-400">No longer valid</span>
+            <span className="text-[11px] font-bold text-slate-400">{t('coupons.noLongerValid')}</span>
           ) : (
             <button
               type="button"
@@ -84,7 +114,7 @@ function CouponCard({
               )}
             >
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copied ? 'Copied' : 'Copy code'}</span>
+              <span>{copied ? t('coupons.copied') : t('coupons.copyCode')}</span>
             </button>
           )}
         </div>
@@ -95,81 +125,80 @@ function CouponCard({
 
 export function CouponsView() {
   const { addToast } = useToast();
+  const { formatCurrency } = useStoreSettings();
+  const t = useT();
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [discounts, setDiscounts] = useState<ApiDiscount[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const AVAILABLE: Coupon[] = [
-    {
-      code: 'NOVA50',
-      title: '50% off summer sale',
-      description: 'Valid on all items in the Summer Sale collection.',
-      value: '50% OFF',
-      minSpendValue: 80,
-      expires: 'Expires Sep 12, 2026',
-      accent: 'from-purple-600 to-indigo-600',
-    },
-    {
-      code: 'FREESHIP',
-      title: 'Free express shipping',
-      description: 'Next-day delivery on your entire order, no minimum.',
-      value: 'FREE SHIP',
-      minSpendValue: 0,
-      expires: 'Expires Sep 30, 2026',
-      accent: 'from-sky-500 to-cyan-500',
-    },
-    {
-      code: 'BEAUTY25',
-      title: `${formatCurrency(25).replace(/\.00$/, '')} off beauty & fragrance`,
-      description: 'Applies to any product in Beauty, Skincare and Fragrance.',
-      value: `${formatCurrency(25).replace(/\.00$/, '')} OFF`,
-      minSpendValue: 120,
-      expires: 'Expires Sep 8, 2026',
-      accent: 'from-rose-500 to-pink-500',
-    },
-    {
-      code: 'TECH15',
-      title: '15% off electronics',
-      description: 'Headphones, wearables, phones and smart home devices.',
-      value: '15% OFF',
-      minSpendValue: 200,
-      expires: 'Expires Oct 4, 2026',
-      accent: 'from-amber-500 to-orange-500',
-    },
-  ];
+  useEffect(() => {
+    fetch('/api/discounts', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.discounts)) setDiscounts(data.discounts);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
 
-  const EXPIRED: Coupon[] = [
-    {
-      code: 'WELCOME10',
-      title: '10% off your first order',
-      description: 'One-time welcome discount for new accounts.',
-      value: '10% OFF',
-      minSpendValue: 40,
-      expires: 'Expired Aug 1, 2026',
-      accent: 'from-slate-400 to-slate-500',
-      expired: true,
-    },
-    {
-      code: 'SPRING30',
-      title: '30% off spring collection',
-      description: 'Seasonal promotion on last season’s apparel.',
-      value: '30% OFF',
-      minSpendValue: 60,
-      expires: 'Expired Jun 21, 2026',
-      accent: 'from-slate-400 to-slate-500',
-      expired: true,
-    },
-  ];
+  const { available, expired } = useMemo(() => {
+    const mapToCard = (d: ApiDiscount, idx: number): Coupon => {
+      const valueStr =
+        d.type === 'percent'
+          ? `${d.value}% ${t('deals.off')}`
+          : d.type === 'fixed'
+          ? `${formatCurrency(d.value).replace(/\.00$/, '')} ${t('deals.off')}`
+          : t('bag.free');
+
+      const extraCount = d.productNames && d.productNames.length > 3 ? ` ${t('coupons.moreCount', { count: d.productNames.length - 3 })}` : '';
+      const scopeLabel =
+        d.appliesTo === 'products' && d.productNames?.length
+          ? t('coupons.appliesTo', { items: `${d.productNames.slice(0, 3).join(', ')}${extraCount}` })
+          : t('coupons.allProducts');
+
+      const title =
+        d.description ||
+        (d.type === 'shipping' ? t('coupons.freeShippingOffer') : t('coupons.discountLabel', { value: valueStr }));
+
+      const expires = d.scheduled
+        ? t('coupons.startsAt', { date: formatDate(d.startsAt) })
+        : d.endsAt
+        ? d.expired
+          ? t('coupons.expiredAt', { date: formatDate(d.endsAt) })
+          : t('coupons.expiresAt', { date: formatDate(d.endsAt) })
+        : t('coupons.noExpiration');
+
+      return {
+        code: d.code,
+        title,
+        description: scopeLabel,
+        value: valueStr,
+        minSpendValue: d.minSpend,
+        expires,
+        accent: d.expired ? 'from-slate-400 to-slate-500' : ACCENTS[idx % ACCENTS.length],
+        expired: d.expired,
+      };
+    };
+
+    const availList: Coupon[] = [];
+    const expList: Coupon[] = [];
+    discounts.forEach((d, idx) => {
+      const card = mapToCard(d, idx);
+      if (d.expired) expList.push(card);
+      else if (!d.scheduled) availList.push(card);
+      else availList.push(card);
+    });
+    return { available: availList, expired: expList };
+  }, [discounts, formatCurrency, t]);
 
   const handleCopy = async (coupon: Coupon) => {
     try {
       await navigator.clipboard.writeText(coupon.code);
-    } catch {
-      // Clipboard can be blocked (insecure context / denied permission) — the
-      // code stays visible on the card, so still confirm the action.
-    }
+    } catch {}
     setCopiedCode(coupon.code);
     addToast({
       type: 'success',
-      title: 'Coupon code copied',
+      title: t('coupons.copiedTitle'),
       subtitle: `${coupon.code} — ${coupon.title}`,
       duration: 3000,
     });
@@ -178,59 +207,71 @@ export function CouponsView() {
 
   return (
     <SidebarPageLayout
-      title="Coupons"
-      subtitle="Your available discount codes and past promotions"
+      title={t('coupons.title')}
+      subtitle={t('coupons.subtitle')}
       actions={
         <div className="flex items-center gap-2 rounded-2xl border border-slate-100 bg-white px-4 py-2.5 shadow-sm">
           <Sparkles className="h-4 w-4 text-purple-600" />
-          <span className="text-[13px] font-black text-slate-900">{AVAILABLE.length} active</span>
+          <span className="text-[13px] font-black text-slate-900">{t('coupons.activeBadge', { count: available.length })}</span>
         </div>
       }
     >
       <section>
         <div className="mb-6 space-y-1">
-          <h2 className="text-2xl font-black tracking-tight text-slate-900">Available Coupons</h2>
+          <h2 className="text-2xl font-black tracking-tight text-slate-900">{t('coupons.availableTitle')}</h2>
           <p className="text-sm font-medium text-slate-400">
-            Copy a code and paste it at checkout to apply the discount
+            {t('coupons.availableSubtitle')}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          {AVAILABLE.map((coupon) => (
-            <CouponCard
-              key={coupon.code}
-              coupon={coupon}
-              copied={copiedCode === coupon.code}
-              onCopy={handleCopy}
-            />
-          ))}
-        </div>
+        {loading ? (
+          <div className="flex h-36 items-center justify-center rounded-3xl border border-slate-100 bg-white">
+            <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
+          </div>
+        ) : available.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-10 text-center">
+            <p className="text-sm font-bold text-slate-700">{t('coupons.emptyTitle')}</p>
+            <p className="mt-1 text-xs text-slate-400">{t('coupons.emptyBody')}</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            {available.map((coupon) => (
+              <CouponCard
+                key={coupon.code}
+                coupon={coupon}
+                copied={copiedCode === coupon.code}
+                onCopy={handleCopy}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
-      <section className="my-14">
-        <div className="mb-6 space-y-1">
-          <h2 className="text-2xl font-black tracking-tight text-slate-900">Expired</h2>
-          <p className="text-sm font-medium text-slate-400">Kept here for your order history</p>
-        </div>
+      {expired.length > 0 && (
+        <section className="my-14">
+          <div className="mb-6 space-y-1">
+            <h2 className="text-2xl font-black tracking-tight text-slate-900">{t('coupons.expiredTitle')}</h2>
+            <p className="text-sm font-medium text-slate-400">{t('coupons.expiredSubtitle')}</p>
+          </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          {EXPIRED.map((coupon) => (
-            <CouponCard key={coupon.code} coupon={coupon} copied={false} onCopy={handleCopy} />
-          ))}
-        </div>
-      </section>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            {expired.map((coupon) => (
+              <CouponCard key={coupon.code} coupon={coupon} copied={false} onCopy={handleCopy} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="my-14 rounded-[2rem] border border-slate-100 bg-slate-50/70 p-8 text-center">
-        <h3 className="text-base font-black text-slate-900">Looking for more savings?</h3>
+        <h3 className="text-base font-black text-slate-900">{t('coupons.moreSavingsTitle')}</h3>
         <p className="mx-auto mt-1 max-w-md text-[13px] font-medium text-slate-400">
-          New coupons drop every week on the Deals page, alongside flash offers and
-          limited-time bundles.
+          {t('coupons.moreSavingsBody')}
         </p>
         <Link
           href="/deals"
           className="mt-5 inline-flex items-center gap-2 rounded-full bg-purple-600 px-6 py-2.5 text-[13px] font-extrabold text-white shadow-md shadow-purple-200 transition-all hover:bg-purple-700"
         >
-          Browse Deals
+          {t('coupons.browseDeals')}
         </Link>
       </section>
     </SidebarPageLayout>

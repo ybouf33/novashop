@@ -164,8 +164,15 @@ export function OrderDetailView({ order }: { order: Order }) {
               <Row label={t('bag.subtotal')} value={formatCurrency(order.subtotal)} />
               {order.discount > 0 && (
                 <Row
-                  label={t('bag.discount')}
+                  label={order.discountCode ? `${t('bag.discount')} (${order.discountCode})` : t('bag.discount')}
                   value={`−${formatCurrency(order.discount)}`}
+                  valueClass="text-emerald-600"
+                />
+              )}
+              {order.discount === 0 && order.discountCode && (
+                <Row
+                  label={t('bag.promoCode')}
+                  value={`${order.discountCode} (${t('bag.free')})`}
                   valueClass="text-emerald-600"
                 />
               )}

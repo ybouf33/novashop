@@ -4,9 +4,9 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { IOS_SPRING } from '@/components/motion/IosMotion';
 import { CATEGORY_META } from '@/lib/categories';
 import { useLocale } from '@/context/LocaleContext';
-import type { TranslationKey } from '@/lib/i18n/dictionaries';
 import { DynamicIcon } from '@/components/shared/DynamicIcon';
 import type { CategoryGroup } from '@/lib/products';
 
@@ -22,7 +22,9 @@ interface ApiCategory {
   sortOrder: number;
 }
 
-export function CategoryDetailedGrid() {
+export type CategorySort = 'popular' | 'most-items' | 'alpha';
+
+export function CategoryDetailedGrid({ sortBy = 'popular' }: { sortBy?: CategorySort }) {
   const { t, locale } = useLocale();
   const [categories, setCategories] = useState<ApiCategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,6 +47,17 @@ export function CategoryDetailedGrid() {
     void load();
   }, [locale]);
 
+  const sortedCategories = React.useMemo(() => {
+    const list = [...categories];
+    if (sortBy === 'most-items') {
+      return list.sort((a, b) => b.productCount - a.productCount || a.sortOrder - b.sortOrder);
+    }
+    if (sortBy === 'alpha') {
+      return list.sort((a, b) => (a.displayName || a.name).localeCompare(b.displayName || b.name));
+    }
+    return list.sort((a, b) => a.sortOrder - b.sortOrder);
+  }, [categories, sortBy]);
+
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -55,14 +68,17 @@ export function CategoryDetailedGrid() {
 
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
-      {categories.map((category, index) => {
+      {sortedCategories.map((category, index) => {
         const meta = CATEGORY_META[category.name as CategoryGroup];
         return (
           <motion.div
             key={category.slug}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: index * 0.04 }}
+            initial={{ opacity: 0, y: 18, scale: 0.975 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ ...IOS_SPRING, delay: Math.min(index * 0.035, 0.28) }}
+            whileHover={{ y: -4, scale: 1.01 }}
+            whileTap={{ scale: 0.98 }}
           >
             <Link
               href={`/categories/${category.slug}`}

@@ -92,6 +92,37 @@ export function ProductDetailView({
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [productRating, setProductRating] = useState(product.rating);
   const [productReviewsCount, setProductReviewsCount] = useState(product.reviews);
+  const [pendingNotice, setPendingNotice] = useState(false);
+  const [helpfulIds, setHelpfulIds] = useState<number[]>([]);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('novashop_helpful_reviews');
+      if (stored) setHelpfulIds(JSON.parse(stored));
+    } catch {}
+  }, []);
+
+  const handleMarkHelpful = async (reviewId: number) => {
+    if (helpfulIds.includes(reviewId)) return;
+    try {
+      const res = await fetch(`/api/products/${product.id}/reviews/${reviewId}/helpful`, {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setReviewsList((prev) =>
+          prev.map((r) =>
+            r.id === reviewId ? { ...r, helpful: data.helpful ?? r.helpful + 1 } : r
+          )
+        );
+        const nextIds = [...helpfulIds, reviewId];
+        setHelpfulIds(nextIds);
+        try {
+          localStorage.setItem('novashop_helpful_reviews', JSON.stringify(nextIds));
+        } catch {}
+      }
+    } catch {}
+  };
 
   // Review Form State
   const [reviewForm, setReviewForm] = useState({
@@ -114,7 +145,7 @@ export function ProductDetailView({
 
   const openCollectionModal = async () => {
     if (!user) {
-      showToast('Sign in required', t('product.signInToSaveCollection'), 'info');
+      showToast(t('auth.signIn'), t('product.signInToSaveCollection'), 'info');
       return;
     }
     setIsCollModalOpen(true);
@@ -235,14 +266,14 @@ export function ProductDetailView({
   const TRUST_POINTS = [
     {
       icon: Truck,
-      title: isFreeDelivery ? t('product.freeDelivery') : 'Delivery at checkout',
+      title: isFreeDelivery ? t('product.freeDelivery') : t('product.deliveryAtCheckout'),
       copy: isFreeDelivery
         ? (settings.freeShippingThreshold > 0
             ? t('product.onOrdersOver', { amount: formatCurrency(settings.freeShippingThreshold) })
             : t('product.onAllOrders'))
         : (settings.freeShippingThreshold > 0
-            ? `Free delivery on orders over ${formatCurrency(settings.freeShippingThreshold)}`
-            : 'Delivery rates calculated by selected city at checkout'),
+            ? t('product.freeDeliveryOver', { amount: formatCurrency(settings.freeShippingThreshold) })
+            : t('product.deliveryByCity')),
     },
     { icon: RotateCcw, title: t('product.returns30Days'), copy: t('product.freeReturnShipping') },
     { icon: ShieldCheck, title: t('product.warranty2Year'), copy: t('product.coveredBy', { storeName: settings.storeName }) },
@@ -332,12 +363,20 @@ export function ProductDetailView({
         throw new Error(data.error || 'Failed to submit review');
       }
 
-      // Add review to list and update product stats
-      setReviewsList((prev) => [data.review, ...prev]);
-      if (data.productRating) setProductRating(data.productRating);
-      if (data.productReviewsCount) setProductReviewsCount(data.productReviewsCount);
-
-      showToast(t('product.reviewSuccess'));
+      if (data.review?.status === 'pending') {
+        setPendingNotice(true);
+        showToast(
+          t('product.reviewPendingTitle'),
+          t('product.reviewPendingToast'),
+          'info'
+        );
+      } else {
+        setPendingNotice(false);
+        setReviewsList((prev) => [data.review, ...prev]);
+        if (data.productRating !== undefined) setProductRating(data.productRating);
+        if (data.productReviewsCount !== undefined) setProductReviewsCount(data.productReviewsCount);
+        showToast(t('product.reviewSuccess'));
+      }
       setIsReviewModalOpen(false);
       setTab('reviews');
     } catch (err: any) {
@@ -406,7 +445,7 @@ export function ProductDetailView({
                 {product.isAffiliate && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-black bg-gradient-to-r from-amber-500/10 to-orange-500/10 text-amber-800 border border-amber-300/60 px-2.5 py-0.5 rounded-full">
                     <ExternalLink className="w-3 h-3 text-amber-600" />
-                    Affiliate Partner
+                    {t('product.affiliatePartner')}
                   </span>
                 )}
               </div>
@@ -546,7 +585,7 @@ export function ProductDetailView({
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-black text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200/70">
                     <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                    Available on Verified Partner Store
+                    {t('product.availablePartnerStore')}
                   </span>
                 </div>
 
@@ -557,7 +596,7 @@ export function ProductDetailView({
                     rel="noopener noreferrer nofollow"
                     className="flex min-h-14 flex-1 items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white font-black text-sm sm:text-base shadow-lg shadow-orange-500/25 transition-all hover:scale-[1.01] active:scale-[0.99]"
                   >
-                    <span>{product.affiliateButtonText || 'Buy on Partner Site'}</span>
+                    <span>{product.affiliateButtonText || t('product.buyPartnerSite')}</span>
                     <ExternalLink className="h-5 w-5" />
                   </a>
 
@@ -566,7 +605,7 @@ export function ProductDetailView({
                     onClick={handleToggleWishlist}
                     aria-pressed={wishlisted}
                     aria-label={wishlisted ? t('product.removeFromWishlist') : t('product.saveToWishlist')}
-                    title="Save to Wishlist"
+                    title={wishlisted ? t('product.removeFromWishlist') : t('product.saveToWishlist')}
                     className={cn(
                       'flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border transition-all active:scale-95',
                       wishlisted
@@ -591,7 +630,7 @@ export function ProductDetailView({
                 <div className="flex items-start gap-2.5 rounded-2xl bg-amber-50/70 border border-amber-200/60 p-3.5 text-xs text-amber-900 leading-relaxed">
                   <ExternalLink className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <span>
-                    <strong>Partner Referral:</strong> Clicking above will safely direct you to our trusted partner's store to complete your purchase.
+                    <strong>{t('product.partnerReferralLabel')}</strong> {t('product.partnerReferralCopy')}
                   </span>
                 </div>
               </div>
@@ -650,7 +689,7 @@ export function ProductDetailView({
                     onClick={handleToggleWishlist}
                     aria-pressed={wishlisted}
                     aria-label={wishlisted ? t('product.removeFromWishlist') : t('product.saveToWishlist')}
-                    title="Save to Wishlist"
+                    title={wishlisted ? t('product.removeFromWishlist') : t('product.saveToWishlist')}
                     className={cn(
                       'flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border transition-all active:scale-95',
                       wishlisted
@@ -799,6 +838,9 @@ export function ProductDetailView({
               reviews={reviewsList}
               rating={productRating}
               reviewsCount={productReviewsCount}
+              pendingNotice={pendingNotice}
+              helpfulIds={helpfulIds}
+              onMarkHelpful={handleMarkHelpful}
               onWriteReview={handleOpenReviewModal}
             />
           )}
@@ -955,7 +997,7 @@ export function ProductDetailView({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-slate-900 truncate">
-                      {user.name} <span className="text-purple-600 font-semibold">(Verified Account)</span>
+                      {user.name} <span className="text-purple-600 font-semibold">({t('product.verifiedAccount')})</span>
                     </p>
                     <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
                   </div>
@@ -1166,12 +1208,18 @@ function Reviews({
   reviews,
   rating,
   reviewsCount,
+  pendingNotice,
+  helpfulIds,
+  onMarkHelpful,
   onWriteReview,
 }: {
   product: CatalogProduct;
   reviews: ReviewItem[];
   rating: number;
   reviewsCount: number;
+  pendingNotice: boolean;
+  helpfulIds: number[];
+  onMarkHelpful: (reviewId: number) => void;
   onWriteReview: () => void;
 }) {
   const t = useT();
@@ -1202,7 +1250,12 @@ function Reviews({
       </div>
 
       {/* Individual reviews list */}
-      <div className="w-full">
+      <div className="w-full space-y-3.5">
+        {pendingNotice && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-800">
+            {t('product.reviewPendingNotice')}
+          </div>
+        )}
         {reviews.length === 0 ? (
           <div className="flex flex-col items-center justify-center text-center rounded-3xl border border-dashed border-slate-200 px-6 py-10">
             <div className="w-12 h-12 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center mb-3">
@@ -1227,36 +1280,49 @@ function Reviews({
           </div>
         ) : (
           <ul className="space-y-3.5 w-full">
-            {reviews.map((review) => (
-              <li key={review.id} className="rounded-3xl border border-slate-100 bg-white p-4 sm:p-5 shadow-xs">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="text-sm font-black tracking-tight text-slate-900 break-words">
-                      {review.title}
-                    </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] font-bold text-slate-400">
-                      <span className="text-slate-700">{review.author}</span>
-                      {review.verifiedPurchase && (
-                        <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-600">
-                          <Check className="h-2.5 w-2.5 stroke-[4]" />
-                          {t('product.verified')}
-                        </span>
-                      )}
-                      <span>·</span>
-                      <span>{formatDate(review.createdAt)}</span>
-                    </p>
+            {reviews.map((review) => {
+              const voted = helpfulIds.includes(review.id);
+              return (
+                <li key={review.id} className="rounded-3xl border border-slate-100 bg-white p-4 sm:p-5 shadow-xs">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-sm font-black tracking-tight text-slate-900 break-words">
+                        {review.title}
+                      </p>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] font-bold text-slate-400">
+                        <span className="text-slate-700">{review.author}</span>
+                        {review.verifiedPurchase && (
+                          <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-600">
+                            <Check className="h-2.5 w-2.5 stroke-[4]" />
+                            {t('product.verified')}
+                          </span>
+                        )}
+                        <span>·</span>
+                        <span>{formatDate(review.createdAt)}</span>
+                      </p>
+                    </div>
+                    <Stars rating={review.rating} />
                   </div>
-                  <Stars rating={review.rating} />
-                </div>
-                <p className="mt-3 text-xs sm:text-[13px] font-medium leading-relaxed text-slate-600 break-words">
-                  {review.body}
-                </p>
-                <div className="mt-3 flex items-center gap-1.5 text-[11.5px] font-bold text-slate-400">
-                  <ThumbsUp className="h-3.5 w-3.5" />
-                  <span>{t('product.foundHelpful', { count: review.helpful })}</span>
-                </div>
-              </li>
-            ))}
+                  <p className="mt-3 text-xs sm:text-[13px] font-medium leading-relaxed text-slate-600 break-words">
+                    {review.body}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={voted}
+                    onClick={() => onMarkHelpful(review.id)}
+                    className={cn(
+                      'mt-3 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11.5px] font-bold transition-colors',
+                      voted
+                        ? 'bg-purple-50 text-purple-600 cursor-default'
+                        : 'text-slate-400 hover:bg-slate-50 hover:text-purple-600'
+                    )}
+                  >
+                    <ThumbsUp className="h-3.5 w-3.5" />
+                    <span>{t('product.foundHelpful', { count: review.helpful })}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

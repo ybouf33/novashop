@@ -112,8 +112,30 @@ export function aggregateDashboard(input: DashboardInput, range: DashboardRange,
   };
 }
 export type DashboardSummary = ReturnType<typeof aggregateDashboard>;
+export interface DashboardReviewItem {
+  id: number;
+  productId: number;
+  productTitle: string;
+  author: string;
+  authorEmail: string;
+  rating: number;
+  title: string;
+  body: string;
+  status: 'approved' | 'pending' | 'rejected';
+  verifiedPurchase: boolean;
+  helpful: number;
+  createdAt: string;
+}
+
 export interface DashboardData extends DashboardSummary {
   currency: string; locale: string; stockThreshold: number;
   lowStock: { id: number; title: string; sku: string; image: string; stock: number }[];
   activity: { id: number; title: string; body: string; at: string; href: string | null }[];
+  reviews: {
+    pendingCount: number;
+    approvedCount: number;
+    rejectedCount: number;
+    totalCount: number;
+    recent: DashboardReviewItem[];
+  };
 }

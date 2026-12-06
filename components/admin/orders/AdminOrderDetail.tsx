@@ -209,7 +209,18 @@ export function AdminOrderDetail({ order: initialOrder }: { order: Order }) {
                 value={order.shipping === 0 ? 'Free' : formatCurrency(order.shipping)}
               />
               {order.discount > 0 && (
-                <Row label={at("Discount")} value={`−${formatCurrency(order.discount)}`} tone="emerald" />
+                <Row
+                  label={order.discountCode ? `${at("Discount")} (${order.discountCode})` : at("Discount")}
+                  value={`−${formatCurrency(order.discount)}`}
+                  tone="emerald"
+                />
+              )}
+              {order.discount === 0 && order.discountCode && (
+                <Row
+                  label={at("Promo code")}
+                  value={`${order.discountCode} (Free shipping)`}
+                  tone="emerald"
+                />
               )}
               <Row label={settings.taxLabel} value={formatCurrency(order.tax)} />
               <div className="flex items-baseline justify-between border-t border-slate-100 pt-2.5">

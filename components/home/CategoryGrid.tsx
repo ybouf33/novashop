@@ -9,6 +9,13 @@ import { DynamicIcon } from '@/components/shared/DynamicIcon';
 import { CATEGORY_META } from '@/lib/categories';
 import type { CategoryGroup } from '@/lib/products';
 import { useT, useLocale } from '@/context/LocaleContext';
+import { motion } from 'motion/react';
+import {
+  IOS_SPRING_SNAPPY,
+  IosReveal,
+  IosStaggerGrid,
+  IosStaggerItem,
+} from '@/components/motion/IosMotion';
 
 interface ApiCategory {
   slug: string;
@@ -81,35 +88,39 @@ export function CategoryGrid({ bare = false }: SectionProps = {}) {
         <LayoutGrid className="w-6 h-6 sm:w-7 sm:h-7 text-slate-800 stroke-[2.2]" />
       </div>
     ),
-  } as any);
+  });
 
   return (
     <section id="categories" className={cn('my-5 sm:my-6', !bare && 'max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8')}>
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-100 py-5 sm:py-6 px-4 sm:px-8 lg:px-12 shadow-xs">
-        <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 gap-y-5 gap-x-3 sm:gap-x-6 items-center justify-items-center">
+      <IosReveal className="bg-white rounded-2xl sm:rounded-3xl border border-slate-100 py-5 sm:py-6 px-4 sm:px-8 lg:px-12 shadow-xs">
+        <IosStaggerGrid className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 gap-y-5 gap-x-3 sm:gap-x-6 items-center justify-items-center">
           {items.map((cat) => (
-            <Link
-              key={cat.name}
-              href={cat.slug === 'more' ? '/categories' : `/categories/${cat.slug}`}
-              className="group flex flex-col items-center justify-center gap-2.5 sm:gap-3 text-center cursor-pointer transition-all w-full max-w-[110px] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-500"
-            >
-              <div
-                className={cn(
-                  "category-icon-circle w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-all duration-300 transform group-hover:scale-108",
-                  cat.circleBg,
-                  cat.hoverGlow
-                )}
+            <IosStaggerItem key={cat.name} className="w-full flex justify-center">
+              <Link
+                href={cat.slug === 'more' ? '/categories' : `/categories/${cat.slug}`}
+                className="group flex flex-col items-center justify-center gap-2.5 sm:gap-3 text-center cursor-pointer transition-colors w-full max-w-[110px] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-purple-500"
               >
-                {cat.icon}
-              </div>
+                <motion.div
+                  whileHover={{ scale: 1.09, y: -3 }}
+                  whileTap={{ scale: 0.92 }}
+                  transition={IOS_SPRING_SNAPPY}
+                  className={cn(
+                    "category-icon-circle w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-shadow duration-300",
+                    cat.circleBg,
+                    cat.hoverGlow
+                  )}
+                >
+                  {cat.icon}
+                </motion.div>
 
-              <span className="text-[12px] sm:text-[13px] font-semibold text-slate-800 group-hover:text-purple-600 transition-colors tracking-tight whitespace-nowrap">
-                {cat.name}
-              </span>
-            </Link>
+                <span className="text-[12px] sm:text-[13px] font-semibold text-slate-800 group-hover:text-purple-600 transition-colors tracking-tight whitespace-nowrap">
+                  {cat.name}
+                </span>
+              </Link>
+            </IosStaggerItem>
           ))}
-        </div>
-      </div>
+        </IosStaggerGrid>
+      </IosReveal>
     </section>
   );
 }
